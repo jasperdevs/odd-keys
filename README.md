@@ -7,7 +7,7 @@
   <br />
   A piano course in your browser. A teacher tells you what to play, listens, and says what went wrong.
   <br />
-  72 lessons and 25 songs, from the first key to Bach's Prelude in C.
+  83 lessons and 33 songs, from the first key to Bach's Prelude in C.
 </p>
 
 <p align="center">
@@ -33,15 +33,19 @@
     <td width="50%" valign="top">
       <img src="public/assets/pictures/course-light.webp" alt="" width="100%" />
       <strong>From the first key to Bach</strong><br />
-      The speed, the hints, and the warm-up follow how you play.
+      New things come several times, with less help each time, and again on later days.
     </td>
     <td width="50%" valign="top">
       <img src="public/assets/pictures/songs-light.webp" alt="" width="100%" />
-      <strong>25 songs, and your own</strong><br />
+      <strong>33 songs, and your own</strong><br />
       Open a MIDI file and practice it one hand at a time.
     </td>
   </tr>
 </table>
+
+## It learns how you play
+
+A small model in your browser learns from every key which notes, moves, and rhythms are hard for you. It chooses what comes next, how often, and how fast, and it writes short exercises from your own mistakes. Nothing leaves your computer. The code is in [`src/app/mind.ts`](src/app/mind.ts).
 
 ## Connect your piano
 

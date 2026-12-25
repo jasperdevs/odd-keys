@@ -98,9 +98,15 @@ export function beginner({ rate, level }: { rate: number; level: number }) {
   void loop();
 }
 
+/** Takes the voice out of the page. Runs inside it, before anything else. */
+export function silence() {
+  Object.defineProperty(window, "speechSynthesis", { configurable: true, value: Object.assign(new EventTarget(), { getVoices: () => [], speak() {}, cancel() {} }) });
+}
+
 /** Opens a page that believes a piano is on a cable. */
 export async function open(browser: Browser, progress: object, problem: (text: string) => void, look: BrowserContextOptions = {}): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 760 }, ...look });
+  await context.addInitScript(silence);
   await context.addInitScript((saved) => {
     const port = Object.assign(new EventTarget(), { name: "Piano", state: "connected", onmidimessage: null });
     (window as any).piano = port;

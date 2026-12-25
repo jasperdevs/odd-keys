@@ -1,4 +1,5 @@
 /** Note Rush: read as many notes as you can, until the third mistake or until the time is over. */
+import { notice } from "./adapt.ts";
 import { now } from "./clock.ts";
 import { el } from "./dom.ts";
 import { midiOf, pretty, read } from "./score.ts";
@@ -63,6 +64,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
       if (!right && velocity < 0.1) return;
       stage.mark(midi, right);
       knew(name, right);
+      notice(["note"], right, { item: `note:${name}` });
       if (right) { score++; stage.tell(""); }
       else { left--; missed = name; stage.tell(`That one was ${pretty(name)}.`, "wrong", pretty(name)); }
       paint();

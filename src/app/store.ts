@@ -1,4 +1,5 @@
 /** What OddKeys remembers, in this browser and nowhere else. */
+import { blank, type Mind } from "./mind.ts";
 export interface Settings {
   /** Who makes the sound of your own keys. */
   mine: "piano" | "computer";
@@ -24,6 +25,8 @@ export interface Settings {
   late: number;
 }
 export interface Progress {
+  /** What was learned about how you play. See mind.ts. */
+  mind: Mind;
   /** When a lesson was finished last, and how often. */
   lessons: Record<string, { at: number; times: number }>;
   /** Where you stopped in a lesson. */
@@ -56,13 +59,16 @@ const load = <T extends object>(name: string, start: T): T => {
 };
 const put = (name: string, what: object) => { try { localStorage.setItem(name, JSON.stringify(what)); } catch { /* private window: it lasts until you close it */ } };
 
-export const nothing = (): Progress => ({ lessons: {}, open: {}, songs: {}, notes: {}, days: [], minutes: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false });
+export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, songs: {}, notes: {}, days: [], minutes: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false });
 export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, click: true, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, letters: true, falling: false, way: "", low: 21, high: 108, late: 0 });
 export const settings = load<Settings>("oddkeys.settings", usual());
 // No piano is that small. A wrong key was pressed twice when it was measured.
 if (!(settings.low >= 21 && settings.low <= 48)) settings.low = 21;
 if (!(settings.high >= 72 && settings.high <= 108)) settings.high = 108;
 export const progress = load<Progress>("oddkeys.progress", nothing());
+// Somebody who played before this existed doesn't start from nothing.
+if (!progress.mind?.weights || !progress.mind.memory || !progress.mind.mixed) progress.mind = blank();
+if (!progress.mind.seen) for (const [name, { level, at }] of Object.entries(progress.notes)) if (level > 0) progress.mind.memory[`note:${name}`] = [[0.4, 0.4, 0.8, 1.5, 3, 5][level] ?? 0.4, at, level];
 export const saveSettings = () => put("oddkeys.settings", settings);
 export const save = () => put("oddkeys.progress", progress);
 export function forget() { Object.assign(progress, nothing(), { welcomed: true }); Object.assign(settings, { low: 21, high: 108 }); save(); saveSettings(); }

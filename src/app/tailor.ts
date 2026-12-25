@@ -1,0 +1,92 @@
+/** Exercises that nobody else gets: they are written on the spot, from what goes wrong for you. */
+import { mixUps, strongSpots, weakSpots, type Mind } from "./mind.ts";
+import type { Lesson } from "../content/course.ts";
+import type { Step } from "./steps.ts";
+import { progress } from "./store.ts";
+
+const right = ["C4/1", "D4/2", "E4/3", "F4/4", "G4/5"];
+const left = ["C3/5", "D3/4", "E3/3", "F3/2", "G3/1"];
+const roll = (most: number) => Math.floor(Math.random() * most);
+
+/** A tune on five keys that moves mostly in one way. It starts and ends at home. */
+export function tune(keys: string[], away: number[], rhythm: string[][], count = 4): string {
+  let at = 0;
+  const bars: string[] = [];
+  for (let bar = 0; bar < count; bar++) {
+    const last = bar === count - 1;
+    const lengths = last ? ["w"] : rhythm[(bar + roll(rhythm.length)) % rhythm.length];
+    bars.push(lengths.map((length) => {
+      if (last) at = keys[0].startsWith("C") ? 0 : at;
+      const [name, finger] = keys[at].split("/");
+      const ways = away.flatMap((far) => [at + far, at - far]).filter((next) => next >= 0 && next < keys.length && next !== at);
+      const word = `${name}${length}/${finger}`;
+      at = ways.length ? ways[roll(ways.length)] : at === 0 ? keys.length - 1 : 0;
+      return word;
+    }).join(" "));
+  }
+  return bars.join("|");
+}
+const quarters = [["q", "q", "q", "q"], ["q", "q", "h"], ["h", "q", "q"]];
+const eighths = [["e", "e", "q", "e", "e", "q"], ["q", "e", "e", "h"], ["q", "e", "e", "q", "q"]];
+const dots = [["q.", "e", "h"], ["q.", "e", "q", "q"]];
+const pretty = (item: string) => item.slice(item.indexOf(":") + 1).replace("#", "♯").replace(/^([A-G])b/, "$1♭").replace(/\d$/, "");
+
+/** One exercise for one weak spot, or null if there is none for it. */
+export function drillFor(spot: string, has: (lesson: string) => boolean): Step | null {
+  const [kind, hand] = spot.split(":");
+  const isLeft = hand === "l";
+  if (isLeft && !has("left-five")) return null;
+  const keys = isLeft ? left : right;
+  const side = isLeft ? "left" : "right";
+  const view = has("read-cg") && (!isLeft || has("bass-clef")) ? "sheet" : "falling";
+  const play = (title: string, text: string, music: string): Step => ({ do: "play", music: { [side]: music }, view, title, text, once: true } as Step);
+  const beat = (title: string, text: string, music: string): Step => ({ do: "beat", music: { right: music, bpm: 70 }, speed: 0.8, exact: true, view: has("read-cg") ? "sheet" : "falling", title, text, once: true });
+  switch (kind) {
+    case "step": return play(`For you: steps, ${side} hand`, "Neighbors only. Let each finger wait on its key.", tune(keys, [1], quarters));
+    case "skip": return play(`For you: skips, ${side} hand`, "One key is left out each time. Feel the gap before you press.", tune(keys, [2], quarters));
+    case "jump": return play(`For you: jumps, ${side} hand`, "Look where you go before you leave.", tune(keys, [3, 4], quarters));
+    case "outer": return play(`For you: fingers 4 and 5, ${side} hand`, "Don't press harder. Let the hand move with them.", tune(isLeft ? ["E3/3", "D3/4", "C3/5"] : ["E4/3", "F4/4", "G4/5"], [1, 2], quarters));
+    case "hand": return play(`For you: the ${side} hand alone`, "This hand misses more than the other one. Take your time.", tune(keys, [1, 2], quarters));
+    case "short": return has("eighths") ? beat("For you: eighth notes", "Two for every beat. Say 1 and 2 and.", tune(right, [1], eighths)) : null;
+    case "dot": return has("dots") ? beat("For you: the dot", "Long, then short. Count 1 and 2 and.", tune(right, [1], dots)) : null;
+    case "black": return has("sharps-flats") ? { do: "letters", pool: "F# C# G# Bb Eb", count: 8, title: "For you: black keys", text: "Sharp is one to the right, flat is one to the left." } : null;
+    case "chord": return has("f-and-g") ? { do: "chords", pool: has("build-chords") ? "C F G Am Dm Em" : "C F G", count: 8, title: "For you: chords", text: "In any order of their keys." } : null;
+    case "both": {
+      if (!has("together")) return null;
+      const low = [["C3w/5", "G3w/1"], ["C3h/5 G3h/1", "G3h/1 C3h/5"]][has("saints") ? 1 : 0];
+      return { do: "play", music: { right: tune(right, [1, 2], quarters), left: `${low[0]}|${low[1]}|${low[0]}|C3w/5` }, view: has("both-clefs") ? "sheet" : "falling", title: "For you: both hands", text: "Notes above each other are pressed at the same moment.", once: true };
+    }
+    default: return null;
+  }
+}
+
+/** What went wrong lately, as exercises. What you mix up comes first, because that is quickly fixed. */
+export function tailored(most: number, lesson?: Lesson, mind: Mind = progress.mind, has: (id: string) => boolean = (id) => !!progress.lessons[id]): Step[] {
+  if (mind.seen < 60) return [];
+  const out: Step[] = [];
+  const pair = mixUps(mind).find(([one, other]) => one.split(":")[0] === other.split(":")[0] && one.slice(0, 5) !== "chord");
+  if (pair) {
+    const pool = pair.map((item) => item.slice(item.indexOf(":") + 1)).join(" ");
+    const [one, other] = pair.map(pretty);
+    out.push(pair[0].startsWith("note:")
+      ? { do: "notes", pool, count: 8, title: `For you: ${one} or ${other}?`, text: "You mixed these 2 up lately. Look for the difference before you press." }
+      : { do: "letters", pool, count: 8, title: `For you: ${one} or ${other}?`, text: "You mixed these 2 up lately. Look at the black keys beside them." });
+  }
+  for (const spot of weakSpots(mind)) {
+    const drill = drillFor(spot, (id) => has(id) || id === lesson?.id);
+    if (drill && !out.some((step) => step.do === drill.do && "pool" in step && "pool" in drill && step.pool === drill.pool)) out.push(drill);
+  }
+  return out.slice(0, most);
+}
+
+const names: Record<string, [weak: string, strong: string]> = {
+  step: ["Steps, {}", "Steps, {}"], skip: ["Skips, {}", "Skips, {}"], jump: ["Jumps, {}", "Jumps, {}"], outer: ["Fingers 4 and 5, {}", ""], hand: ["The {}", ""], chord: ["Chords, {}", "Chords, {}"],
+  both: ["Both hands at once", "Both hands at once"], black: ["Black keys", "Black keys"], short: ["Eighth notes", "Eighth notes"], dot: ["The dot", "The dot"],
+};
+const called = (spot: string, at: 0 | 1) => { const [kind, hand] = spot.split(":"); return (names[kind]?.[at] ?? "").replace("{}", hand === "l" ? "left hand" : "right hand"); };
+/** What OddKeys found out about you, to read. */
+export function noticed(mind: Mind = progress.mind): { weak: string[]; strong: string[] } {
+  if (mind.seen < 60) return { weak: [], strong: [] };
+  const pairs = mixUps(mind).slice(0, 2).map((pair) => `${pair.map(pretty).join(" and ")} get mixed up`);
+  return { weak: [...pairs, ...weakSpots(mind).map((spot) => called(spot, 0))].filter(Boolean).slice(0, 3), strong: strongSpots(mind).map((spot) => called(spot, 1)).filter(Boolean).slice(0, 3) };
+}

@@ -185,6 +185,8 @@ class Sound {
   over() { this.sign([[79, 0], [79, 160]], 0.45, 260); }
   /** The whole lesson is over. */
   lesson() { this.sign([[79, 0], [84, 110], [88, 220], [91, 330], [96, 480]], 0.55, 700); }
+  /** Right, and on to the next one. Quiet, because it comes often. */
+  right() { this.sign([[96, 0]], 0.28, 110); }
   wrong() { this.sign([[41, 0]], 0.4, 130); }
 }
 

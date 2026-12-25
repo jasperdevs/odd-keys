@@ -7,7 +7,7 @@ import { open, robot } from "../tests/pretend.ts";
 const server = await createServer({ server: { port: 5390, ws: false, watch: null }, logLevel: "error" });
 await server.listen();
 const play = `${server.resolvedUrls!.local[0]}play/`;
-const browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : "chrome", headless: true });
+const browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : "chrome", headless: true, args: ["--mute-audio", "--disable-speech-api"] });
 const to = new URL("../public/assets/pictures/", import.meta.url);
 
 /** The browser itself turns the picture into WebP. */

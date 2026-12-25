@@ -1,4 +1,5 @@
 /** What OddKeys learns about you while you play, and what it changes because of it. */
+import { Freshness, saw, type Trait } from "./mind.ts";
 import { progress, save } from "./store.ts";
 
 export type Skill = "reading" | "timing" | "left" | "right";
@@ -24,22 +25,59 @@ export function ran(share: number) { progress.pace = nextPace(progress.pace, sha
 export function took(ms: number) { if (ms > 150 && ms < 15_000) progress.reading = progress.reading * 0.9 + ms * 0.1; }
 export const patience = (reading = progress.reading) => Math.round(between(2500, reading * 2.6, 9000));
 
-/** The next questions of an exercise. What went wrong comes back soon, and what you clearly know ends it early. */
+/** Tells the model what happened, and notices when you get tired. */
+export const fresh = new Freshness();
+export function notice(traits: Trait[], well: boolean, about: Parameters<typeof saw>[3] = {}) { fresh.add(saw(progress.mind, traits, well, about)); }
+/** Longer than you usually need: right, but not fluent yet. */
+export const isSlow = (ms: number) => ms > Math.max(2500, progress.reading * 1.8);
+
+/** The next questions of an exercise. It asks what teaches most right now: not what you surely know, and not only what is too hard.
+    Each one has to go well several times with others in between, and what went wrong comes back soon. */
 export class Deck {
-  private todo: string[];
-  private row = 0;
+  private need = new Map<string, number>();
+  private asks = new Map<string, number>();
+  private missed = new Map<string, number>();
+  private lost = false;
+  private now = "";
   asked = 0;
-  private different: number;
-  constructor(todo: string[], different: number) { this.todo = [...todo]; this.different = different; }
-  get left() { return this.todo.length; }
-  next() { this.asked++; return this.todo.shift(); }
-  answer(name: string, well: boolean, ms: number) {
-    this.row = well && ms < 1800 ? this.row + 1 : 0;
-    if (!well) {
-      // Two others first, so that it has to be found again and not only repeated.
-      const at = Math.min(2, this.todo.length);
-      if (this.asked < 40) this.todo.splice(at, 0, name);
-      if (this.todo[at + 1] === name) this.todo.splice(at + 1, 1);
-    } else if (this.row >= Math.max(6, this.different + 2)) this.todo = [];
+  private items: string[];
+  private most: number;
+  private chance: (item: string) => number;
+  private twin: (item: string) => string | null;
+  /** "times" says how often each one has to go well, "most" when it is enough for one day, "chance" how likely it goes well now, "twin" what it gets mixed up with. */
+  constructor(items: string[], times: (item: string) => number, most: number, chance: (item: string) => number = () => 0.5, twin: (item: string) => string | null = () => null) {
+    this.items = [...new Set(items)];
+    this.most = most;
+    this.chance = chance;
+    this.twin = twin;
+    for (const item of this.items) this.need.set(item, times(item));
+  }
+  private get open() { return this.items.filter((item) => (this.need.get(item) ?? 0) > 0); }
+  /** How many come after the one that is asked right now, if all goes well. */
+  get left() { return Math.max(0, Math.min(this.most - this.asked, [...this.need.values()].reduce((sum, one) => sum + one, 0) - 1)); }
+  next(): string | undefined {
+    const open = this.open;
+    if (this.asked >= this.most || !open.length) return undefined;
+    const ago = (item: string) => this.asked - (this.asks.get(item) ?? -99);
+    // Two others first, so that it has to be found again and not only repeated.
+    const back = open.filter((item) => this.missed.has(item) && ago(item) > 2).sort((a, b) => ago(b) - ago(a))[0];
+    const rested = open.filter((item) => item !== this.now && (!this.missed.has(item) || ago(item) > 2));
+    // Three that don't work yet are enough at once. The others wait until these do.
+    const begun = this.missed.size >= 3 ? rested.filter((item) => this.asks.has(item)) : [];
+    const pool = begun.length ? begun : rested.length ? rested : open.filter((item) => item !== this.now);
+    // What you mix up is asked one after the other, because the difference is what has to be learned.
+    const other = this.now ? this.twin(this.now) : null;
+    // After a mistake something you can do, otherwise something that is just about possible.
+    const fits = (item: string) => (this.lost ? -this.chance(item) : Math.abs(this.chance(item) - 0.75)) - Math.min(ago(item), 12) * 0.03 + Math.random() * 0.06;
+    const one = back ?? (other && !this.lost && pool.includes(other) ? other : [...pool].sort((a, b) => fits(a) - fits(b))[0]) ?? open[0];
+    this.asked++;
+    this.asks.set(one, this.asked - 1);
+    this.now = one;
+    return one;
+  }
+  answer(item: string, well: boolean) {
+    this.lost = !well;
+    if (well) { this.need.set(item, Math.max(0, (this.need.get(item) ?? 1) - 1)); this.missed.delete(item); }
+    else { this.need.set(item, Math.min(4, Math.max(2, this.need.get(item) ?? 1))); this.missed.set(item, this.asked); }
   }
 }

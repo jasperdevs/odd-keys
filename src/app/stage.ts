@@ -27,12 +27,18 @@ export type Wants =
   | { kind: "keys"; keys: number[]; together: boolean; velocity?: number; pedal?: boolean; short?: boolean; smooth?: boolean }
   | { kind: "beat"; notes: { midi: number; at: number; until: number }[] };
 
+/** Where the answers lie on the piano, for somebody who doesn't look at the screen. A long list would only be noise. */
+export const choicesAloud = (labels: string[]) => {
+  const all = labels.map((label) => label.replace(/[.?!]$/, ""));
+  return all.length < 2 ? "" : all.length === 2 ? `Low keys: ${all[0]}. High keys: ${all[1]}.` : all.length === 3 ? `Low keys: ${all[0]}. Middle: ${all[1]}. High keys: ${all[2]}.` : "";
+};
+
 class Stage {
   readonly keyboard = new Keyboard();
   readonly falling = new Falling();
   readonly sheet = new Sheet();
   readonly title = el("h1", { tabindex: -1 });
-  readonly text = el("p", { class: "text" });
+  readonly text = el("p", { class: "text", "aria-live": "polite" });
   readonly note = el("p", { class: "note", "aria-live": "polite" });
   readonly middle = el("div", { class: "middle" });
   readonly dots = el("div", { class: "dots", "aria-hidden": "true" });
@@ -86,6 +92,8 @@ class Stage {
     const fits = keys.length > 0 && this.closeup.draw(keys, flat);
     if (fits || beside) this.show("own", el("div", { class: "beside" }, beside ?? "", fits ? this.closeup.root : ""));
   }
+  /** Takes the letters off both pianos. */
+  bare() { this.closeup.bare = true; this.closeup.light([]); this.keyboard.names("none"); }
   /** Shows how many of something are done. */
   count(done: number, all: number) {
     this.dots.replaceChildren(...(all > 1 && all <= 24 ? Array.from({ length: all }, (_, i) => el("i", { class: i < done ? "done" : i === done ? "now" : "" })) : []));
@@ -162,6 +170,8 @@ class Stage {
           if (!free) { if (!down && input.held.size === 0) { free = true; open = now() + 200; } return; }
           if (down && this.pedalGoesOn && now() >= open && input.held.size === 0) pick(main);
         });
+        // Whoever knows the way has chosen by now. The others hear it.
+        if (choices.length > 1) void voice.ready().then(() => { if (!life.ended) { const hear = after(2200, () => { if (!this.said.includes("Low keys")) voice.next(choicesAloud(choices.map(({ label }) => label))); }); life.atEnd(() => clearTimeout(hear)); } });
         const reminder = after(900, () => { if (!free && input.pedalDown) this.tell("Lift the pedal first."); });
         life.atEnd(() => clearTimeout(reminder));
         const keys = (event: KeyboardEvent) => {

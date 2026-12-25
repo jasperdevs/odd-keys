@@ -2,11 +2,12 @@
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
-import { open } from "./pretend.ts";
+import { open, silence } from "./pretend.ts";
 
 const server = await preview({ preview: { port: 5280 }, logLevel: "error" });
 const address = `${server.resolvedUrls!.local[0]}play/`;
-const browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : "chrome", headless: true });
+/** Windows speaks for the browser, so muting the browser doesn't silence the teacher. No test may ever talk to somebody who sits at this computer. */
+const browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : "chrome", headless: true, args: ["--mute-audio", "--disable-speech-api"] });
 const problems: string[] = [];
 const title = (page: Page, text: string) => page.waitForFunction((want) => document.querySelector("h1")?.textContent?.includes(want), text, { timeout: 8000 });
 const send = (page: Page, ...data: number[]) => page.evaluate((bytes) => (window as any).piano.onmidimessage({ data: new Uint8Array(bytes) }), data);
@@ -60,6 +61,10 @@ const checks: Record<string, () => Promise<void>> = {
     // Only the letter, without a sentence around it.
     assert.ok(await page.evaluate(() => (window as any).said.every((text: string) => text.length < 16)));
     await page.evaluate(() => { (window as any).said = []; });
+    // The first mistake is only a low sound. The second time it says the letter.
+    await press(page, 70);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => (window as any).said.length), 0);
     await press(page, 70);
     await page.waitForFunction(() => (window as any).said.some((text: string) => /^(Lower |Higher )?[A-G]\.$/.test(text)));
     // The button at the top stops it in the middle of a sentence, and it stays off after a reload.
@@ -82,8 +87,60 @@ const checks: Record<string, () => Promise<void>> = {
     await press(page, 60);
     await title(page, "Thumb on middle C");
     for (const midi of [60, 62, 64, 65, 67, 65, 64, 62, 60]) { await press(page, midi); await page.waitForTimeout(120); }
+    // What was played on top doesn't count for the second round, which has less help.
+    await page.waitForFunction(() => /lights wait/.test(document.querySelector(".text")?.textContent ?? "") && (window as any).oddkeys.stage.wants.keys?.[0] === 60);
+    for (let round = 0; round < 2; round++) {
+      await page.waitForFunction(() => (window as any).oddkeys.stage.wants.keys?.[0] === 60);
+      for (const midi of [60, 62, 64, 65, 67]) { await press(page, midi); await page.waitForTimeout(120); }
+      await page.waitForTimeout(900);
+    }
     await title(page, "And back down");
-    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.keys?.[0] === 67);
+  },
+  async "skipping in a repeat goes on, and doesn't start over"() {
+    const page = await start("#lesson/fingers", { welcomed: true, open: { fingers: 1 } });
+    await title(page, "Thumb on middle C");
+    for (const midi of [60, 62, 64, 65, 67]) { await page.waitForFunction((want) => (window as any).oddkeys.stage.wants.keys?.[0] === want, midi); await press(page, midi); }
+    await page.waitForFunction(() => /lights wait/.test(document.querySelector(".text")?.textContent ?? "") && (window as any).oddkeys.stage.wants.keys?.[0] === 60);
+    await press(page, 21);
+    await title(page, "Paused");
+    await page.locator(".zone", { hasText: "Skip this" }).click();
+    await title(page, "And back down");
+  },
+  async "in a lead sheet, a chord counts in any order of its keys"() {
+    const page = await start("#lesson/lead-sheet", { welcomed: true, open: { "lead-sheet": 3 } });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.keys?.includes(64));
+    // C upside down and an octave lower than written, then the tune.
+    for (const midi of [40, 43, 48, 64]) await send(page, 0x90, midi, 80);
+    await page.waitForFunction(() => { const { keys } = (window as any).oddkeys.stage.wants; return keys?.length === 1 && keys[0] === 64; });
+    for (const midi of [40, 43, 48, 64]) await send(page, 0x80, midi, 0);
+    await press(page, 41);
+    await page.waitForFunction(() => document.querySelector(".note")?.className.includes("wrong"));
+  },
+  async "a loop repeats by itself, and ends when nobody plays"() {
+    const page = await start("#song/hot-cross-buns");
+    await page.evaluate(() => (window as any).oddkeys.setRate(8));
+    await page.waitForTimeout(300);
+    // The 6th of 7 buttons.
+    await press(page, 90);
+    await title(page, "60%");
+    const play = async () => {
+      await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+      await page.evaluate(() => { const { stage, input, now } = (window as any).oddkeys; const wants = stage.wants; for (const note of wants.notes) { setTimeout(() => input.down(note.midi, 0.6, "piano"), (note.at - now()) / 8); setTimeout(() => input.up(note.midi, "piano"), (note.at + (note.until - note.at) * 0.85 - now()) / 8); } });
+      await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind !== "beat");
+    };
+    await play(); await play();
+    await title(page, "65%");
+    await page.waitForFunction(() => /You got to 60%/.test(document.querySelector(".text")?.textContent ?? ""), undefined, { timeout: 15000 });
+  },
+  async "free playing ends by itself, and can be done again"() {
+    const page = await start("#lesson/black-tune", { welcomed: true, open: { "black-tune": 3 } });
+    await page.evaluate(() => (window as any).oddkeys.setRate(8));
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+    await press(page, 66);
+    await page.waitForFunction(() => /Play another one/.test(document.querySelector(".zones, .board")?.textContent ?? ""));
+    await page.waitForTimeout(400);
+    await press(page, 30);
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
   },
   async "Note Rush counts, and ends after three mistakes"() {
     const page = await start("#rush");
@@ -188,7 +245,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForTimeout(700);
     await press(page, 105);
     await page.waitForFunction(() => /No key was pressed/.test(document.querySelector(".text")?.textContent ?? ""), undefined, { timeout: 60000 });
-    assert.deepEqual(await page.evaluate(() => { const { rating, runs, pace } = (window as any).oddkeys.progress; return [rating, runs, pace]; }), [400, 0, 1]);
+    assert.deepEqual(await page.evaluate(() => { const { rating, runs, pace, mind } = (window as any).oddkeys.progress; return [rating, runs, pace, mind.seen]; }), [400, 0, 1, 0]);
   },
   async "a wrong key pressed twice doesn't make the piano smaller"() {
     const page = await start("#lesson/hello");
@@ -248,6 +305,7 @@ const checks: Record<string, () => Promise<void>> = {
   },
   async "it opens without the internet"() {
     const context = await browser.newContext();
+    await context.addInitScript(silence);
     const page = await context.newPage();
     await page.goto(address);
     await page.evaluate(() => navigator.serviceWorker.ready);

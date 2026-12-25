@@ -253,3 +253,7 @@ main { min-height: 0; overflow: hidden; }
 @media (max-width: 1059px) { .zones { position: sticky; left: 0; width: 100vw; } .with-falling .zones { position: sticky; inset: auto; } }
 @media (max-width: 640px) { .line:has(.pair), .copy-note { flex-wrap: wrap; } .line .pair { justify-content: flex-start; } #app[data-page="list"] .voice { display: none; } header { padding-inline: 12px 8px; } header nav { margin-left: 8px; } header nav a { padding: 0 10px; } .zone { padding-inline: 4px; font-size: 0.875rem; } .zone small { font-size: 0.75rem; } .name { height: 26px; } }
 @media (max-height: 640px) { .zones { min-height: 50px; } .zone small { display: none; } .falling { height: 90px; } }
+.noticed .both { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.noticed .both > div { padding: 18px 24px; border-radius: 16px; background: var(--quiet-ground); }
+.noticed h3 { margin: 0 0 8px; font: 600 1rem/1.3 inherit; font-family: inherit; }
+.noticed ul { margin: 0; padding: 0; list-style: none; line-height: 1.7; }

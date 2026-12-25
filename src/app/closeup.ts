@@ -8,6 +8,8 @@ export class Closeup {
   readonly root = el("div", { class: "closeup", "aria-hidden": "true" });
   private keys = new Map<number, HTMLElement>();
   private flat = false;
+  /** Without letters, for what you do from memory. A lit key still shows its own. */
+  bare = false;
 
   constructor() {
     input.on("down", ({ midi }) => this.keys.get(midi)?.classList.add("down"));
@@ -16,6 +18,7 @@ export class Closeup {
   /** Draws the part of the piano where these keys are. Returns false when they lie too far apart. */
   draw(wanted: number[], flat = false): boolean {
     this.keys.clear();
+    this.bare = false;
     this.flat = flat;
     // From a C or an F to an E or a B, so that the groups of black keys stay whole.
     let from = Math.min(...wanted);
@@ -52,7 +55,7 @@ export class Closeup {
       key.classList.toggle("lit", !!light);
       key.classList.toggle("left-hand", light?.hand === "l");
       key.firstElementChild!.textContent = light ? (light.label ?? (light.finger ? String(light.finger) : "")) : "";
-      key.lastElementChild!.textContent = !isBlack(midi) || light ? pretty(letterOf(midi, this.flat)) : "";
+      key.lastElementChild!.textContent = light || (!isBlack(midi) && !this.bare) ? pretty(letterOf(midi, this.flat)) : "";
     }
   }
   mark(midi: number, right: boolean) {

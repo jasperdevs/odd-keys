@@ -16,7 +16,8 @@ import { rush } from "./rush.ts";
 import { Scope, Stop } from "./scope.ts";
 import { recorded, sound } from "./sound.ts";
 import { stage } from "./stage.ts";
-import { forget, GOAL, playing, progress, save, saveSettings, settings, streak, today, week } from "./store.ts";
+import { noticed } from "./tailor.ts";
+import { forget, GOAL, playing, progress, save, saveSettings, settings, today, week } from "./store.ts";
 import { face } from "./teacher.ts";
 import { voice } from "./voice.ts";
 import nameCode from "../../assets/logo/oddkeys-name.svg?raw";
@@ -90,6 +91,13 @@ let scope = new Scope();
 let asked = false;
 const forgotten = () => !asked && settings.way === "bluetooth" && !input.piano && !input.waiting && input.canBluetooth();
 const go = (to: string) => { if (location.hash === to) void open(); else location.hash = to; };
+/** What the model found out, so that nobody has to guess why an exercise comes. */
+function noticing(): HTMLElement | string {
+  const { weak, strong } = noticed();
+  if (!weak.length && !strong.length) return "";
+  const list = (title: string, all: string[]) => (all.length ? el("div", {}, el("h3", {}, title), el("ul", {}, ...all.map((one) => el("li", {}, one)))) : "");
+  return el("section", { class: "noticed" }, el("div", { class: "unit" }, el("h2", {}, "What OddKeys noticed"), el("p", {}, "It learns from every key, only on this computer, and picks your exercises by it.")), el("div", { class: "both" }, list("Comes back more often", weak), list("Goes well", strong)));
+}
 function layout(kind: "play" | "list") {
   app.dataset.page = kind;
   stage.scene.hidden = kind !== "play";
@@ -188,7 +196,8 @@ async function course(mine: Scope) {
   const status = (one: Lesson) => (progress.lessons[one.id] ? "done" : one === next ? "next" : "");
   const side = (one: Lesson) => { const at = progress.open[one.id]; return [at && !progress.lessons[one.id] ? `${Math.round((at / stepsOf(one).length) * 100)}% done` : `${one.minutes} min`]; };
   const minutes = Math.floor((progress.played[today()] ?? 0) / 60_000);
-  const days = streak();
+  // A missed day is no drama, so there is no row that can break.
+  const days = week().filter(({ played }) => played).length;
   const from = progress.ratings.length > 1 ? progress.ratings[Math.max(0, progress.ratings.length - 11)] : null;
   const main = warm
     ? { to: "#lesson/warm-up", over: `First today, ${warm.minutes} min`, title: warm.title, about: warm.about, share: 0 }
@@ -200,9 +209,10 @@ async function course(mine: Scope) {
       add(el("a", { class: "hero", href: main.to, "data-title": main.title }, el("span", {}, el("small", {}, main.over), el("b", {}, main.title), el("span", {}, main.about), main.share ? el("span", { class: "fill" }, el("i", { style: `width:${main.share * 100}%` })) : ""), face())),
       el("div", { class: "stats" },
         el("div", {}, el("span", {}, "Rating"), progress.runs ? el("span", {}, from !== null && progress.rating !== from ? el("small", {}, `${progress.rating > from ? "+" : "−"}${Math.abs(progress.rating - from)} lately `) : "", el("strong", {}, String(progress.rating))) : el("small", {}, "Play one song with the beat.")),
-        el("div", {}, days ? el("span", {}, el("strong", {}, String(days)), days === 1 ? " day" : " days in a row") : el("span", {}, "Play today"), el("span", { class: "week" }, ...week().map(({ day, played }) => el("i", { class: `${played ? "played" : ""} ${day === today() ? "now" : ""}` }, "SMTWTFS"[new Date(`${day}T12:00`).getDay()])))),
+        el("div", {}, days ? el("span", {}, el("strong", {}, String(days)), " of 7 days") : el("span", {}, "Play today"), el("span", { class: "week" }, ...week().map(({ day, played }) => el("i", { class: `${played ? "played" : ""} ${day === today() ? "now" : ""}` }, "SMTWTFS"[new Date(`${day}T12:00`).getDay()])))),
         el("div", { class: "goal" }, el("span", {}, el("span", {}, "Today"), el("span", {}, `${minutes} of ${GOAL / 60_000} min`)), el("span", { class: "fill" }, el("i", { style: `width:${Math.min(100, ((progress.played[today()] ?? 0) / GOAL) * 100)}%` })))),
       add(el("a", { class: "rush-card", href: "#rush", "data-title": "Note Rush" }, el("span", {}, el("b", {}, "Note Rush"), el("small", {}, "Read as many notes as you can in 90 seconds.")), el("span", {}, el("small", {}, "Best"), el("strong", {}, progress.rush ? String(progress.rush) : "-"))))),
+    noticing(),
     ...units.map((unit, at) => el("section", {},
       el("div", { class: "unit" }, el("h2", {}, el("span", { class: "number" }, `${at + 1}`), unit.title), el("p", {}, unit.about), el("p", {}, `${unit.lessons.filter((one) => progress.lessons[one.id]).length} of ${unit.lessons.length} done`)),
       el("div", { class: "rows" }, ...unit.lessons.map((one) => add(row(`#lesson/${one.id}`, one.title, one.about, side(one), status(one))))))),

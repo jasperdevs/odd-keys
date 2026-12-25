@@ -23,6 +23,8 @@ export class Scope {
       start(done);
     });
   }
+  /** Waits for something that knows nothing of this scope, but not longer than the scope lasts. */
+  until(what: Promise<unknown>) { return this.promise<void>((done) => { void what.then(() => done()); }); }
   wait(ms: number) { return this.promise<void>((done) => { const timer = after(ms, () => done()); this.atEnd(() => clearTimeout(timer)); }); }
   onDown(what: (press: Press) => void) { this.atEnd(input.on("down", (press) => { if (!this.ended) what(press); })); }
   onUp(what: (press: Press) => void) { this.atEnd(input.on("up", (press) => { if (!this.ended) what(press); })); }
