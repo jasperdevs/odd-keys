@@ -1,0 +1,125 @@
+/** Everything you can play on: a piano by cable or Bluetooth, the piano on the screen, and the letters of the computer. */
+import { canBluetooth, chooseBluetooth, knownBluetooth, type BluetoothPiano } from "./ble.ts";
+import { now } from "./clock.ts";
+
+export type Source = "piano" | "screen" | "letters";
+export interface Press { midi: number; velocity: number; time: number; source: Source }
+
+type Events = { down: Press; up: Press; pedal: boolean; change: void };
+type Listener<K extends keyof Events> = (event: Events[K]) => void;
+
+const letters = "awsedftgyhujkolp;'";
+
+class Input {
+  /** The keys that are down now, with when they were pressed. */
+  held = new Map<number, Press>();
+  pedalDown = false;
+  /** The name of the piano that is connected, or "" for none. */
+  piano = "";
+  /** The connection was lost, and OddKeys is trying to get it back. */
+  waiting = false;
+  /** Tells whether this piano notices how hard a key is pressed. */
+  velocities = new Set<number>();
+  private bluetooth: BluetoothPiano | null = null;
+  private midi: MIDIAccess | null = null;
+  private listeners: { [K in keyof Events]: Set<Listener<K>> } = { down: new Set(), up: new Set(), pedal: new Set(), change: new Set() };
+
+  on<K extends keyof Events>(kind: K, listener: Listener<K>): () => void {
+    this.listeners[kind].add(listener);
+    return () => { this.listeners[kind].delete(listener); };
+  }
+  private tell<K extends keyof Events>(kind: K, event: Events[K]) { for (const listener of [...this.listeners[kind]]) listener(event); }
+
+  down(midi: number, velocity: number, source: Source) {
+    if (midi < 21 || midi > 108 || this.held.has(midi)) return;
+    const press = { midi, velocity, time: now(), source };
+    this.held.set(midi, press);
+    if (source === "piano") this.velocities.add(velocity);
+    this.tell("down", press);
+  }
+  up(midi: number, source: Source) {
+    const press = this.held.get(midi);
+    if (!press) return;
+    this.held.delete(midi);
+    this.tell("up", { ...press, time: now(), source });
+  }
+  pedal(down: boolean) {
+    if (down === this.pedalDown) return;
+    this.pedalDown = down;
+    this.tell("pedal", down);
+  }
+  private release() { for (const midi of [...this.held.keys()]) this.up(midi, "piano"); this.pedal(false); }
+
+  private heard = (message: number[] | Uint8Array) => {
+    const [status, a, b] = message;
+    const kind = status & 0xf0;
+    if (kind === 0x90 && b > 0) this.down(a, b / 127, "piano");
+    else if (kind === 0x80 || kind === 0x90) this.up(a, "piano");
+    else if (kind === 0xb0 && a === 64) this.pedal(b >= 64);
+  };
+
+  /** Listens to pianos on a cable. Some browsers ask first. */
+  async cable(): Promise<boolean> {
+    if (!navigator.requestMIDIAccess) return false;
+    if (!this.midi) {
+      this.midi = await navigator.requestMIDIAccess();
+      this.midi.addEventListener("statechange", () => this.look());
+    }
+    this.look();
+    return !!this.piano;
+  }
+  /** Already allowed, so it can be done without a question. */
+  async cableIfAllowed(): Promise<boolean> {
+    try {
+      const { state } = await navigator.permissions.query({ name: "midi" as PermissionName });
+      return state === "granted" ? await this.cable() : false;
+    } catch { return false; }
+  }
+  private look() {
+    // Windows has an input of its own that isn't a piano, and so do virtual cables that nobody plays.
+    const inputs = [...this.midi!.inputs.values()].filter((port) => port.state === "connected" && !/through|wavetable/i.test(port.name ?? ""));
+    for (const port of inputs) port.onmidimessage = (event) => { if (event.data) this.heard(event.data); };
+    if (this.bluetooth) return;
+    const name = inputs[0]?.name ?? "";
+    if (name !== this.piano) {
+      if (!name) this.release();
+      this.piano = name;
+      this.tell("change", undefined);
+    }
+  }
+
+  private lost = () => { this.release(); this.waiting = true; this.tell("change", undefined); };
+  private back = () => { this.waiting = false; this.tell("change", undefined); };
+  private use(piano: BluetoothPiano | null) {
+    if (!piano) return false;
+    this.bluetooth?.close();
+    this.bluetooth = piano;
+    this.piano = piano.name;
+    this.waiting = false;
+    this.tell("change", undefined);
+    return true;
+  }
+  canBluetooth = canBluetooth;
+  async chooseBluetooth() { return this.use(await chooseBluetooth(this.heard, this.lost, this.back)); }
+  async knownBluetooth() { return this.use(await knownBluetooth(this.heard, this.lost, this.back)); }
+
+  /** Plays something on the piano itself, if it listens. */
+  send(message: number[]) {
+    if (this.bluetooth) this.bluetooth.send(message);
+    else for (const port of this.midi?.outputs.values() ?? []) if (!/wavetable|through/i.test(port.name ?? "")) port.send(message);
+  }
+
+  /** The middle row of the computer's keyboard is an octave from middle C, the row above has the black keys. */
+  listenToLetters() {
+    const key = (event: KeyboardEvent) => letters.indexOf(event.key.toLowerCase());
+    window.addEventListener("keydown", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || (event.target as HTMLElement).matches?.("input, select, textarea")) return;
+      const at = key(event);
+      if (at >= 0) this.down(60 + at, event.shiftKey ? 0.95 : 0.6, "letters");
+    });
+    window.addEventListener("keyup", (event) => { const at = key(event); if (at >= 0) this.up(60 + at, "letters"); });
+    window.addEventListener("blur", () => { for (const [midi, press] of this.held) if (press.source !== "piano") this.up(midi, press.source); });
+  }
+}
+
+export const input = new Input();

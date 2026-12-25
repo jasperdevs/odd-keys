@@ -1,0 +1,72 @@
+/** Opens a MIDI file, so that any song can be practiced. It knows which keys and when, but not how to write it down, so there is no sheet music. */
+import { letterOf, midiOf, nameOf, type Bar, type Hand, type Note, type Score } from "./score.ts";
+
+export type Saved = { id: string; title: string; time: [number, number]; bpm: number; notes: [number, number, number, 0 | 1][] };
+
+export function openMidi(data: ArrayBuffer, title: string): Saved {
+  const view = new DataView(data);
+  const word = (at: number) => String.fromCharCode(...new Uint8Array(data, at, 4));
+  if (data.byteLength < 14 || word(0) !== "MThd") throw new Error("This is not a MIDI file.");
+  const division = view.getUint16(12);
+  if (division & 0x8000) throw new Error("This MIDI file counts in film frames. OddKeys can't read those yet.");
+  const tracks: { notes: { start: number; end: number; midi: number }[] }[] = [];
+  let bpm = 0;
+  let time: [number, number] | null = null;
+  for (let at = 8 + view.getUint32(4); at + 8 <= data.byteLength;) {
+    const size = view.getUint32(at + 4);
+    const kind = word(at);
+    let i = at + 8;
+    at = i + size;
+    if (kind !== "MTrk") continue;
+    const end = Math.min(at, data.byteLength);
+    const number = () => { let value = 0; for (;;) { const byte = view.getUint8(i++); value = (value << 7) | (byte & 127); if (byte < 128) return value; } };
+    const notes: { start: number; end: number; midi: number }[] = [];
+    const open = new Map<number, number>();
+    let now = 0;
+    let status = 0;
+    while (i < end) {
+      now += number();
+      if (view.getUint8(i) & 0x80) status = view.getUint8(i++);
+      if (status === 0xff) {
+        const type = view.getUint8(i++);
+        const length = number();
+        if (type === 0x51 && !bpm) bpm = Math.round(60_000_000 / ((view.getUint8(i) << 16) | view.getUint16(i + 1)));
+        if (type === 0x58 && !time) time = [view.getUint8(i), 2 ** view.getUint8(i + 1)];
+        i += length;
+      } else if (status >= 0xf0) i += number();
+      else if ((status & 0xe0) === 0xc0) i++;
+      else {
+        const [a, b] = [view.getUint8(i++), view.getUint8(i++)];
+        const type = status & 0xf0;
+        if ((status & 15) === 9) continue; // drums
+        const was = open.get(a);
+        if ((type === 0x80 || type === 0x90) && was !== undefined) { notes.push({ start: was, end: now, midi: a }); open.delete(a); }
+        if (type === 0x90 && b) open.set(a, now);
+      }
+    }
+    if (notes.length) tracks.push({ notes });
+  }
+  if (!tracks.length) throw new Error("There are no notes in this file.");
+  // Two tracks are nearly always the two hands. More than two are a band, and the piano gets all of it.
+  const height = (track: { notes: { midi: number }[] }) => track.notes.reduce((sum, note) => sum + note.midi, 0) / track.notes.length;
+  const byTrack = tracks.length === 2;
+  if (byTrack) tracks.sort((a, b) => height(b) - height(a));
+  const grid = (value: number) => Math.round((value / division) * 48);
+  const seen = new Set<string>();
+  const notes = tracks.flatMap((track, number) => track.notes.map((note): Saved["notes"][number] => [grid(note.start), Math.max(3, grid(note.end) - grid(note.start)), note.midi, (byTrack ? number : note.midi >= 60 ? 0 : 1) as 0 | 1]))
+    .filter(([start, , midi]) => midi >= 21 && midi <= 108 && !seen.has(`${start} ${midi}`) && !!seen.add(`${start} ${midi}`))
+    .sort((a, b) => a[0] - b[0] || a[2] - b[2]);
+  const signature = time ?? [4, 4];
+  const full = (signature[0] * 192) / signature[1];
+  const skip = Math.floor(notes[0][0] / full) * full;
+  return { id: `file-${title}`, title, time: signature, bpm: bpm || 100, notes: notes.map(([start, ticks, midi, hand]) => [start - skip, ticks, midi, hand]) };
+}
+
+export function scoreOf(saved: Saved): Score {
+  const full = (saved.time[0] * 192) / saved.time[1];
+  const end = Math.max(...saved.notes.map(([start, ticks]) => start + ticks));
+  const bars: Bar[] = Array.from({ length: Math.max(1, Math.ceil(end / full - 0.02)) }, (_, i) => ({ start: i * full, ticks: full, signs: [], chords: [] }));
+  const notes: Note[] = saved.notes.map(([start, ticks, midi, hand], id) => ({ id, midi, name: nameOf(midi), hand: (hand ? "l" : "r") as Hand, bar: Math.min(bars.length - 1, Math.floor(start / full)), start, ticks }));
+  return { id: saved.id, title: saved.title, by: "Your file", key: "C", time: saved.time, bpm: saved.bpm, pickup: false, pedal: false, bars, notes, ticks: bars.length * full, written: false };
+}
+export { letterOf, midiOf };

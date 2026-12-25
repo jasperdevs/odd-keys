@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a reproducible problem in OddKeys
+labels: [bug]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What went wrong?
+      placeholder: The lesson didn't hear my left hand, but...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the lesson...
+        2. Play...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: I expected...
+    validations:
+      required: true
+  - type: input
+    id: piano
+    attributes:
+      label: Your piano
+      description: Its name, and whether it is connected with Bluetooth or a cable.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your browser and system
+      placeholder: Edge 143 on Windows 11
+    validations:
+      required: true

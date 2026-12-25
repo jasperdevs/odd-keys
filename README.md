@@ -1,0 +1,105 @@
+<p align="center">
+  <img src="public/assets/social.png" alt="OddKeys, learn piano from the first key" width="100%" />
+</p>
+
+<p align="center">
+  <strong>OddKeys is free, open source, and modern.</strong>
+  <br />
+  A piano course in your browser. It shows you what to play, listens, and waits for you.
+  <br />
+  55 lessons and 23 songs, from the first key to Bach's Prelude in C.
+</p>
+
+<p align="center">
+  <a href="https://jasperdevs.github.io/odd-keys/play/"><img src="assets/readme/open.png" alt="Open OddKeys" height="48" /></a>
+  &nbsp;
+  <a href="https://jasperdevs.github.io/odd-keys/"><img src="assets/readme/website.png" alt="Website" height="48" /></a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="public/assets/pictures/zones-light.webp" alt="" width="100%" />
+      <strong>Your hands stay on the piano</strong><br />
+      The keys split into big buttons. You need the mouse once, to connect.
+    </td>
+    <td width="50%" valign="top">
+      <img src="public/assets/pictures/wait-light.webp" alt="" width="100%" />
+      <strong>It waits for you</strong><br />
+      If you get stuck, the next key lights up.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="public/assets/pictures/course-light.webp" alt="" width="100%" />
+      <strong>From the first key to Bach</strong><br />
+      Keys, reading notes, both hands, rhythm, chords, scales, and the pedal.
+    </td>
+    <td width="50%" valign="top">
+      <img src="public/assets/pictures/songs-light.webp" alt="" width="100%" />
+      <strong>23 songs, and your own</strong><br />
+      Open a MIDI file and practice it one hand at a time.
+    </td>
+  </tr>
+</table>
+
+## Connect your piano
+
+| | |
+|---|---|
+| Bluetooth | Chrome or Edge. Turn the piano on and choose it in the browser's list. Don't pair it in your system's settings. |
+| Cable | A browser with Web MIDI: Chrome, Edge, or Firefox. |
+| No piano | The keys on the screen, or the letters A to L. |
+
+**Not in the list?** Turn the piano off and on while the list is open.
+
+## Steer it with the piano
+
+- When there is something to choose, the 88 keys split into parts. Any key in a part presses its button.
+- The pedal presses the main button.
+- The lowest key pauses an exercise.
+- A mouse and a keyboard work too: Enter for the main button, digits for the others, Esc for a pause.
+
+## Privacy
+
+What you play stays in your browser. There is no account, no server, and no analytics. [More about it](https://jasperdevs.github.io/odd-keys/privacy/)
+
+## Build from source
+
+You need [Node.js](https://nodejs.org) 24 or newer.
+
+```bash
+git clone https://github.com/jasperdevs/odd-keys.git
+cd odd-keys
+npm ci
+npm run dev
+```
+
+| | |
+|---|---|
+| `npm test` | Every bar adds up, every reach fits a hand, Bluetooth packets, MIDI files |
+| `npm run build && npm run test:app` | Connecting, the pause key, MIDI files, no internet |
+| `npm run test:course` | A robot plays all 55 lessons on a pretended piano, in about 4 minutes |
+| `npm run pictures` | Takes the pictures above from the app |
+
+The lessons are in [`src/content/course.ts`](src/content/course.ts), the songs in [`src/content/songs.ts`](src/content/songs.ts). Both are plain text, so a new song is a few lines.
+
+## Contributing
+
+Pull requests are welcome. For a larger change, open an issue first. Donations help keep OddKeys free.
+
+Questions? Ask in the [Discord](https://discord.gg/SbqR2C2wBC). It is one server for all apps. Bugs go to [GitHub issues](https://github.com/jasperdevs/odd-keys/issues/new/choose).
+
+The piano you hear is the [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) for everything else.
+
+<p>
+  <a href="https://github.com/jasperdevs/odd-keys/issues/new/choose"><img src="assets/readme/report.png" alt="Report a problem" height="48" /></a>
+  &nbsp;
+  <a href="https://ko-fi.com/T6T71X9ZAM"><img src="assets/readme/kofi.png" alt="Donate on Ko-fi" height="48" /></a>
+  &nbsp;
+  <a href="https://www.paypal.com/paypalme/9KGFX"><img src="assets/readme/paypal.png" alt="Donate with PayPal" height="48" /></a>
+</p>
+
+<p align="center">
+  <sub>Part of <a href="https://jasperdevs.github.io/odd-suite/">OddSuite</a>. License: GPL-3.0.</sub>
+</p>

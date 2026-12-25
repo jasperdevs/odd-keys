@@ -1,0 +1,12 @@
+{
+  "about": "The logo of OddKeys as corners on the 1024 tile: a burst around three piano keys. The right half from top to bottom, the left half is its mirror image. Drawn with logo.py of jasperdevs/odd-suite.",
+  "mirror": "x",
+  "outline": [
+    [551, 150], [622, 318],
+    [872, 143], [927, 200], [789, 420],
+    [928, 473], [928, 551],
+    [789, 604], [927, 824], [872, 881],
+    [622, 706], [551, 874]
+  ],
+  "holes": [[[312, 390, 24], [404, 390, 18], [404, 530, 18], [466, 530, 18], [466, 390, 18], [558, 390, 18], [558, 530, 18], [620, 530, 18], [620, 390, 18], [712, 390, 24], [712, 634, 24], [312, 634, 24]]]
+}

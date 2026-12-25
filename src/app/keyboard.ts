@@ -1,0 +1,126 @@
+/** The 88 keys at the bottom of the screen. */
+import { input } from "./input.ts";
+import { isBlack, letterOf, nameOf, pretty, type Hand } from "./score.ts";
+import { el } from "./dom.ts";
+
+export const FIRST = 21;
+export const LAST = 108;
+const WHITES = 52;
+const whiteAt: number[] = [];
+{ let count = 0; for (let midi = 0; midi <= LAST; midi++) { whiteAt[midi] = count; if (midi >= FIRST && !isBlack(midi)) count++; } }
+
+/** Where a key is, as a share of the whole width. */
+export function place(midi: number): { left: number; width: number } {
+  if (!isBlack(midi)) return { left: whiteAt[midi] / WHITES, width: 1 / WHITES };
+  // As on a real piano, black keys are not quite in the middle between the white ones.
+  const shift: Record<number, number> = { 1: -0.09, 3: 0.09, 6: -0.11, 8: 0, 10: 0.11 };
+  return { left: (whiteAt[midi] - 0.29 + shift[midi % 12]) / WHITES, width: 0.58 / WHITES };
+}
+
+export interface Light { midi: number; hand?: Hand; finger?: number; label?: string }
+export interface Zone { label: string; about?: string; main?: boolean; run: () => void; id?: string }
+
+export class Keyboard {
+  readonly root = el("div", { class: "keyboard" });
+  private keys = new Map<number, HTMLElement>();
+  private zoneRow = el("div", { class: "zones", hidden: true });
+  private lights: Light[] = [];
+  private naming: "none" | "c" | "all" = "c";
+  private flat = false;
+
+  constructor() {
+    const bed = el("div", { class: "keys", role: "group", "aria-label": "Piano, 88 keys" });
+    for (let midi = FIRST; midi <= LAST; midi++) {
+      const { left, width } = place(midi);
+      const key = el("div", { class: `key ${isBlack(midi) ? "black" : "white"}`, "data-midi": midi, style: `left:${left * 100}%;width:${width * 100}%` }, el("span", { class: "tag" }), el("span", { class: "letter" }));
+      this.keys.set(midi, key);
+      bed.append(key);
+    }
+    this.root.append(this.zoneRow, bed);
+    this.listen(bed);
+    input.on("down", ({ midi }) => this.keys.get(midi)?.classList.add("down"));
+    input.on("up", ({ midi }) => this.keys.get(midi)?.classList.remove("down"));
+    this.names("c");
+  }
+
+  /** The mouse or fingers play the piano on the screen. Further down on a key is louder. */
+  private listen(bed: HTMLElement) {
+    const touching = new Map<number, number>();
+    const find = (event: PointerEvent) => {
+      const key = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".key");
+      return key && bed.contains(key) ? key : null;
+    };
+    const press = (event: PointerEvent) => {
+      const key = find(event);
+      const midi = key ? Number(key.dataset.midi) : -1;
+      const before = touching.get(event.pointerId) ?? -1;
+      if (midi === before) return;
+      if (before > 0) input.up(before, "screen");
+      touching.set(event.pointerId, midi);
+      if (!key) return;
+      const box = key.getBoundingClientRect();
+      input.down(midi, Math.min(1, Math.max(0.2, 0.2 + 0.8 * ((event.clientY - box.top) / box.height))), "screen");
+    };
+    bed.addEventListener("pointerdown", (event) => { event.preventDefault(); bed.setPointerCapture(event.pointerId); press(event); });
+    bed.addEventListener("pointermove", (event) => { if (touching.has(event.pointerId)) press(event); });
+    const end = (event: PointerEvent) => { const midi = touching.get(event.pointerId); touching.delete(event.pointerId); if (midi && midi > 0) input.up(midi, "screen"); };
+    bed.addEventListener("pointerup", end);
+    bed.addEventListener("pointercancel", end);
+  }
+
+  names(naming: "none" | "c" | "all", flat = false) {
+    this.naming = naming;
+    this.flat = flat;
+    this.paint();
+  }
+  /** Lights up the keys to press. The right hand is filled, the left hand is striped. */
+  light(lights: (Light | number)[]) {
+    this.lights = lights.map((one) => (typeof one === "number" ? { midi: one } : one));
+    this.paint();
+    if (this.lights.length) this.show(this.lights.map((one) => one.midi));
+  }
+  private paint() {
+    const lit = new Map(this.lights.map((one) => [one.midi, one]));
+    for (const [midi, key] of this.keys) {
+      const light = lit.get(midi);
+      key.classList.toggle("lit", !!light);
+      key.classList.toggle("left-hand", light?.hand === "l");
+      key.firstElementChild!.textContent = light ? (light.label ?? (light.finger ? String(light.finger) : "")) : "";
+      const named = this.naming === "all" ? !isBlack(midi) || !!light : this.naming === "c" ? midi % 12 === 0 : false;
+      key.lastElementChild!.textContent = !named ? "" : midi === 60 && this.naming === "c" ? "C" : this.naming === "c" ? "C" : pretty(letterOf(midi, this.flat));
+      key.classList.toggle("middle", midi === 60);
+      key.title = midi === 60 ? "Middle C" : pretty(nameOf(midi, this.flat));
+    }
+  }
+  /** A short sign on a key that was just pressed. */
+  mark(midi: number, right: boolean) {
+    const key = this.keys.get(midi);
+    if (!key) return;
+    const name = right ? "good" : "wrong";
+    key.classList.remove("good", "wrong");
+    void key.offsetWidth;
+    key.classList.add(name);
+    setTimeout(() => key.classList.remove(name), right ? 350 : 700);
+  }
+  /** On a narrow screen only a part of the piano can be seen, so it moves to where you play. */
+  show(midis: number[]) {
+    const view = this.root.closest<HTMLElement>(".board");
+    if (!view || view.scrollWidth <= view.clientWidth + 2) return;
+    const middle = midis.reduce((sum, midi) => sum + place(midi).left, 0) / midis.length;
+    view.scrollTo({ left: middle * view.scrollWidth - view.clientWidth / 2, behavior: "smooth" });
+  }
+
+  /** Splits the piano into a few big buttons, so that you can choose with any key in that part. */
+  zones(zones: Zone[]) {
+    this.zoneRow.hidden = !zones.length;
+    this.root.classList.toggle("choosing", zones.length > 0);
+    this.zoneRow.replaceChildren(...zones.map((zone) => el("button", { type: "button", class: `zone ${zone.main ? "main" : ""}`, onclick: zone.run }, el("b", {}, zone.label), zone.about ? el("small", {}, zone.about) : null)));
+    this.zoneRow.style.setProperty("--count", String(zones.length));
+    for (const [midi, key] of this.keys) {
+      const zone = zones.length ? this.zoneOf(midi, zones.length) : -1;
+      key.classList.toggle("odd-zone", zones.length > 1 && zone % 2 === 1);
+    }
+  }
+  zoneOf(midi: number, count: number) { const { left, width } = place(midi); return Math.min(count - 1, Math.floor((left + width / 2) * count)); }
+  flashZone(at: number) { this.zoneRow.children[at]?.classList.add("chosen"); }
+}

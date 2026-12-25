@@ -1,0 +1,237 @@
+/** Sheet music, drawn with VexFlow as one long line that moves along while you play. */
+import { Accidental, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Voice } from "vexflow/bravura";
+import { pretty, type Hands, type Score, type Sign } from "./score.ts";
+import { el } from "./dom.ts";
+
+export interface SheetLook { hands: Hands; from?: number; to?: number; names?: boolean; fingers?: boolean }
+
+const lengths = { w: "w", h: "h", q: "q", e: "8", s: "16" } as const;
+const low = 60;
+/** The name of a note some steps higher on the staff, as VexFlow writes it. */
+function higher(name: string, steps: number) {
+  const at = "CDEFGAB".indexOf(name[0]) + Number(name.slice(-1)) * 7 + steps;
+  const least = 3 + 3 * 7;
+  const place = Math.max(at, least);
+  return `${"cdefgab"[place % 7]}/${Math.floor(place / 7)}`;
+}
+
+export class Sheet {
+  readonly root = el("div", { class: "sheet", role: "img" });
+  private drawing: SVGSVGElement | null = null;
+  private marker: SVGRectElement | null = null;
+  private elements = new Map<number, SVGElement[]>();
+  /** Time and place of everything on the line, to follow the music. */
+  private stops: { at: number; x: number }[] = [];
+  private wide = 0;
+  private scale = 1;
+  private box = { y: 0, height: 0 };
+  private last = 0;
+
+  constructor() { new ResizeObserver(() => { this.fit(); this.go(this.last, false); }).observe(this.root); }
+
+  clear() {
+    this.root.replaceChildren();
+    this.drawing = null;
+    this.elements.clear();
+    this.stops = [];
+  }
+
+  draw(score: Score, look: SheetLook) {
+    this.clear();
+    if (!score.written) return;
+    const from = look.from ?? 0;
+    const to = look.to ?? score.bars.length - 1;
+    const bars = score.bars.slice(from, to + 1);
+    const shown = score.notes.filter((note) => note.bar >= from && note.bar <= to);
+    const staves: ("r" | "l")[] = look.hands === "b" ? ["r", "l"] : [look.hands];
+    const lowest = Math.min(low, ...shown.filter((note) => note.hand === "r").map((note) => note.midi));
+    const highest = Math.max(low, ...shown.filter((note) => note.hand === "l").map((note) => note.midi));
+    const gap = 92 + (low - lowest) * 3.4 + (highest - low) * 3.4 + (look.names ? 22 : 0);
+
+    const holder = document.createElement("div");
+    const renderer = new Renderer(holder, Renderer.Backends.SVG);
+    const pen = renderer.getContext();
+    pen.setFillStyle("currentColor");
+    pen.setStrokeStyle("currentColor");
+    this.root.append(holder);
+    const drawing = holder.querySelector("svg")!;
+
+    let x = staves.length === 2 ? 20 : 8;
+    const texts: { x: number; y: number; text: string; kind: string }[] = [];
+    const lastTie = new Map<string, { note: StaveNote; index: number }>();
+    const ties: StaveTie[] = [];
+
+    bars.forEach((bar, number) => {
+      const made: { sign: Sign; note: StaveNote }[] = [];
+      const stavesHere = staves.map((hand, row) => {
+        const stave = new Stave(x, 40 + row * gap, 100, { fill_style: "currentColor", space_above_staff_ln: 0 });
+        if (number === 0) {
+          stave.addClef(hand === "r" ? "treble" : "bass").addKeySignature(score.key);
+          if (from === 0) stave.addTimeSignature(`${score.time[0]}/${score.time[1]}`);
+        }
+        if (from + number === score.bars.length - 1) stave.setEndBarType(3);
+        return stave;
+      });
+      const start = Math.max(...stavesHere.map((stave) => stave.getNoteStartX()));
+      stavesHere.forEach((stave) => stave.setNoteStartX(start));
+
+      const formatter = new Formatter();
+      const beams: Beam[] = [];
+      const rows = staves.map((hand) => {
+        const signs = bar.signs.filter((sign) => sign.hand === hand);
+        const count = new Set(signs.map((sign) => sign.voice)).size;
+        const voices = [...new Set(signs.map((sign) => sign.voice))].map((voice) => {
+          const direction = count > 1 ? (voice === 0 ? -1 : 1) : undefined;
+          const notes = signs.filter((sign) => sign.voice === voice).map((sign) => {
+            const rest = !sign.names.length;
+            // A rest of the upper voice goes above the note that starts with it.
+            const under = rest && voice ? signs.find((other) => other.voice === 0 && other.start === sign.start && other.names.length)?.names.at(-1) : undefined;
+            const key = under ? higher(under, 5) : hand === "r" ? (sign.whole ? "d/5" : "b/4") : sign.whole || (count > 1 && voice) ? "f/3" : "d/3";
+            const note = new StaveNote({
+              clef: hand === "r" ? "treble" : "bass",
+              keys: rest ? [key] : sign.names.map((name) => `${name.slice(0, -1).toLowerCase()}/${name.slice(-1)}`),
+              duration: lengths[sign.length] + (rest ? "r" : ""),
+              dots: sign.dots,
+              align_center: sign.whole,
+              ...(direction ? { stem_direction: direction } : { auto_stem: true }),
+            });
+            if (sign.dots) Dot.buildAndAttach([note], { all: true });
+            made.push({ sign, note });
+            return note;
+          });
+          const line = new Voice({ num_beats: bar.ticks, beat_value: 192 }).setMode(Voice.Mode.SOFT).addTickables(notes);
+          const eighth = score.time[1] === 8;
+          beams.push(...Beam.generateBeams(notes, { groups: [eighth ? new Fraction(3, 8) : new Fraction(1, 4)], ...(direction ? { stem_direction: direction } : {}) }));
+          return line;
+        });
+        Accidental.applyAccidentals(voices, score.key);
+        if (voices.length) formatter.joinVoices(voices);
+        return voices;
+      });
+      const all = rows.flat();
+      const least = all.length ? formatter.preCalculateMinTotalWidth(all) : 60;
+      const count = new Set(made.map(({ sign }) => sign.start)).size;
+      const room = Math.max(least * 1.15, 40 + count * 34);
+      if (all.length) formatter.format(all, room);
+      const width = start - x + room + 22;
+      stavesHere.forEach((stave) => stave.setWidth(width).setContext(pen).draw());
+      if (staves.length === 2) {
+        const join = (type: (typeof StaveConnector.type)[keyof typeof StaveConnector.type]) => new StaveConnector(stavesHere[0], stavesHere[1]).setType(type).setContext(pen).draw();
+        if (number === 0) { join(StaveConnector.type.BRACE); join(StaveConnector.type.SINGLE_LEFT); }
+        join(from + number === score.bars.length - 1 ? StaveConnector.type.BOLD_DOUBLE_RIGHT : StaveConnector.type.SINGLE_RIGHT);
+      }
+      rows.forEach((voices, row) => voices.forEach((voice) => voice.draw(pen, stavesHere[row])));
+      beams.forEach((beam) => beam.setContext(pen).draw());
+
+      const marks = new Set<string>();
+      for (const { sign, note } of made) {
+        const element = note.getSVGElement();
+        const middle = note.getAbsoluteX() + 6;
+        if (!sign.whole) this.stops.push({ at: sign.start, x: middle });
+        else this.stops.push({ at: sign.start, x: start + 8 });
+        if (!sign.names.length) { element?.classList.add("rest"); continue; }
+        const row = staves.indexOf(sign.hand);
+        const box = note.getBoundingBox();
+        sign.names.forEach((name, i) => {
+          const id = sign.notes[i];
+          if (element) this.elements.set(id, [...(this.elements.get(id) ?? []), element]);
+          const open = lastTie.get(sign.hand + name);
+          if (open) {
+            ties.push(new StaveTie({ first_note: open.note, last_note: note, first_indices: [open.index], last_indices: [i] }));
+            lastTie.delete(sign.hand + name);
+          }
+          if (sign.tied) lastTie.set(sign.hand + name, { note, index: i });
+        });
+        const first = score.notes[sign.notes[0]];
+        const begins = first.start === sign.start;
+        if (look.names && begins) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * (sign.hand === "r" ? 2 : 0)), text: sign.names.map(pretty).join(" "), kind: "name" });
+        if (look.fingers && begins) {
+          const fingers = sign.notes.map((id) => score.notes[id].finger).filter(Boolean);
+          const up = sign.hand === "r" || sign.voice === 1;
+          const y = up ? Math.min(stavesHere[row].getYForLine(0) - 8, box.getY() - 6) : Math.max(stavesHere[row].getYForLine(4) + 18, box.getY() + box.getH() + 14);
+          const place = `${row} ${Math.round(middle)} ${up}`;
+          if (fingers.length && !marks.has(place)) {
+            marks.add(place);
+            // No room between the staves: next to the notes instead.
+            const beside = up && row === 1 && y - (fingers.length - 1) * 12 - 10 < stavesHere[0].getYForLine(4) + 4;
+            if (beside) {
+              const heads = note.getYs();
+              const center = (Math.min(...heads) + Math.max(...heads)) / 2 + 4 + ((fingers.length - 1) * 11) / 2;
+              fingers.forEach((finger, i) => texts.push({ x: note.getNoteHeadBeginX() - 9, y: center - i * 11, text: String(finger), kind: "finger" }));
+            } else [...fingers].reverse().forEach((finger, i) => texts.push({ x: middle, y: up ? y - (fingers.length - 1 - i) * 12 : y + i * 12, text: String(finger), kind: "finger" }));
+          }
+        }
+      }
+      bar.chords.forEach((chord, i) => texts.push({ x: start + 8 + (i * room) / bar.chords.length, y: 40 - 30, text: pretty(chord), kind: "chord" }));
+      if (number > 0 || from > 0) texts.push({ x: x + 4, y: stavesHere[0].getYForLine(0) - 6, text: String(from + number + 1 - (score.pickup ? 1 : 0)), kind: "bar" });
+      this.stops.push({ at: bar.start + bar.ticks, x: x + width });
+      x += width;
+    });
+    ties.forEach((tie) => tie.setContext(pen).draw());
+
+    // Chord names stay on one line, above every finger number.
+    const roof = Math.min(26, ...texts.filter((one) => one.kind === "finger").map((one) => one.y)) - 16;
+    for (const one of texts) if (one.kind === "chord") one.y = roof;
+    for (const { x: at, y, text, kind } of texts) {
+      const word = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      word.setAttribute("x", String(at));
+      word.setAttribute("y", String(y));
+      word.setAttribute("class", kind);
+      word.textContent = text;
+      drawing.append(word);
+    }
+    const seen = drawing.getBBox();
+    this.box = { y: seen.y - 6, height: seen.height + 14 };
+    this.marker = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    this.marker.setAttribute("class", "marker");
+    this.marker.setAttribute("width", "30");
+    this.marker.setAttribute("rx", "7");
+    this.marker.setAttribute("y", String(this.box.y + 2));
+    this.marker.setAttribute("height", String(this.box.height - 4));
+    drawing.prepend(this.marker);
+    this.drawing = drawing;
+    this.wide = x + 12;
+    const order = new Map<number, number>();
+    for (const { at, x: place } of this.stops) order.set(at, Math.min(order.get(at) ?? Infinity, place));
+    this.stops = [...order].map(([at, place]) => ({ at, x: place })).sort((a, b) => a.at - b.at);
+    this.root.setAttribute("aria-label", `Sheet music, ${score.title || "a few notes"}`);
+    this.last = bars[0].start;
+    this.fit();
+    this.go(this.last, false);
+  }
+
+  private fit() {
+    if (!this.drawing) return;
+    const { clientWidth: width, clientHeight: height } = this.root;
+    if (!width || !height) return;
+    this.scale = Math.min(this.wide < 260 ? 2.6 : 1.9, height / this.box.height, Math.max(0.8, (width / this.wide) || 1) * 2.6);
+    this.drawing.setAttribute("viewBox", `0 ${this.box.y} ${this.wide} ${this.box.height}`);
+    this.drawing.setAttribute("width", String(this.wide * this.scale));
+    this.drawing.setAttribute("height", String(this.box.height * this.scale));
+    this.drawing.style.width = this.drawing.style.height = "";
+  }
+
+  /** Moves the marker to a time, and the line so that you see what comes. */
+  go(at: number, glide = true) {
+    this.last = at;
+    if (!this.drawing || !this.marker || !this.stops.length) return;
+    let next = this.stops.findIndex((stop) => stop.at > at);
+    if (next < 0) next = this.stops.length - 1;
+    const a = this.stops[Math.max(0, next - 1)];
+    const b = this.stops[next];
+    const x = b.at > a.at ? a.x + (b.x - a.x) * Math.min(1, Math.max(0, (at - a.at) / (b.at - a.at))) : a.x;
+    const view = this.root.clientWidth;
+    const total = this.wide * this.scale;
+    const shift = total <= view ? (view - total) / 2 : -Math.max(0, Math.min(total - view, x * this.scale - view * 0.32));
+    const time = glide ? "transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1)" : "none";
+    this.drawing.style.transition = time;
+    this.marker.style.transition = time;
+    this.drawing.style.transform = `translateX(${shift}px)`;
+    this.marker.style.transform = `translateX(${x - 15}px)`;
+  }
+  mark(id: number, state: "good" | "missed" | "") {
+    for (const element of this.elements.get(id) ?? []) { element.classList.remove("good", "missed"); if (state) element.classList.add(state); }
+  }
+  /** Hides the marker, for a picture that nobody has to follow. */
+  still() { this.marker?.setAttribute("visibility", "hidden"); }
+}

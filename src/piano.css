@@ -1,0 +1,67 @@
+/* The piano, the falling notes, and the sheet music. The app and the website both show them. */
+*, ::before, ::after { box-sizing: border-box; }
+:root { --note: var(--brand-solid); --on-note: #fff; --quiet-ground: #f1f3f5; --quiet-over: #e4e8ec; --wrong: #ff5a4f; --white-key: #fff; --black-key: #1a1d21; --key-line: #c9cfd6; --keys: clamp(104px, 9.6vw, 21vh); }
+@media (prefers-color-scheme: dark) { :root { --note: var(--brand-soft); --on-note: var(--brand-on-soft); --quiet-ground: #1e2227; --quiet-over: #2a3037; --white-key: #e6e9ec; --black-key: #16191d; --key-line: #8e969f; } }
+
+.middle.sheet { display: block; }
+.middle > .sheet { width: 100%; height: 100%; overflow: hidden; }
+.sheet > div { height: 100%; display: flex; align-items: center; }
+.sheet svg { flex: none; display: block; overflow: visible; color: var(--ink); will-change: transform; }
+.sheet .marker { fill: var(--note); opacity: 0.14; }
+.sheet .vf-stavenote.good { color: var(--main); }
+.sheet .vf-stavenote:is(.good, .missed) [fill="currentColor"] { fill: currentColor; }
+.sheet .vf-stavenote.missed { opacity: 0.35; }
+.sheet [stroke="#444"] { stroke: currentColor; }
+.sheet text { fill: currentColor; font-family: var(--font-text); text-anchor: middle; }
+.sheet .finger { font-size: 12px; font-weight: 600; }
+.sheet .name { height: auto; font-size: 14px; font-weight: 700; fill: var(--main); }
+.sheet .chord { font-size: 15px; font-weight: 700; text-anchor: start; }
+.sheet .bar { font-size: 10px; fill: var(--quiet); text-anchor: start; }
+
+
+/* The piano */
+.board { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; }
+.board-inner { position: relative; min-width: 1060px; }
+.falling { display: none; width: 100%; height: clamp(110px, 25vh, 290px); --unused: 0; }
+.with-falling .falling { display: block; }
+.zones { display: grid; grid-template-columns: repeat(var(--count, 1), 1fr); gap: 6px; padding: 6px; min-height: 68px; }
+.zones[hidden] { display: grid !important; visibility: hidden; }
+.with-falling .zones { position: absolute; z-index: 2; inset: auto 0 var(--keys); }
+.zone { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: 6px 10px; border: 0; border-radius: 10px 10px 4px 4px; background: var(--quiet-ground); line-height: 1.25; transition: background-color 0.15s; }
+.zone:hover, .zone.chosen { background: var(--quiet-over); }
+.zone.main { background: var(--ink); color: var(--paper); }
+.zone.main:is(:hover, .chosen) { background: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
+.zone b { font-weight: 600; }
+.zone small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.75; }
+/* The strip of felt behind the keys of a real piano, in the color of OddKeys. */
+.keys { position: relative; height: var(--keys); border-top: 5px solid var(--brand-solid); background: #0c0e10; touch-action: none; user-select: none; }
+.key { position: absolute; top: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.white { height: 100%; padding-bottom: 8px; border: 1px solid var(--key-line); border-top: 0; border-left-width: 0; border-radius: 0 0 5px 5px; background: var(--white-key); color: #14171a; }
+.black { z-index: 1; height: 62%; padding-bottom: 7px; border: 1px solid #000; border-top: 0; border-radius: 0 0 4px 4px; background: var(--black-key); color: #fff; }
+.choosing .odd-zone.white { background: color-mix(in srgb, var(--white-key) 91%, #4b5563); }
+.letter { font-size: 11px; font-weight: 550; line-height: 1; color: #59616b; }
+.black .letter { color: #dfe3e8; font-size: 9px; }
+.middle.white .letter { color: #14171a; font-weight: 800; }
+.key.middle { width: auto; min-height: 0; flex: none; }
+.lit.middle .letter::after { background: currentColor !important; }
+.key.white.middle .letter::after { content: ""; display: block; width: 6px; height: 6px; margin: 4px auto -2px; border-radius: 50%; background: var(--brand-solid); }
+.tag { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; font-size: 13px; font-weight: 700; line-height: 1; }
+.tag:empty { display: none; }
+.black .tag { min-width: 15px; height: 17px; font-size: 12px; }
+.lit.white { background: var(--brand-solid); }
+.lit.black { background: var(--brand-pale); }
+.lit.white :is(.letter, .tag) { color: #fff; }
+.lit.black :is(.letter, .tag) { color: #14171a; }
+/* Filled is for the right hand, a ring is for the left hand. The falling notes look the same. */
+.lit.left-hand.white { background: #fff; box-shadow: inset 0 0 0 4px var(--brand-solid); }
+.lit.left-hand.black { background: var(--black-key); box-shadow: inset 0 0 0 3px var(--brand-pale); }
+.lit.left-hand.white :is(.letter, .tag) { color: var(--brand-solid); }
+.lit.left-hand.black :is(.letter, .tag) { color: #fff; }
+.key.down { transform: translateY(2px); filter: brightness(0.86); }
+.black.down { filter: brightness(1.9); }
+.key.good { background: var(--brand-pale); }
+.key.wrong { background: var(--wrong); }
+.key.wrong .tag { display: grid; }
+.key.wrong::before { content: "×"; position: absolute; bottom: 30px; color: #14171a; font-size: 20px; font-weight: 800; line-height: 1; }
+.has-menu .key[data-midi="21"]::before { content: ""; position: absolute; top: 12px; width: 12px; height: 9px; background: linear-gradient(#59616b 0 0) 0 0 / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 50% / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 100% / 100% 2px no-repeat; }
+

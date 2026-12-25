@@ -1,0 +1,100 @@
+/** Notes that fall onto their keys. How long a bar is says how long you hold the key. */
+import { place } from "./keyboard.ts";
+import { isBlack, letterOf, pretty, QUARTER, type Note } from "./score.ts";
+
+export class Falling {
+  readonly canvas = document.createElement("canvas");
+  private notes: Note[] = [];
+  private done = new Set<number>();
+  private quiet = new Set<number>();
+  private barLines: number[] = [];
+  private at = 0;
+  private aim = 0;
+  private frame = 0;
+  private letters = true;
+  private flat = false;
+  /** Quarters that fit above the keys. */
+  span = 7;
+
+  constructor() {
+    this.canvas.className = "falling";
+    this.canvas.setAttribute("aria-hidden", "true");
+    new ResizeObserver(() => this.draw()).observe(this.canvas);
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.draw());
+  }
+  /** Notes in "quiet" are played by OddKeys, not by you. */
+  set(notes: Note[], quiet: Note[], barLines: number[], start: number, letters: boolean, flat: boolean) {
+    this.notes = [...notes, ...quiet].sort((a, b) => a.start - b.start);
+    this.quiet = new Set(quiet.map((note) => note.id));
+    this.barLines = barLines;
+    this.letters = letters;
+    this.flat = flat;
+    this.done.clear();
+    this.at = this.aim = start;
+    this.draw();
+  }
+  clear() { this.set([], [], [], 0, false, false); }
+  finish(note: Note) { this.done.add(note.id); this.draw(); }
+  /** Goes there at once, or glides. */
+  go(to: number, glide = false) {
+    this.aim = to;
+    if (!glide || matchMedia("(prefers-reduced-motion: reduce)").matches) { this.at = to; this.draw(); return; }
+    if (this.frame) return;
+    const step = () => {
+      this.at += (this.aim - this.at) * 0.22;
+      if (Math.abs(this.aim - this.at) < 0.4) this.at = this.aim;
+      this.draw();
+      this.frame = this.at === this.aim ? 0 : requestAnimationFrame(step);
+    };
+    this.frame = requestAnimationFrame(step);
+  }
+
+  private draw() {
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    if (!width || !height) return;
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    if (this.canvas.width !== Math.round(width * ratio) || this.canvas.height !== Math.round(height * ratio)) {
+      this.canvas.width = Math.round(width * ratio);
+      this.canvas.height = Math.round(height * ratio);
+    }
+    const pen = this.canvas.getContext("2d")!;
+    const style = getComputedStyle(this.canvas);
+    const color = (name: string) => style.getPropertyValue(name).trim();
+    const [main, onMain, ink, lineColor, paper, quiet] = ["--note", "--on-note", "--ink", "--line", "--paper", "--quiet"].map(color);
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+    pen.clearRect(0, 0, width, height);
+    if (!this.notes.length) return;
+    const scale = height / (this.span * QUARTER);
+    pen.lineWidth = 1;
+    pen.strokeStyle = lineColor;
+    for (const line of this.barLines) {
+      const y = Math.round(height - (line - this.at) * scale) + 0.5;
+      if (y < 0 || y > height) continue;
+      pen.beginPath(); pen.moveTo(0, y); pen.lineTo(width, y); pen.stroke();
+    }
+    const small = Math.max(10, Math.min(14, (width / 52) * 0.5));
+    pen.font = `600 ${small}px "Onest Variable", system-ui, sans-serif`;
+    pen.textAlign = "center";
+    pen.textBaseline = "alphabetic";
+    for (const note of this.notes) {
+      const bottom = height - (note.start - this.at) * scale;
+      const top = bottom - note.ticks * scale + 3;
+      if (bottom < -4 || top > height) continue;
+      const { left, width: share } = place(note.midi);
+      const x = left * width + 1;
+      const w = share * width - 2;
+      const other = this.quiet.has(note.id);
+      pen.globalAlpha = this.done.has(note.id) ? 0.25 : other ? 0.35 : 1;
+      pen.beginPath();
+      pen.roundRect(x, top, w, Math.max(6, bottom - top), Math.min(5, w / 3));
+      if (note.hand === "r") { pen.fillStyle = other ? quiet : main; pen.fill(); }
+      else { pen.fillStyle = paper; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = other ? quiet : main; pen.stroke(); }
+      if (!other && bottom - top > small + 6) {
+        pen.fillStyle = note.hand === "r" ? onMain : ink;
+        const text = this.letters ? pretty(letterOf(note.midi, this.flat)) : note.finger ? String(note.finger) : "";
+        if (!isBlack(note.midi) || w > small * 1.3) pen.fillText(text, x + w / 2, Math.min(bottom - 6, height + 2));
+      }
+    }
+    pen.globalAlpha = 1;
+  }
+}

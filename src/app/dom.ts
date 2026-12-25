@@ -1,0 +1,27 @@
+type Child = Node | string | number | null | undefined | false;
+/** Makes an element: el("p", { class: "quiet" }, "Hello"). */
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, about: Record<string, unknown> = {}, ...children: (Child | Child[])[]): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(about)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (name.startsWith("on")) element.addEventListener(name.slice(2), value as EventListener);
+    else element.setAttribute(name, value === true ? "" : String(value));
+  }
+  element.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== false).map((child) => (child instanceof Node ? child : String(child))));
+  return element;
+}
+export function svg(code: string): SVGElement {
+  const box = document.createElement("template");
+  box.innerHTML = code;
+  return box.content.firstElementChild as SVGElement;
+}
+const line = (path: string) => () => svg(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`);
+export const icons = {
+  menu: line('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  back: line('<path d="m15 5-7 7 7 7"/>'),
+  settings: line('<path d="M4 8h9m5 0h2M4 16h2m5 0h9"/><circle cx="15.500" cy="8" r="2.500"/><circle cx="8.500" cy="16" r="2.500"/>'),
+  piano: line('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v8m6-8v8M9 19v-6m6 6v-6"/>'),
+  check: line('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),
+  again: line('<path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4.500h4.500"/>'),
+  open: line('<path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+};
