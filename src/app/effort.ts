@@ -7,6 +7,7 @@ export interface Effort { label: string; /** Share of right notes, and of good t
 export const efforts: Record<EffortName, Effort> = {
   relaxed: { label: "Relaxed", notes: 0.8, rhythm: 0.7, runs: 1, more: -1, forgives: 10, back: 3 },
   normal: { label: "Normal", notes: 0.8, rhythm: 0.7, runs: 2, more: 0, forgives: 10, back: 4 },
-  thorough: { label: "Thorough", notes: 0.9, rhythm: 0.8, runs: 3, more: 1, forgives: 20, back: 6 },
+  // Not one more run of the same song: once it is good, another day teaches more than another time today.
+  thorough: { label: "Thorough", notes: 0.9, rhythm: 0.8, runs: 2, more: 1, forgives: 20, back: 6 },
 };
 export const effort = (): Effort => efforts[settings.effort] ?? efforts.normal;

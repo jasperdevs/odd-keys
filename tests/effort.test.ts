@@ -18,7 +18,8 @@ test("more effort means more rounds, less effort fewer, and all of them end", ()
   const seen = (["relaxed", "normal", "thorough"] as const).map((name) => { settings.effort = name; return [rounds(press, true), rounds(play, true), runsNeeded(beat), rounds(press, false), rounds(play, false)]; });
   settings.effort = "normal";
   assert.deepEqual(seen[1].slice(0, 3), [3, 2, 2], "normal is as before");
-  for (let kind = 0; kind < 5; kind++) assert.ok(seen[0][kind] <= seen[1][kind] && seen[1][kind] < seen[2][kind], `${kind}: ${seen.map((one) => one[kind])}`);
+  for (let kind = 0; kind < 5; kind++) assert.ok(seen[0][kind] <= seen[1][kind] && (kind === 2 ? seen[1][kind] === seen[2][kind] : seen[1][kind] < seen[2][kind]), `${kind}: ${seen.map((one) => one[kind])}`);
+  // A whole song that went well twice doesn't come a third time in a row. The thorough way only asks for better runs.
   // Even the relaxed way ends without the lights.
   assert.ok(seen[0][0] >= 2 && seen[0][1] >= 2);
 });
