@@ -637,7 +637,7 @@ const checks: Record<string, () => Promise<void>> = {
     const day = new Date().toLocaleDateString("sv");
     const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
     const text = await page.locator(".page").innerText();
-    for (const part of ["25 min", "1 of 167", "1 of 39", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    for (const part of ["25 min", "1 of 168", "1 of 62", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
     await page.waitForTimeout(500);
     await press(page, 64);
     await page.waitForFunction(() => location.hash === "#course");

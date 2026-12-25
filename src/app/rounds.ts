@@ -69,11 +69,13 @@ export function recap(steps: Step[], known: string[]): Step[] {
   if (cards) {
     const pool = cards.pool.trim().split(/\s+/);
     // Something from earlier comes along, so that it isn't always the same row.
-    const old = cards.do === "notes" ? known.filter((name) => !pool.includes(name)).slice(0, 2) : [];
+    // Only from the clef that this lesson is about, or it would turn into another exercise.
+    const bass = cards.do === "notes" && (cards.key === "bass" || pool.every((name) => midiOf(name) < 60)), treble = cards.do === "notes" && !bass && pool.every((name) => midiOf(name) >= 60);
+    const old = cards.do === "notes" ? known.filter((name) => !pool.includes(name) && (bass ? midiOf(name) < 60 : !treble || midiOf(name) >= 60)).slice(0, 2) : [];
     out.push({ ...cards, pool: [...pool, ...old].join(" "), count: (pool.length + old.length) * 2, help: false, ...look, text: "All mixed, without help." } as Step);
   }
   const lines = last("lines");
-  if (lines) out.push({ ...lines, count: 3, names: undefined, ...look, text: "Three new lines, without letters." });
+  if (lines) out.push({ ...lines, count: 3, ...look, text: lines.names ? "Three new lines. The first letter is there." : "Three new lines, without letters." });
   const sorted = last("sort");
   if (sorted && !lines && !cards) out.push({ ...sorted, count: 6, ...look, text: "Once more, mixed." });
   return out;

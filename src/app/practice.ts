@@ -60,7 +60,7 @@ export const barName = (score: Score, bar: number) => Math.max(1, (score.bars[ba
 /** Whether you are past a lesson, or inside of it. Somebody without any lessons only came to play, and sees everything. */
 const past = (...ids: string[]) => !Object.keys(progress.lessons).length || ids.some((id) => progress.lessons[id] || progress.open[id]);
 /** Signs that nobody has explained yet only confuse, so they stay away until their lesson. */
-export const explained = () => ({ chords: past("c-chord"), time: past("whole-notes", "clair-de-la-lune") });
+export const explained = () => ({ chords: past("c-chord"), time: past("whole-notes", "clair-de-la-lune"), bars: past("whole-notes", "clair-de-la-lune") });
 
 /** Puts the piece on the screen. */
 export function lay(part: Part, quiet: Note[] = []) {

@@ -220,6 +220,21 @@ export const technique: Unit = {
       ],
     },
     {
+      id: "chromatic", title: "Every key, one after the other", about: "The chromatic scale", minutes: 9,
+      steps: [
+        { do: "say", title: "White, black, white, black", text: "From each key to the very next one is a half step. A scale of only half steps is called chromatic.", play: { right: "C4e C#4 D4 D#4 E4 F4 F#4 G4|G#4 A4 A#4 B4 C5h", bpm: 90 } },
+        { do: "say", title: "Three rules for the fingers", text: "Finger 3 takes every black key. The thumb takes the white ones. Where two white keys touch, finger 2 helps.", light: ["E4", "F4", "B4", "C5"] },
+        { do: "press", keys: "C4/1 C#4/3 D4/1 D#4/3 E4/1 F4/2 F#4/3", hand: "r", title: "Right hand, the first half", text: "E and F touch. The thumb takes E, and finger 2 takes F." },
+        { do: "press", keys: "F#4/3 G4/1 G#4/3 A4/1 A#4/3 B4/1 C5/2", hand: "r", title: "Right hand, the second half", text: "B and C touch as well. Thumb, then finger 2." },
+        { do: "play", music: { right: "C4q/1 C#4/3 D4/1 D#4/3|E4/1 F4/2 F#4/3 G4/1|G#4/3 A4/1 A#4/3 B4/1|C5w/2" }, view: "sheet", title: "The right hand, from C to C", text: "Keep the hand close to the black keys. The thumb makes only small moves." },
+        { do: "press", keys: "C3/1 C#3/3 D3/1 D#3/3 E3/2 F3/1 F#3/3", hand: "l", title: "Left hand, the first half", text: "Here finger 2 takes E, and the thumb takes F." },
+        { do: "press", keys: "F#3/3 G3/1 G#3/3 A3/1 A#3/3 B3/2 C4/1", hand: "l", title: "Left hand, the second half", text: "Finger 2 on B, thumb on C." },
+        { do: "play", music: { left: "C3q/1 C#3/3 D3/1 D#3/3|E3/2 F3/1 F#3/3 G3/1|G#3/3 A3/1 A#3/3 B3/2|C4w/1" }, view: "sheet", title: "The left hand, from C to C", text: "Slowly. Every key as loud as the one before." },
+        { do: "beat", music: { right: "C4q/1 C#4/3 D4/1 D#4/3|E4/1 F4/2 F#4/3 G4/1|G#4/3 A4/1 A#4/3 B4/1|C5w/2", bpm: 80 }, speed: 0.7, view: "sheet", title: "With the beat", text: "70% of full speed." },
+        { do: "say", title: "Where you meet it", text: "Many pieces run through a few half steps to get somewhere. Now your fingers know the way." },
+      ],
+    },
+    {
       id: "scales-a-e", title: "A major and E major", about: "Three sharps, four sharps", minutes: 14,
       steps: [
         { do: "say", title: "Two more with the same fingers", text: "A major has F sharp, C sharp, and G sharp. E major adds D sharp.", sheet: { right: bars(scale("E", "r", 4), "q", "q", 4), key: "E" } },

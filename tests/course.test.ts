@@ -1,3 +1,4 @@
+import { cans } from "../src/content/cans.ts";
 import { lessons, units } from "../src/content/course.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -240,4 +241,11 @@ test("every bar that is written inside a lesson is full, and every key is on the
     for (const [i, bar] of score.bars.entries()) if (!(i === 0 && score.pickup) && i < score.bars.length - 1) assert.equal(bar.ticks, full, `${lesson.id}, bar ${i + 1}`);
   }
   assert.ok(all > 100);
+});
+
+test("what you can do after a lesson belongs to a lesson, and is one short sentence", () => {
+  for (const [id, can] of Object.entries(cans)) {
+    assert.ok(lessons.some((one) => one.id === id), id);
+    assert.ok(/^[a-z]/.test(can) && !/[.!;]$/.test(can) && can.split(" ").length <= 14, can);
+  }
 });

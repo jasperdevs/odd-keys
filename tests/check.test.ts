@@ -63,6 +63,14 @@ test("a check that doesn't go well brings help first, then the check again, and 
   // Every lesson that has something to find ends with a check.
   for (const id of ["lines-spaces", "read-f", "read-moves", "bass-c", "f-chord", "build-chords"]) assert.ok(recap(lessons.find((one) => one.id === id)!.steps, []).length, id);
 });
+test("the check at the end adds only notes from the same clef, and keeps the first letter if it was there", () => {
+  const pool = (id: string, known: string[]) => { const step = recap(lessons.find((one) => one.id === id)!.steps, known).find((one) => one.do === "notes"); return step?.do === "notes" ? step.pool.split(" ") : []; };
+  assert.deepEqual(pool("c-and-g", ["C3", "D3"]), ["C4", "G4"]);
+  assert.ok(pool("read-f", ["E3", "E4"]).includes("E4"));
+  assert.ok(!pool("bass-fg", ["E4", "G4"]).some((name) => ["E4", "G4"].includes(name)));
+  const lines = recap(lessons.find((one) => one.id === "step-or-stay")!.steps, []).find((one) => one.do === "lines");
+  assert.ok(lines?.do === "lines" && lines.names === "first");
+});
 test("the words for where a note sits match the staff", () => {
   const at = (name: string) => "CDEFGAB".indexOf(name[0]) + 7 * Number(name.slice(-1));
   const lines = ["lowest line", "second line", "middle line", "fourth line", "top line"], spaces = ["lowest space", "second space", "third space", "top space"];

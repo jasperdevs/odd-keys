@@ -21,9 +21,9 @@ export const reading: Unit = {
     {
       id: "up-down", title: "Up, down, or the same", about: "Follow the shape", minutes: 3,
       steps: [
-        { do: "say", title: "Notes are a picture", text: "When the notes climb, your hand goes right. When they fall, it goes left.", sheet: { right: "C4q D4 E4 F4|G4 F4 E4 D4" } },
+        { do: "say", title: "Notes are a picture", text: "When the notes climb, your hand goes right. When they fall, it goes left. The thin upright lines don't matter yet.", sheet: { right: "C4q D4 E4 F4|G4 F4 E4 D4" } },
         { do: "sort", kind: "way", answers: ["Down", "Same", "Up"], count: 10, title: "Where does it go?", text: "Look from the first note to the second one. Low keys mean down, the middle means the same, high keys mean up." },
-        { do: "play", music: { right: "C4q/1 D4/2 E4/3 E4|E4/3 D4/2 C4/1 C4" }, help: "lit", names: true, view: "sheet", title: "Up, same, down", text: "The letters and the lights help you. Watch how the notes climb and fall." },
+        { do: "play", music: { right: "C4q/1 D4/2 E4/3 E4|E4/3 D4/2 C4/1 C4" }, help: "lit", names: true, view: "sheet", title: "Up, same, down", text: "The number above the first note is your finger. 1 is the thumb. The letters and the lights help you." },
       ],
     },
     {
@@ -38,11 +38,12 @@ export const reading: Unit = {
     {
       id: "c-and-g", title: "Two notes to hold on to", about: "C and G", minutes: 4,
       steps: [
-        { do: "say", title: "The treble clef points at G", text: "Put your right thumb on middle C, one finger on each key. The curl goes around the second line from the bottom. A note on that line is always this G. Your little finger is on it.", sheet: { right: "G4w" }, names: true, light: ["G4"] },
+        { do: "press", keys: "C4/1 G4/5 C4/1 G4/5", hand: "r", once: true, title: "First, place your hand", text: "Right thumb on middle C, one finger on each key. Your little finger is on G." },
+        { do: "say", title: "This sign is a treble clef", text: "Its curl goes around one line, the second from the bottom. A note on that line is always this G.", sheet: { right: "G4w" }, names: true, light: ["G4"] },
         { do: "say", title: "Middle C has its own line", text: "It hangs below the staff on a short line of its own. No other note here looks like that.", sheet: { right: "C4w" }, names: true, light: ["C4"] },
         { do: "play", music: { right: "C4q/1 C4 G4/5 G4|C4/1 G4/5 C4/1 G4/5" }, help: "lit", names: true, view: "sheet", title: "C and G, with letters", text: "Thumb on C, little finger on G." },
         { do: "notes", pool: "C4 G4", count: 6, times: 3, title: "C or G?", text: "The note with its own short line is C. The one on the curl line is G." },
-        { do: "play", music: { right: "G4q/5 G4 C4/1 G4/5|C4/1 C4 G4/5 C4/1" }, view: "sheet", title: "Now without letters", text: "Take all the time you need." },
+        { do: "play", music: { right: "G4q G4 C4 G4|C4 C4 G4 C4" }, view: "sheet", title: "Now without letters", text: "Take all the time you need." },
       ],
     },
     {
@@ -60,11 +61,11 @@ export const reading: Unit = {
       id: "read-f", title: "F, right under the G line", about: "One new note", minutes: 5,
       steps: [
         { do: "notes", pool: "C4 D4 G4", count: 5, once: true, title: "First, the ones you know", text: "C, D, and G." },
-        { do: "say", title: "Find G first, then F", text: "Look at the line inside the curl. That is G. The space right under it is F, one step down.", sheet: { right: "G4h F4" }, names: true, light: ["F4", "G4"] },
         { do: "press", keys: "G4/5 F4/4 G4/5 F4/4", hand: "r", title: "G and F on the keys", text: "Little finger on G. The finger beside it plays F." },
+        { do: "say", title: "The same two on the page", text: "You just played these. G is on the line inside the curl. The space right under it is F, one step down.", sheet: { right: "G4h F4" }, names: true, light: ["F4", "G4"] },
         { do: "play", music: { right: "G4q/5 F4/4 G4/5 F4/4|F4/4 F4 G4/5 F4/4" }, help: "lit", names: true, view: "sheet", title: "G and F, with letters", text: "On the line is G. In the space under it is F." },
         { do: "notes", pool: "G4 F4", count: 6, times: 3, title: "G or F?", text: "On the curl line, or right under it?" },
-        { do: "play", music: { right: "G4q/5 G4 F4/4 F4|G4/5 F4/4 F4 G4/5" }, view: "sheet", title: "Without letters", text: "Only these two notes." },
+        { do: "play", music: { right: "G4q G4 F4 F4|G4 F4 F4 G4" }, view: "sheet", title: "Without letters", text: "Only these two notes." },
         { do: "notes", pool: "C4 D4 F4 G4", count: 12, times: 3, title: "All four", text: "Is it near the bottom, or near the curl?" },
       ],
     },
@@ -113,7 +114,7 @@ export const reading: Unit = {
       id: "whole-notes", title: "Four beats, and the bar", about: "Whole notes and 4/4", minutes: 4,
       steps: [
         { do: "say", title: "Hollow, without a stem", text: "That is a whole note. Press it once and count to 4.", sheet: { right: "G4w" } },
-        { do: "say", title: "Bars and 4/4", text: "The upright lines mark off the bars. In 4/4, the upper 4 means 4 beats in each bar. The lower 4 means that a quarter note is 1 beat.", sheet: { right: "C4q D4 E4 F4|G4h G4|C4w" } },
+        { do: "say", title: "Bars and 4/4", text: "The upright lines mark off the bars. The small number above such a line counts them. In 4/4, the upper 4 means 4 beats in each bar. The lower 4 means that a quarter note is 1 beat.", sheet: { right: "C4q D4 E4 F4|G4h G4|C4w" } },
         { do: "sort", kind: "lengths", answers: ["1 beat", "2 beats", "4 beats"], count: 9, title: "1, 2, or 4?", text: "Look for the stem and the color." },
         { do: "beat", anyKey: true, music: { right: "C4q C4 C4 C4|C4h C4|C4w|C4q C4 C4h", bpm: 70 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "Any one key. Hold the whole note for all 4 beats." },
         { do: "beat", music: { right: "G4q/5 F4/4 E4h/3|D4q/2 E4/3 F4h/4|E4q/3 E4 D4/2 D4|C4w/1", bpm: 70 }, speed: 0.85, view: "sheet", title: "Notes and rhythm", text: "It starts on G." },
@@ -157,8 +158,8 @@ export const reading: Unit = {
       steps: [
         { do: "notes", pool: "C4 D4 E4 F4 G4", count: 6, once: true, title: "First, all five", text: "Mixed." },
         { do: "say", title: "Three looks before you play", text: "Where does it start? Where are the skips? Which notes are long?", sheet: { right: "C4q D4 E4h|F4q E4 D4h|E4q G4 F4 D4|C4w" } },
-        { do: "play", music: { right: "C4q D4 E4h|F4q E4 D4h|E4q G4 F4 D4|C4w" }, view: "sheet", title: "The first new tune", text: "Find the first note yourself. Your hand is on its five keys." },
-        { do: "play", music: { right: "G4q F4 E4h|D4q E4 F4h|E4q G4 E4 D4|C4w" }, view: "sheet", title: "The second one", text: "It starts somewhere else. Look first." },
+        { do: "play", music: { right: "C4q D4 E4h|F4q E4 D4h|E4q G4 F4 D4|C4w" }, once: true, view: "sheet", title: "The first new tune", text: "Find the first note yourself. Your hand is on its five keys." },
+        { do: "play", music: { right: "G4q F4 E4h|D4q E4 F4h|E4q G4 E4 D4|C4w" }, once: true, view: "sheet", title: "The second one", text: "It starts somewhere else. Look first." },
         { do: "beat", music: { right: "E4q E4 F4h|G4q F4 E4h|D4q F4 E4 D4|C4w", bpm: 60 }, view: "sheet", speed: 0.85, title: "One with the beat", text: "Look at the first note before the clicks. If you miss one, go on." },
       ],
     },

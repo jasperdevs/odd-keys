@@ -1,5 +1,6 @@
 /** The songs. All of them are free for everyone: they are old enough, or were written for OddKeys. See score.ts for how to read them. */
 import { early } from "./pop.ts";
+import { library } from "./library.ts";
 import { harder } from "./pieces.ts";
 import { read, type Score, type SongText } from "../app/score.ts";
 
@@ -191,7 +192,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
 ];
 
 export interface Song { id: string; title: string; by: string; level: 1 | 2 | 3 | 4; about: string; score: Score }
-export const songs: Song[] = [...texts, ...early, ...harder].sort((a, b) => a.level - b.level).map((text) => ({ id: text.id, title: text.title, by: text.by, level: text.level, about: text.about, score: read(text) }));
+export const songs: Song[] = [...texts, ...early, ...harder, ...library].sort((a, b) => a.level - b.level).map((text) => ({ id: text.id, title: text.title, by: text.by, level: text.level, about: text.about, score: read(text) }));
 
 export function song(id: string): Score {
   const found = songs.find((one) => one.id === id);

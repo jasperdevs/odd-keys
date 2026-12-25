@@ -7,6 +7,7 @@ import { now } from "./clock.ts";
 import { Scope, Stop } from "./scope.ts";
 import type { Score } from "./score.ts";
 import { song } from "../content/songs.ts";
+import { cans } from "../content/cans.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { input } from "./input.ts";
@@ -20,10 +21,22 @@ import { helpFor } from "./lost.ts";
 import { forecast, run, setLevel, went, type Step } from "./steps.ts";
 import { weakest, due, playedToday, progress, save, today, settings } from "./store.ts";
 
+/** What this lesson was for, in one sentence. A song counts when its last lesson is done. */
+function canNow(lesson: Lesson): string {
+  if (cans[lesson.id]) return `You can now ${cans[lesson.id]}.`;
+  const last = lesson.song && lessons.findLast((one) => one.song === lesson.song) === lesson;
+  return last ? `You can now play ${song(lesson.song!).title}.` : "";
+}
+/** The notes that earlier lessons taught you to read. Playing one from falling notes is not reading it. */
+export function readBefore(lesson: Lesson): Set<string> {
+  const at = lessons.indexOf(lesson);
+  return new Set(lessons.slice(0, Math.max(0, at)).flatMap((one) => one.steps.flatMap((step) => (step.do === "notes" ? step.pool.trim().split(/\s+/) : []))));
+}
+
 /** A song becomes its single steps, so that you can go back or skip in small pieces. */
 export const stepsOf = (lesson: Lesson): Step[] => {
   const steps = lesson.steps.flatMap((step) => (step.do === "learn" ? learn(step.music, step) : [step]));
-  return lesson.song || lesson.id === "warm-up" ? steps : [...steps, ...recap(steps, weakest(Object.keys(progress.notes).filter((name) => /^[A-G][#b]?\d$/.test(name))))];
+  return lesson.song || lesson.id === "warm-up" ? steps : [...steps, ...recap(steps, weakest([...readBefore(lesson)].filter((name) => progress.notes[name])))];
 };
 /** After this long a break does more than another round. */
 const LONG = 12 * 60_000;
@@ -191,7 +204,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   const level = bonus(times ? 25 : 50);
   party();
   const done = lessons.filter((one) => progress.lessons[one.id]).length;
-  stage.say(lesson.id === "warm-up" ? "Warmed up" : "Lesson done", lesson.id === "warm-up" ? "Your fingers remember. On to something new." : next ? `${done} of ${lessons.length} lessons. Next: ${next.title}.` : "That was the last lesson. All your songs are waiting under Songs.");
+  stage.say(lesson.id === "warm-up" ? "Warmed up" : "Lesson done", lesson.id === "warm-up" ? "Your fingers remember. On to something new." : next ? [canNow(lesson), `${done} of ${lessons.length} lessons.`].filter(Boolean).join(" ") : "That was the last lesson. All your songs are waiting under Songs.");
   stage.show("own", earned(progress.xp - had, level ?? reached));
   stage.teacher.mood("proud");
   if (lesson.id === "for-you" || lesson.id === "catch-up") {

@@ -43,7 +43,7 @@ function deckOf(kind: string, pool: string[], step: { once?: boolean; check?: nu
 }
 export type Step =
   /** Something to know. Any key goes on. */
-  | (Said & { do: "say"; light?: (number | string | Light)[]; sheet?: Music; names?: boolean; /** Without the time signature. */ plain?: boolean; /** A drawing of the body or the hands. */ picture?: Picture; play?: Music; button?: string })
+  | (Said & { do: "say"; light?: (number | string | Light)[]; sheet?: Music; names?: boolean; fingers?: boolean; /** Without the time signature. */ plain?: boolean; /** A drawing of the body or the hands. */ picture?: Picture; play?: Music; button?: string })
   /** Press these keys, one after the other, or all at once. */
   | (Said & { do: "press"; keys: string; hand?: Hand; together?: boolean; dark?: boolean; velocity?: number })
   /** Find every key with this letter, or groups of black keys. */
@@ -205,7 +205,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
   switch (step.do) {
     case "say": {
       if (step.light) { if (!step.sheet) stage.zoom(step.light.map(keyOf).map((one) => (typeof one === "number" ? one : one.midi))); stage.light(step.light.map(keyOf)); }
-      if (step.sheet) { stage.show("sheet"); const score = musicOf(step.sheet); stage.sheet.draw(score, { hands: handsOf(score), names: step.names, ...explained(), ...(step.plain ? { time: false } : {}) }); stage.sheet.still(); }
+      if (step.sheet) { stage.show("sheet"); const score = musicOf(step.sheet); stage.sheet.draw(score, { hands: handsOf(score), names: step.names, fingers: step.fingers, ...explained(), ...(step.plain ? { time: false } : {}) }); stage.sheet.still(); }
       if (step.picture) stage.show("own", pictureOf(step.picture));
       if (step.play) {
         const score = musicOf(step.play);

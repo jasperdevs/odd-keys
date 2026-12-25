@@ -271,11 +271,16 @@ async function course(mine: Scope) {
   // Three small things, only from what is open already. Whoever does them gets better in each way.
   const done = doneToday();
   const tune = songs.filter((one) => progress.songs[one.id] && starsOf(progress.songs[one.id]) < 3).sort((a, b) => progress.songs[a.id].at - progress.songs[b.id].at)[0];
+  // Now and then a song that nobody asked for yet, as hard as the lessons are.
+  const ready = ["hot-cross-buns", "saints", "four-chords", "minuet"].findLastIndex((id) => progress.lessons[id]) + 1;
+  const unplayed = songs.filter((one) => !progress.songs[one.id] && !lessons.some((lesson) => lesson.song === one.id));
+  const another = unplayed.filter((one) => one.level === ready)[0] ?? unplayed.filter((one) => one.level < ready)[0];
+  const swap = another && (!tune || new Date().getDate() % 2 === 0);
   const weakest = (["ear", "rhythm", "reader"] as const).filter((one) => openIn(one)).sort((a, b) => progress[a].level / openIn(a) - progress[b].level / openIn(b))[0];
   const goals = [
     warm || done.includes("warm") ? { id: "warm" as Goal, to: warm ? "#lesson/warm-up" : "#course", title: "Warm up", about: "What you know, once more" } : null,
     next ? { id: "new" as Goal, to: `#lesson/${next.id}`, title: "Something new", about: next.title } : null,
-    tune ? { id: "song" as Goal, to: `#song/${tune.id}`, title: "A song again", about: tune.title } : null,
+    swap ? { id: "song" as Goal, to: `#song/${another.id}`, title: "A song you don't have yet", about: another.title } : tune ? { id: "song" as Goal, to: `#song/${tune.id}`, title: "A song again", about: tune.title } : null,
     weakest ? { id: "train" as Goal, to: { ear: "#ear", rhythm: "#rhythm", reader: "#read" }[weakest], title: drills[weakest].title, about: "Five short ones" } : null,
   ].filter((one) => one !== null).slice(0, 3);
   const made = canMake(), catching = !!old && !(back && old);
