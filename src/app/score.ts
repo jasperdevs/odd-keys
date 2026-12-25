@@ -6,14 +6,15 @@
       F#4e.      a dotted eighth. Without a length and a dot a note is as long as the one before it
       C3+E3+G3w  three keys at once
       G4h~       tied to the next G4
+      C4t E4 G4  a triplet: three notes in one quarter
       rq         a rest. R is a rest of a whole bar */
 
 export type Hand = "r" | "l";
 export type Hands = Hand | "b";
-export type Length = "w" | "h" | "q" | "e" | "s";
+export type Length = "w" | "h" | "q" | "e" | "s" | "t";
 
 export const QUARTER = 48;
-const ticks: Record<Length, number> = { w: 192, h: 96, q: 48, e: 24, s: 12 };
+const ticks: Record<Length, number> = { w: 192, h: 96, q: 48, e: 24, s: 12, t: 16 };
 const letters: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 export interface SongText {
@@ -107,7 +108,7 @@ export const isBlack = (midi: number) => [1, 3, 6, 8, 10].includes(midi % 12);
 /** F♯ instead of F#, for people. */
 export const pretty = (name: string) => name.replace("#", "♯").replace(/([A-G])b/, "$1♭").replace(/\d/, "");
 
-const token = /^(R|r|[A-G](?:#|b)?\d(?:\+[A-G](?:#|b)?\d)*)([whqes])?(\.?)(~?)(?:\/([1-5]+))?$/;
+const token = /^(R|r|[A-G](?:#|b)?\d(?:\+[A-G](?:#|b)?\d)*)([whqest])?(\.?)(~?)(?:\/([1-5]+))?$/;
 
 export function read(text: SongText): Score {
   const time = text.time ?? [4, 4];

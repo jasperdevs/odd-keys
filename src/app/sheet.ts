@@ -1,11 +1,11 @@
 /** Sheet music, drawn with VexFlow as one long line that moves along while you play. */
-import { Accidental, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Voice } from "vexflow/bravura";
+import { Accidental, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Tuplet, Voice } from "vexflow/bravura";
 import { pretty, type Hands, type Score, type Sign } from "./score.ts";
 import { el } from "./dom.ts";
 
 export interface SheetLook { hands: Hands; from?: number; to?: number; names?: boolean; fingers?: boolean }
 
-const lengths = { w: "w", h: "h", q: "q", e: "8", s: "16" } as const;
+const lengths = { w: "w", h: "h", q: "q", e: "8", s: "16", t: "8" } as const;
 const low = 60;
 /** The name of a note some steps higher on the staff, as VexFlow writes it. */
 function higher(name: string, steps: number) {
@@ -80,6 +80,7 @@ export class Sheet {
 
       const formatter = new Formatter();
       const beams: Beam[] = [];
+      const tuplets: Tuplet[] = [];
       const rows = staves.map((hand) => {
         const signs = bar.signs.filter((sign) => sign.hand === hand);
         const count = new Set(signs.map((sign) => sign.voice)).size;
@@ -102,6 +103,9 @@ export class Sheet {
             made.push({ sign, note });
             return note;
           });
+          // Three triplet notes share one 3. Without it they would look like usual eighths.
+          const mine = signs.filter((sign) => sign.voice === voice);
+          for (let i = 0; i < mine.length; i++) if (mine[i].length === "t") { tuplets.push(new Tuplet(notes.slice(i, i + 3), { num_notes: 3, notes_occupied: 2, bracketed: false })); i += 2; }
           const line = new Voice({ num_beats: bar.ticks, beat_value: 192 }).setMode(Voice.Mode.SOFT).addTickables(notes);
           const eighth = score.time[1] === 8;
           beams.push(...Beam.generateBeams(notes, { groups: [eighth ? new Fraction(3, 8) : new Fraction(1, 4)], ...(direction ? { stem_direction: direction } : {}) }));
@@ -125,6 +129,7 @@ export class Sheet {
       }
       rows.forEach((voices, row) => voices.forEach((voice) => voice.draw(pen, stavesHere[row])));
       beams.forEach((beam) => beam.setContext(pen).draw());
+      tuplets.forEach((tuplet) => tuplet.setContext(pen).draw());
 
       const marks = new Set<string>();
       const rests: { at: number; x: number }[] = [];
