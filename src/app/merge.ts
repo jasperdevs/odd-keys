@@ -20,6 +20,7 @@ export function merge(a: Progress, b: Progress): Progress {
     open: { ...Object.fromEntries(Object.entries(before.open).filter(([id]) => !lessons[id])), ...now.open },
     paused: { ...before.paused, ...now.paused },
     songs: latest(now.songs, before.songs, (x, y) => (asGood(x, y) ? x : y)),
+    along: latest(now.along ?? {}, before.along ?? {}, (x, y) => (x.step === y.step ? (x.at >= y.at ? x : y) : x.step > y.step ? x : y)),
     notes: latest(now.notes, before.notes),
     // How you play is learned step by step, so the side that saw more of it counts.
     mind: (before.mind?.seen ?? 0) > (now.mind?.seen ?? 0) ? before.mind : now.mind,

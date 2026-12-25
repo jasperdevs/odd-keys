@@ -16,7 +16,7 @@ import { knew, progress, saveSettings, settings } from "./store.ts";
 
 /** When the keys light up: always, only when you are stuck, or only when you are lost. */
 export type Help = "lit" | "stuck" | "lost";
-export interface Part { /** Drums and a bass play along. */ band?: boolean; score: Score; hands: Hands; from?: number; to?: number; help?: Help; view?: "sheet" | "falling" | "both"; names?: boolean | "first"; /** Chord letters above the notes. */ chords?: boolean; /** Only a few notes to read, without the numbers that say how to count. */ plain?: boolean; fingers?: boolean; /** Only the tune and the letters stand there. The chords count in any order of their keys. */ lead?: boolean }
+export interface Part { /** Drums and a bass play along. */ band?: boolean; /** The whole song, if your part is only an addition to it. */ song?: Score; score: Score; hands: Hands; from?: number; to?: number; help?: Help; view?: "sheet" | "falling" | "both"; names?: boolean | "first"; /** Chord letters above the notes. */ chords?: boolean; /** Only a few notes to read, without the numbers that say how to count. */ plain?: boolean; fingers?: boolean; /** Only the tune and the letters stand there. The chords count in any order of their keys. */ lead?: boolean }
 export interface Outcome { notes: number; right: number; wrong: number; late: number; early: number; loose: number; bars: Map<number, number>; share: number;
   /** Notes in each bar, and how early or late each hit was: -1 to 1, on time within "close". */
   total: Map<number, number>; offs: number[]; close: number;
@@ -226,7 +226,7 @@ const LOOK_AHEAD = 90;
 const bandFor = (part: Part, from: number, to: number) => {
   if (!part.band || input.listening) return undefined;
   void sound.loadBand();
-  return band(part.score, from, to);
+  return band(part.song ?? part.score, from, to);
 };
 
 interface Beats { from: number; to: number; speed: number; clicks: boolean; countIn: boolean; /** Plays instead of the clicks. */ band?: Hit[]; onFrame: (ticks: number, ms: number) => void }
@@ -382,8 +382,8 @@ export async function hearBoth(scope: Scope, part: Part & { speed: number }, tak
 export async function beatMode(outer: Scope, part: Part & { speed: number; anyKey?: boolean; talk?: boolean }): Promise<Outcome> {
   const { score, speed } = part;
   const scope = outer.child();
-  const other = part.hands === "b" || part.anyKey ? [] : pick(score, part.hands === "r" ? "l" : "r", part.from, part.to);
-  const { from, to } = lay(part, other);
+  const other = part.song ? pick(part.song, "b", part.from, part.to) : part.hands === "b" || part.anyKey ? [] : pick(score, part.hands === "r" ? "l" : "r", part.from, part.to);
+  const { from, to } = lay(part, part.song ? [] : other);
   const tick = 60000 / (score.bpm * speed) / QUARTER;
   const beatMs = beatTicks(score) * tick;
   // Another piano has another delay.
@@ -481,7 +481,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
       for (const one of wanted) if (!one.state && time > one.at + settings.late + reach + slow) { one.state = "missed"; trouble(one.note.bar); stage.sheet.mark(one.note.id, "missed"); }
       while (nextOther < other.length && (other[nextOther].start - at) * tick < LOOK_AHEAD) {
         const note = other[nextOther++];
-        sound.note(note.midi, note.ticks * tick * 0.95, strength(score, note) * 0.75, Math.max(0, (note.start - at) * tick));
+        sound.note(note.midi, note.ticks * tick * 0.95, strength(part.song ?? score, note) * 0.75, Math.max(0, (note.start - at) * tick));
       }
       if (help === "lit" && !part.anyKey) {
         const soon = wanted.filter(({ note, state }) => !state && note.start - at < beatTicks(score) * 0.8);

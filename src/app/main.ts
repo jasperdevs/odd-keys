@@ -1,4 +1,6 @@
 import "@fontsource-variable/onest";
+import { along, canJoin, lettersNow, stepNames } from "./along.ts";
+import { alongSongs } from "./easy.ts";
 import { efforts, type EffortName } from "./effort.ts";
 import { has } from "./compose.ts";
 import { jumped, learning, nextLesson } from "./taught.ts";
@@ -145,6 +147,7 @@ async function open() {
     else if (page === "read" || page === "ear" || page === "rhythm") await endless(page === "read" ? "reader" : page, mine);
     else if (page === "signs") await lookUp(mine);
     else if (page === "free") await freePlay(mine);
+    else if (page === "along") await (about ? joinIn(decodeURIComponent(about), mine) : joinList(mine));
     else if (page === "songs") await songList(mine);
     else if (page === "you") await aboutYou(mine);
     else if (page === "song") await practice(decodeURIComponent(about), mine);
@@ -220,6 +223,26 @@ async function freePlay(mine: Scope) {
   await free(mine);
 }
 
+/** Real songs, with a small part for you. */
+async function joinList(mine: Scope) {
+  if (!canJoin()) return go("#songs");
+  layout("list");
+  const all = alongSongs(lettersNow()), played = progress.along;
+  const rows = all.map((one) => row(`#along/${one.id}`, one.score.title, one.score.by, played[one.id] ? [el("span", {}, stepNames[played[one.id].step])] : [], played[one.id] ? "done" : ""));
+  stage.page.replaceChildren(
+    el("div", { class: "head" }, el("h1", {}, "Play along"), el("p", {}, "OddKeys plays a real song, and you add a few notes that you know. You can't fail here."), art.note()),
+    el("section", {}, el("div", { class: "rows" }, ...rows)),
+  );
+  const last = Object.keys(played).sort((a, b) => played[b].at - played[a].at)[0];
+  await browse(mine, rows, Math.max(0, all.findIndex((one) => one.id === last)), "Play along", [{ label: "Songs", to: "#songs" }]);
+}
+async function joinIn(id: string, mine: Scope) {
+  const one = canJoin() && alongSongs(lettersNow()).find((song) => song.id === id);
+  if (!one) return go("#songs");
+  layout("play");
+  go(await along(one, mine, top) === "song" ? `#song/${id}` : "#along");
+}
+
 async function practice(id: string, mine: Scope) {
   const score = songs.find((song) => song.id === id)?.score ?? files().map(scoreOf).find((one) => one.id === id);
   if (!score) return go("#songs");
@@ -232,7 +255,7 @@ async function practice(id: string, mine: Scope) {
 async function browse(mine: Scope, rows: HTMLElement[], start: number, act: string, extras: { label: string; to: string }[]): Promise<void> {
   let at = start;
   // Many rows are slow one by one. A phone has no room for one more button.
-  const jumps = rows.length > 20 && innerWidth > 900;
+  const jumps = rows.length > 20 && rows[0].closest("section") !== rows.at(-1)!.closest("section") && innerWidth > 900;
   const choose = (next: number, move = true) => {
     rows[at]?.removeAttribute("aria-current");
     at = Math.max(0, Math.min(rows.length - 1, next));
@@ -310,6 +333,7 @@ async function course(mine: Scope) {
     el("div", { class: "extras" },
       made ? extra("#lesson/for-you", "Made for you", "A new lesson each time, written from how you play.", face()) : "",
       catching ? extra("#lesson/catch-up", "Catch me up", "What you learned so far, in a few minutes.", art.again()) : "",
+      canJoin() ? extra("#along", "Play along", "Join in on a real song, with the notes you know.", art.note()) : "",
       openIn("reader") ? extra("#read", "Read new music", progress.reader.lines ? `You read at level ${progress.reader.level}. Every line is new.` : "Short lines that nobody has seen before.", art.note()) : "",
       openIn("ear") ? extra("#ear", "Train your ear", progress.ear.lines ? `Level ${progress.ear.level}. Something new each time.` : "Hear a tune or a chord, and find it.", art.ear()) : "",
       openIn("rhythm") ? extra("#rhythm", "Train your rhythm", progress.rhythm.lines ? `Level ${progress.rhythm.level}. A new one each time.` : "New rhythms to read, on any one key.", art.beat()) : "",
@@ -362,7 +386,7 @@ async function songList(mine: Scope) {
   stage.page.replaceChildren(
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, able ? `You can play ${able} ${able === 1 ? "song" : "songs"}, with ${stars} ${stars === 1 ? "star" : "stars"} so far. The first star is for ${nextStar(0)}.` : "Practice any of them: one hand or both, part by part, as slowly as you like."),
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a song file"), chooser, problem, art.note()),
-    el("section", {}, el("div", { class: "rows" }, add(row("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", [])))),
+    el("section", {}, el("div", { class: "rows" }, canJoin() ? add(row("#along", "Play along", "Join in on a real song now, with a few notes that you know.", [])) : "", add(row("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", [])))),
     own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files fall as notes. MusicXML files also show sheet music. They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title), learning() && !lessons.some((one) => has(one.id) && songs.some((song) => song.id === one.song && song.level === at + 1)) ? el("p", {}, "These need lessons that you haven't done yet. You can still try them.") : ""), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );

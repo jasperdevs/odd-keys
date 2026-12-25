@@ -378,6 +378,24 @@ const checks: Record<string, () => Promise<void>> = {
     assert.match((await page.locator('.row[href="#song/hot-cross-buns"] .stars').getAttribute("aria-label"))!, /[123] of 3 stars/);
     assert.match((await page.locator(".head p").first().textContent())!, /You can play 1 song/);
   },
+  async "a beginner plays along with a real song, and the part grows"() {
+    const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
+    const page = await start("#songs", { welcomed: true, lessons: before });
+    await page.locator('a.row[href="#along"]').click();
+    await page.locator('a.row[href="#along/ode"]').click();
+    await page.getByRole("button", { name: "Play along" }).waitFor();
+    await page.evaluate(robot, { rate: 8, slips: 0 });
+    await page.waitForFunction(() => (window as any).oddkeys.progress.along.ode?.step >= 2, undefined, { timeout: 40000 });
+    assert.deepEqual(await page.evaluate(() => (window as any).oddkeys.progress.goals.done), ["song"]);
+    // It is a treat, so it says nothing about the lessons.
+    assert.equal(await page.evaluate(() => Object.keys((window as any).oddkeys.progress.lessons).length), Object.keys(before).length);
+    await page.goto(address + "#along"); await page.reload();
+    assert.match((await page.locator('a.row[href="#along/ode"]').textContent())!, /More notes|The tune/);
+    // Nobody who just began gets lost in here.
+    const other = await start("#along", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } } });
+    await other.waitForFunction(() => location.hash === "#songs");
+    assert.equal(await other.locator('a[href="#along"]').count(), 0);
+  },
   async "the left hand of a song can be easier, made from its chords"() {
     const page = await start("#song/ode");
     const count = () => page.evaluate(() => document.querySelectorAll(".sheet .vf-stavenote").length);
@@ -836,7 +854,7 @@ const checks: Record<string, () => Promise<void>> = {
   async "nothing is wider than a phone"() {
     const page = await start("#course");
     await page.setViewportSize({ width: 390, height: 780 });
-    for (const hash of ["#course", "#songs", "#you", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect", "#free", "#signs", "#read", "#ear", "#rhythm", "#hands"]) {
+    for (const hash of ["#course", "#songs", "#you", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect", "#free", "#along", "#along/ode", "#signs", "#read", "#ear", "#rhythm", "#hands"]) {
       await page.goto(address + hash); await page.waitForTimeout(500);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, hash);
     }

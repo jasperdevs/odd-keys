@@ -54,6 +54,7 @@ A small model in your browser learns from every key which notes, moves, and rhyt
 - **Fix a bit** repeats the bars you choose. After two good runs it gets faster, after two weak ones slower.
 - **Read new music**, **Train your ear**, and **Train your rhythm** never run out. Each has levels that follow how you do.
 - **The left hand** of most songs can be one low note, whole chords, broken chords, or as written.
+- **Play along** gives you a few notes in a real song, from the first weeks on. Your part grows with your lessons.
 - **The band** plays drums and a bass with any song, from its own chords.
 - **Watch your hands** films 15 seconds and shows you what to look for. The video never leaves your device, and OddKeys doesn't judge it.
 - **Look up a sign** shows every mark on the page and the lesson that explains it.
