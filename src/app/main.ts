@@ -28,6 +28,7 @@ import { you } from "./you.ts";
 import { forget, GOAL, hooks, playing, progress, save, saveSettings, settings, today, week } from "./store.ts";
 import { face } from "./teacher.ts";
 import { voice } from "./voice.ts";
+import { badge, follow } from "./xp.ts";
 import nameCode from "../../assets/logo/oddkeys-name.svg?raw";
 import burstCode from "../../public/assets/burst.svg?raw";
 
@@ -68,7 +69,7 @@ const top = {
   },
   name(title: string, about: string) { where.replaceChildren(el("b", {}, title), about ? el("small", {}, about) : ""); },
 };
-const header = el("header", {}, homeLink, back, where, bar, tabs, el("div", { class: "tools" }, piano, voiceButton, menuButton, el("button", { type: "button", class: "icon", "aria-label": "Settings", title: "Settings", onclick: openSettings }, icons.settings())));
+const header = el("header", {}, homeLink, back, where, bar, tabs, el("div", { class: "tools" }, badge, piano, voiceButton, menuButton, el("button", { type: "button", class: "icon", "aria-label": "Settings", title: "Settings", onclick: openSettings }, icons.settings())));
 const main = el("main", {}, stage.scene, stage.page);
 app.append(header, main, stage.board);
 
@@ -78,6 +79,8 @@ function paintPiano() {
 }
 input.on("change", paintPiano);
 paintPiano();
+follow();
+window.addEventListener("storage", follow);
 
 /* Your own keys make a sound, unless the piano does that itself. */
 input.on("down", ({ midi, velocity, source }) => { sound.wake(); if (source !== "piano" || (settings.mine === "computer" && !input.listening)) sound.playedDown(midi, velocity); });
@@ -111,6 +114,7 @@ async function open() {
   sound.quiet();
   scope = new Scope();
   const mine = scope;
+  follow();
   // What ran before cleans up after itself first, or it would clear the new page.
   await new Promise((done) => setTimeout(done));
   if (mine.ended) return;

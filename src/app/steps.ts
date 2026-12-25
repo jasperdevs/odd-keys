@@ -417,6 +417,7 @@ async function holdAll(scope: Scope, lights: Light[], dark = false) {
       if (keys.every((key) => input.held.has(key))) done();
     }));
   } finally { life.end(); stage.wants = { kind: "nothing" }; }
+  sound.right();
   stage.tell(yes(), "good");
   await scope.wait(600);
 }
@@ -623,6 +624,7 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
     });
   });
   if (misses) went.well = false;
+  if (misses <= 9) sound.right();
   stage.tell(misses > 9 ? "Enough for today. This one takes weeks, not minutes." : yes(), "good");
   await scope.wait(misses > 9 ? 1500 : 600);
 }

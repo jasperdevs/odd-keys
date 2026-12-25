@@ -336,6 +336,24 @@ const checks: Record<string, () => Promise<void>> = {
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => location.hash === "#songs");
   },
+  async "right is green and brings XP, wrong is red and costs nothing"() {
+    const page = await start("#lesson/cde", { welcomed: true, xp: 45 });
+    const wants = () => page.evaluate(() => { const { stage } = (window as any).oddkeys; return stage.wants; });
+    const xp = () => page.evaluate(() => (window as any).oddkeys.progress.xp);
+    for (let i = 0; i < 40 && (await wants()).kind !== "keys"; i++) { const now = await wants(); if (now.kind === "choose") await press(page, 21 + Math.round(((now.main + 0.5) / now.count) * 87)); await page.waitForTimeout(150); }
+    const [key] = (await wants()).keys;
+    const before = await xp();
+    await press(page, key + 1);
+    await page.waitForSelector(".edge.wrong", { state: "attached" });
+    assert.equal(await xp(), before);
+    await press(page, key);
+    await page.waitForSelector(".edge.right", { state: "attached" });
+    assert.ok(await xp() > before);
+    await page.evaluate(robot, { rate: 12, slips: 0 });
+    await page.waitForFunction(() => /^Level [2-9]/.test(document.querySelector(".xp b")!.textContent!));
+    const kept = await page.evaluate(() => JSON.parse(localStorage["oddkeys.progress"]).xp);
+    assert.ok(kept >= 50);
+  },
   async "two tabs never undo each other"() {
     const at = Date.now();
     const page = await start("#songs", { welcomed: true, lessons: { hello: { at, times: 1 } } });

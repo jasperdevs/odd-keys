@@ -1,4 +1,5 @@
 /** Runs a lesson from the first step to the last, and everything around it. */
+import { bonus, earned, party } from "./xp.ts";
 import { lessons, unitOf, units, type Lesson } from "../content/course.ts";
 import { weakest as weakSkill } from "./adapt.ts";
 import { now } from "./clock.ts";
@@ -51,7 +52,9 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   const free = ["warm-up", "for-you", "catch-up"].includes(lesson.id);
   const mine = free ? null : tailored(1, lesson)[0];
   const steps = [...stepsOf(lesson), ...(mine ? [mine] : [])];
-  const began = Date.now();
+  const began = Date.now(), had = progress.xp;
+  let reached: number | null = null;
+  const cheer = (level: number | null) => { if (level) { reached = level; party(24); } };
   // These are different each time, so they always start from the front.
   let at = free ? 0 : progress.open[lesson.id] ?? 0;
   if (at >= steps.length) at = at > steps.length ? 0 : steps.length - 1;
@@ -105,7 +108,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       if (round) extra.unshift(round);
       if (more) extra.unshift(...more);
       if (!extra.length) { at++; keep(); }
-      if (finishes(step)) { stage.wants = { kind: "nothing" }; stage.light([]); sound.done(); stage.teacher.mood("proud"); await settle(life); }
+      if (finishes(step)) { stage.wants = { kind: "nothing" }; stage.light([]); cheer(bonus(went.well ? 10 : 5)); sound.done(); stage.teacher.mood("proud"); await settle(life); }
     } catch (error) {
       if (!(error instanceof Stop) || scope.ended || !menuOpen) throw error;
       stage.onMenu = null;
@@ -140,8 +143,12 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   stage.clear();
   sound.lesson();
   const next = lessons[lessons.findIndex((one) => one.id === lesson.id) + 1];
+  // New things bring the most, but coming back is worth something too.
+  const level = bonus(times ? 25 : 50);
+  party();
   const done = lessons.filter((one) => progress.lessons[one.id]).length;
   stage.say(lesson.id === "warm-up" ? "Warmed up" : "Lesson done", lesson.id === "warm-up" ? "Your fingers remember. On to something new." : next ? `${done} of ${lessons.length} lessons. Next: ${next.title}.` : "That was the last lesson. All your songs are waiting under Songs.");
+  stage.show("own", earned(progress.xp - had, level ?? reached));
   stage.teacher.mood("proud");
   if (lesson.id === "for-you" || lesson.id === "catch-up") {
     const more = lesson.id === "for-you";

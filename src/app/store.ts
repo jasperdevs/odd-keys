@@ -49,6 +49,8 @@ export interface Progress {
   notes: Record<string, { level: number; at: number }>;
   days: string[];
   minutes: number;
+  /** Points for what you did right. They never go down. */
+  xp: number;
   /** How long you played on each day, in ms. */
   played: Record<string, number>;
   /** The rating, the last ones, and from how many runs it comes. */
@@ -80,7 +82,7 @@ const load = <T extends object>(name: string, start: T): T => {
 export const hooks = { saved: () => {}, full: () => {} };
 const put = (name: string, text: string) => { try { localStorage.setItem(name, text); return true; } catch { hooks.full(); return false; } };
 
-export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, paused: {}, songs: {}, notes: {}, days: [], minutes: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
+export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, paused: {}, songs: {}, notes: {}, days: [], minutes: 0, xp: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
 export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, sound: "grand", tone: 0, click: true, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, voiceName: "", letters: true, falling: false, way: "", low: 21, high: 108, late: 0, cents: 0, speakers: false });
 export const settings = load<Settings>("oddkeys.settings", usual());
 if (!Object.hasOwn(kinds, settings.sound)) settings.sound = "grand";
@@ -89,6 +91,7 @@ if (!(settings.low >= 21 && settings.low <= 48)) settings.low = 21;
 if (!(settings.high >= 72 && settings.high <= 108)) settings.high = 108;
 export const progress = load<Progress>("oddkeys.progress", nothing());
 // Somebody who played before this existed doesn't start from nothing.
+if (!progress.xp) progress.xp = 80 * Object.keys(progress.lessons).length;
 if (!progress.mind?.weights || !progress.mind.memory || !progress.mind.mixed) progress.mind = blank();
 if (!progress.mind.seen) for (const [name, { level, at }] of Object.entries(progress.notes)) if (level > 0) progress.mind.memory[`note:${name}`] = [[0.4, 0.4, 0.8, 1.5, 3, 5][level] ?? 0.4, at, level];
 export const saveSettings = () => put("oddkeys.settings", JSON.stringify(settings));

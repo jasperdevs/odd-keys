@@ -1,14 +1,14 @@
 /* The piano, the falling notes, and the sheet music. The app and the website both show them. */
 *, ::before, ::after { box-sizing: border-box; }
-:root { --lit: var(--brand-solid); --note: var(--brand-solid); --on-note: #fff; --quiet-ground: #f1f3f5; --quiet-over: #e4e8ec; --wrong: #ff5a4f; --white-key: #eceff2; --white-lip: #d3d9df; --black-key: #14171a; --stage: #14171a; --stage-raised: #2a2f35; --keys: clamp(104px, 9.6vw, 21vh); }
-@media (prefers-color-scheme: dark) { :root { --lit: #4b5158; --note: var(--brand-soft); --on-note: var(--brand-on-soft); --quiet-ground: #1e2227; --quiet-over: #2a3037; --white-key: #e6e9ec; --white-lip: #b4bcc5; --black-key: #14171a; --stage: #1e2227; --stage-raised: #323941; } }
+:root { --lit: var(--brand-solid); --note: var(--brand-solid); --on-note: #fff; --quiet-ground: #f1f3f5; --quiet-over: #e4e8ec; --wrong: #ff5a4f; --right: #34d06a; --right-ink: #0f8a44; --white-key: #eceff2; --white-lip: #d3d9df; --black-key: #14171a; --stage: #14171a; --stage-raised: #2a2f35; --keys: clamp(104px, 9.6vw, 21vh); }
+@media (prefers-color-scheme: dark) { :root { --lit: #4b5158; --note: var(--brand-soft); --on-note: var(--brand-on-soft); --right-ink: #34d06a; --quiet-ground: #1e2227; --quiet-over: #2a3037; --white-key: #e6e9ec; --white-lip: #b4bcc5; --black-key: #14171a; --stage: #1e2227; --stage-raised: #323941; } }
 
 .middle.sheet { display: block; }
 .middle > .sheet { width: 100%; height: 100%; overflow: hidden; }
 .sheet:not(.middle) > div { height: 100%; display: flex; align-items: center; }
 .sheet svg { flex: none; display: block; overflow: visible; color: var(--ink); will-change: transform; }
 .sheet .marker { fill: var(--note); opacity: 0.16; }
-.sheet .vf-stavenote.good { color: var(--quiet); opacity: 0.45; }
+.sheet .vf-stavenote.good { color: var(--right-ink); }
 .sheet .vf-stavenote:is(.good, .missed) [fill="currentColor"] { fill: currentColor; }
 .sheet .vf-stavenote.missed { color: var(--wrong); }
 .sheet [stroke="#444"] { stroke: currentColor; }
@@ -70,17 +70,15 @@
 .lit.black.down { filter: brightness(0.8); }
 .lit.white.down { filter: brightness(2.2); }
 @media (prefers-color-scheme: dark) { .lit.white.down { filter: brightness(1.35); } }
-:is(.key, .big-key).good { background: var(--lit); } .white.good { border-bottom-color: var(--lit); }
-:is(.key, .big-key).good.black { background: #fff; }
-:is(.key, .big-key).good.white :is(.letter, .tag) { color: #fff; }
-.big-key.white.good .letter { color: #fff; }
-:is(.key, .big-key).good.black .letter { color: #14171a; }
-:is(.key, .big-key).wrong { background: #59616b; } .white.wrong { border-bottom-color: #59616b; }
-:is(.key, .big-key).wrong .letter { color: #fff; }
-.big-key.wrong::before { content: "×"; margin-bottom: auto; padding-top: 24px; color: #fff; font-size: 64px; font-weight: 700; line-height: 1; }
+/* Right is green and wrong is red. The signs and the sounds say the same, for everybody who can't tell the colors apart. */
+:is(.key, .big-key).good { background: var(--right); box-shadow: none; } .white.good { border-bottom-color: color-mix(in srgb, var(--right) 78%, #14171a); } .black.good { box-shadow: 0 0 0 2px var(--paper); }
+:is(.key, .big-key).wrong { background: var(--wrong); box-shadow: none; } .white.wrong { border-bottom-color: color-mix(in srgb, var(--wrong) 78%, #14171a); } .black.wrong { box-shadow: 0 0 0 2px var(--paper); }
+:is(.key, .big-key):is(.good, .wrong):is(.white, .black) :is(.letter, .tag) { color: #14171a; }
+:is(.key, .big-key):is(.good, .wrong).down { filter: none; }
+.big-key.wrong::before { content: "×"; margin-bottom: auto; padding-top: 24px; color: #14171a; font-size: 64px; font-weight: 700; line-height: 1; }
 .big-key.lit .letter { color: #fff; } .big-key.lit.black .letter { color: #14171a; }
 .big-key.lit.left-hand.white .letter { color: #14171a; } .big-key.lit.left-hand.black .letter { color: #fff; }
 .key.wrong .tag { display: grid; }
-.key.wrong::before { content: "×"; position: absolute; bottom: 34px; color: #fff; font-size: 24px; font-weight: 800; line-height: 1; }
+.key.wrong::before { content: "×"; position: absolute; bottom: 34px; color: #14171a; font-size: 24px; font-weight: 800; line-height: 1; }
 .has-menu .menu-key::before { content: ""; position: absolute; top: 12px; width: 12px; height: 9px; background: linear-gradient(#59616b 0 0) 0 0 / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 50% / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 100% / 100% 2px no-repeat; }
 
