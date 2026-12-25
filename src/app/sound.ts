@@ -11,6 +11,9 @@ export const recorded = (["middle", "loud", "soft"] as Touch[]).flatMap((touch) 
   .filter((midi) => touch === "middle" || (midi >= 33 && midi <= 96))
   .map((midi) => ({ midi, touch, url: `${import.meta.env.BASE_URL}assets/piano/${touch === "middle" ? "" : `${touch}/`}${midi}.mp3` })));
 
+/** The highest string was recorded a semitone too high. This brings it in line with its neighbors, in semitones. */
+export const sharp = (recording: number) => (recording === 108 ? -0.6 : 0);
+
 interface Voice { source: AudioBufferSourceNode; gain: GainNode }
 
 class Sound {
@@ -68,7 +71,7 @@ class Sound {
   }
   /** The recording that is next to this key. One from further away sounds like a toy, so then it is better to be silent. */
   private nearest(touch: Touch, midi: number) {
-    for (const away of [0, -1, 1, -2, 2]) { const buffer = this.buffers[touch].get(midi + away); if (buffer) return { buffer, bend: 2 ** (-away / 12) }; }
+    for (const away of [0, -1, 1, -2, 2]) { const buffer = this.buffers[touch].get(midi + away); if (buffer) return { buffer, bend: 2 ** ((sharp(midi + away) - away) / 12) }; }
     return null;
   }
 
