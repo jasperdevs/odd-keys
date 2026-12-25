@@ -261,6 +261,20 @@ const checks: Record<string, () => Promise<void>> = {
     assert.equal(await lessonsHere(), 0);
     assert.equal(await inFile(), 7);
   },
+  async "a long piece stops after a part, and the next day begins with that part"() {
+    const page = await start("#lesson/saints", { welcomed: true });
+    const title = () => page.locator("h1").textContent();
+    await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 9 * 60_000; });
+    for (let i = 0; i < 9 && await title() !== "A good place to stop"; i++) { await page.evaluate(() => (window as any).oddkeys.stage.onMenu?.()); await page.locator(".zone", { hasText: "Skip this" }).click(); await page.waitForTimeout(250); }
+    assert.equal(await title(), "A good place to stop");
+    await page.locator(".zone", { hasText: "Stop for today" }).click();
+    await page.waitForFunction(() => location.hash === "#course");
+    // Home doesn't send you back to it on the same day.
+    await page.waitForFunction(() => /goes on tomorrow/.test(document.querySelector(".hero")?.textContent ?? ""));
+    await page.evaluate(() => { const { progress, save } = (window as any).oddkeys; progress.paused.saints -= 2 * 86_400_000; save(); });
+    await page.goto(address + "#lesson/saints");
+    await page.waitForFunction(() => document.querySelector("h1")?.textContent === "From last time");
+  },
   async "two tabs never undo each other"() {
     const at = Date.now();
     const page = await start("#songs", { welcomed: true, lessons: { hello: { at, times: 1 } } });

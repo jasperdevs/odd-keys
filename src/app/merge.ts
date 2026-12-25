@@ -16,6 +16,7 @@ export function merge(a: Progress, b: Progress): Progress {
   return {
     ...now, lessons, played,
     open: { ...Object.fromEntries(Object.entries(before.open).filter(([id]) => !lessons[id])), ...now.open },
+    paused: { ...before.paused, ...now.paused },
     songs: latest(now.songs, before.songs, (x, y) => (x.right * x.speed >= y.right * y.speed ? x : y)),
     notes: latest(now.notes, before.notes),
     // How you play is learned step by step, so the side that saw more of it counts.

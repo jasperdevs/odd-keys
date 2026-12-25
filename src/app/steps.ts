@@ -1,4 +1,5 @@
 /** The kinds of things a lesson is made of, and how each one runs. A step ends when it is done right, never by a mistake. */
+import { handsOf, learn } from "./learn.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
 import { FIRST, LAST, type Light } from "./keyboard.ts";
@@ -79,10 +80,6 @@ export function musicOf(music: Music): Score {
   if ("bars" in music) return music;
   return read({ id: "lesson", title: "", by: "", bpm: music.bpm ?? 80, ...music });
 }
-export const handsOf = (score: Score): Hands => {
-  const [right, left] = ["r", "l"].map((hand) => score.notes.some((note) => note.hand === hand));
-  return right && left ? "b" : left ? "l" : "r";
-};
 
 const praise = ["Yes.", "Right.", "That's it.", "Got it."];
 let praised = 0;
@@ -137,7 +134,9 @@ function aloud(step: Exclude<Step, { do: "learn" }>): string {
   const full = [step.title, step.text].filter(Boolean).map((one) => (/[.?!]$/.test(one!) ? one : `${one}.`)).join(" ");
   // From memory means from memory: the letters are said once at the start, and then only if you are stuck.
   if (step.do === "press" && fromMemory(step)) { const all = lettersOf(step.keys); return `${step.title === "Before you go" ? "Before you go, from memory" : "From memory"}${all.length < 6 ? `: ${all.join(", ")}` : ""}.`; }
-  if (step.round) return step.do === "press" || step.do === "play" || step.do === "echo" ? "Again." : step.do === "find" ? "Again, without lights." : "Once more.";
+  if (step.round) return step.do === "press" || step.do === "play" || step.do === "echo" ? "Again." : step.do === "find" && step.text?.includes("lights") ? "Again, without lights." : "Once more.";
+  // The result before it already said what comes now, and then come the clicks.
+  if (step.do === "beat" && step.tries) return "";
   switch (step.do) {
     case "press": return step.heed ?? (step.hand === "l" ? "Left hand." : "");
     case "letters": return "";
@@ -339,8 +338,9 @@ export async function run(step: Step, scope: Scope): Promise<More> {
         const chosen = await answer;
         const right = chosen === step.right;
         sound.quiet();
-        stage.tell(right ? `${yes()} ${step.why}` : "Not that one. Try again.", right ? "good" : "wrong", "Not that one.");
-        if (right) voice.say(`${yes()} ${step.why}`, 120);
+        const praise = right ? `${yes()} ${step.why}` : "";
+        stage.tell(right ? praise : "Not that one. Try again.", right ? "good" : "wrong", "Not that one.");
+        if (right) voice.say(praise, 120);
         if (right) { await scope.wait(500); await stage.next(scope); return; }
         await scope.until(voice.ready());
         await scope.wait(300);
@@ -646,41 +646,6 @@ async function pedal(step: Extract<Step, { do: "pedal" }>, scope: Scope) {
   cue("Pedal up");
   await until(() => !input.pedalDown);
   await scope.wait(300);
-}
-
-/** How a song is learned: hear it, one hand, the other hand, both, and only then with the beat. */
-export function learn(music: Score, { parts, speeds = [0.6, 0.8], intro }: { parts?: [number, number][]; speeds?: number[]; intro?: string } = {}): Step[] {
-  const all = handsOf(music);
-  const size = music.time[0] === 4 ? 4 : 8;
-  const sections = parts ?? Array.from({ length: Math.ceil(music.bars.length / size) }, (_, i) => [i * size + 1, Math.min(music.bars.length, (i + 1) * size)] as [number, number]);
-  // A last part of one or two bars belongs to the one before it.
-  if (!parts && sections.length > 1 && sections[sections.length - 1][1] - sections[sections.length - 1][0] < 2) { const [, end] = sections.pop()!; sections[sections.length - 1][1] = end; }
-  const whole: [number, number] = [sections[0][0], sections[sections.length - 1][1]];
-  const plays = (hand: Hand, [from, to]: [number, number]) => pick(music, hand, from - 1, to - 1).length > 0;
-  const steps: Step[] = [{ do: "listen", title: music.title, text: intro ?? "Listen first. Watch where the notes are.", music, bars: [whole[0], Math.min(whole[1], whole[0] + 15)] }];
-  // Many songs repeat a part. What the hands know already isn't taught again, only put together.
-  const known = new Set<string>();
-  const print = (hand: Hand, [from, to]: [number, number]) => hand + pick(music, hand, from - 1, to - 1).map((note) => `${note.midi}.${note.start - music.bars[from - 1].start}.${note.ticks}`).join();
-  for (const [i, bars] of sections.entries()) {
-    const old = { r: known.has(print("r", bars)), l: known.has(print("l", bars)) };
-    known.add(print("r", bars)).add(print("l", bars));
-    const named = sections.length > 1 ? `Part ${i + 1} of ${sections.length}` : "Slowly";
-    if (all === "b") {
-      steps.push(
-        ...(plays("r", bars) && !old.r ? [{ do: "play", once: sections.length > 1, title: `${named}: right hand`, text: "Take your time. The next note waits for you.", music, hands: "r", bars, view: "sheet" } as Step] : []),
-        ...(plays("l", bars) && !old.l ? [{ do: "play", once: sections.length > 1, title: `${named}: left hand`, text: plays("r", bars) ? "The same bars, now the left hand." : "Here only the left hand plays.", music, hands: "l", bars, view: "sheet" } as Step] : []),
-        ...(plays("r", bars) && plays("l", bars) ? [{ do: "play", title: `${named}: both hands`, once: old.r && old.l, text: old.r && old.l ? "You know these bars from before." : "Notes above each other are pressed together.", music, bars, view: "sheet" } as Step] : []),
-        // The beat comes in small pieces: first one hand while OddKeys plays the other, then both.
-        ...(speeds.length && sections.length > 1 && !(old.r && old.l) && plays("r", bars) && plays("l", bars) ? [
-          { do: "beat", title: `${named}: right hand with the beat`, text: "OddKeys plays the left hand for you.", music, hands: "r", bars, view: "sheet", speed: speeds[0], once: true },
-          { do: "beat", title: `${named}: both with the beat`, text: "Only these bars, slowly.", music, bars, view: "sheet", speed: speeds[0] }] as Step[] : []),
-      );
-    } else steps.push({ do: "play", title: named, text: "Take your time. The next note waits for you.", music, bars, view: "sheet" });
-  }
-  if (sections.length > 1) steps.push({ do: "play", title: "All of it", text: "From start to end, without a hurry.", music, bars: whole, view: "sheet" });
-  // The first speed only once if it goes well, the second one twice.
-  for (const speed of speeds) steps.push({ do: "beat", once: speeds.length > 1 && speed === speeds[0], title: speed === speeds[0] ? "With the beat" : "With the beat again", text: `${Math.round(speed * 100)}% of full speed. If you miss a note, go on.`, music, bars: whole, view: "sheet", speed });
-  return steps;
 }
 
 export { nameOf };

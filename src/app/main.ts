@@ -15,6 +15,7 @@ import { playLesson, refreshed, stepsOf, warmUp } from "./player.ts";
 import { room } from "./room.ts";
 import type { Score } from "./score.ts";
 import { rush } from "./rush.ts";
+import { newPart, sittings } from "./sittings.ts";
 import { Scope, Stop } from "./scope.ts";
 import { recorded, sound } from "./sound.ts";
 import { stage } from "./stage.ts";
@@ -194,7 +195,8 @@ async function course(mine: Scope) {
   const next = lessons.find((one) => progress.open[one.id]) ?? units.slice(progress.from).flatMap((unit) => unit.lessons).find((one) => !progress.lessons[one.id]) ?? lessons.find((one) => !progress.lessons[one.id]);
   const warm = warmUp();
   const status = (one: Lesson) => (progress.lessons[one.id] ? "done" : one === next ? "next" : "");
-  const side = (one: Lesson) => { const at = progress.open[one.id]; return [at && !progress.lessons[one.id] ? `${Math.round((at / stepsOf(one).length) * 100)}% done` : `${one.minutes} min`]; };
+  const long = (one: Lesson) => { const { days, each } = sittings(one); return days > 1 ? `${days} days, ${each} min each` : `${one.minutes} min`; };
+  const side = (one: Lesson) => { const at = progress.open[one.id]; return [at && !progress.lessons[one.id] ? `${Math.round((at / stepsOf(one).length) * 100)}% done` : long(one)]; };
   const minutes = Math.floor((progress.played[today()] ?? 0) / 60_000);
   // A missed day is no drama, so there is no row that can break.
   const days = week().filter(({ played }) => played).length;
@@ -202,11 +204,14 @@ async function course(mine: Scope) {
   // After some days away, everything comes back first, and not only the next lesson.
   const back = away() >= 4 && progress.lessons["catch-up"]?.at !== undefined ? new Date(progress.lessons["catch-up"].at).toLocaleDateString("sv") !== today() : away() >= 4;
   const old = catchUp();
+  // Whoever stopped for today between two parts isn't sent back to the same piece.
+  const rested = !!next && sittings(next).days > 1 && !!progress.paused[next.id] && new Date(progress.paused[next.id]).toLocaleDateString("sv") === today() && newPart(stepsOf(next), progress.open[next.id] ?? 0);
   const main = back && old
     ? { to: "#lesson/catch-up", over: `Welcome back, ${old.minutes} min`, title: old.title, about: old.about, share: 0 }
     : warm
     ? { to: "#lesson/warm-up", over: `First today, ${warm.minutes} min`, title: warm.title, about: warm.about, share: 0 }
-    : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${next.minutes} min`, title: next.title, about: next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
+    : rested ? (canMake() ? { to: "#lesson/for-you", over: "Your part for today is done", title: "Made for you", about: `Something short. ${next!.title} goes on tomorrow.`, share: 0 } : { to: "#rush", over: "Your part for today is done", title: "Note Rush", about: `${next!.title} goes on tomorrow.`, share: 0 })
+    : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${sittings(next).each} min${sittings(next).days > 1 ? " today" : ""}`, title: next.title, about: next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
     : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "And bring them up to full speed.", share: 1 };
   const made = canMake(), catching = !!old && !(back && old);
   const extra = (to: string, title: string, about: string, art: Node | string) => add(el("a", { class: "extra", href: to, "data-title": title }, el("b", {}, title), el("small", {}, about), art));

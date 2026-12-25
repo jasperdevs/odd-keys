@@ -83,7 +83,7 @@ npm run dev
 |---|---|
 | `npm test` | Every bar adds up, every reach fits a hand, Bluetooth packets, MIDI files |
 | `npm run build && npm run test:app` | Connecting, the pause key, MIDI files, no internet |
-| `npm run test:course` | A robot plays all 55 lessons on a pretended piano, in about 4 minutes |
+| `npm run test:course` | A robot plays all 84 lessons on a pretended piano, in about 3 minutes |
 | `npm run pictures` | Takes the pictures above from the app |
 
 The lessons are in [`src/content/course.ts`](src/content/course.ts), the songs in [`src/content/songs.ts`](src/content/songs.ts). Both are plain text, so a new song is a few lines.

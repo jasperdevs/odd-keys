@@ -423,8 +423,8 @@ export function review(outcome: Outcome, score: Score): { title: string; text: s
   const { right, notes, late, early, share, hit, rhythm, held } = outcome;
   if (hit >= 0.9 && rhythm < 0.7) return { title: "Right keys, uneven beat", text: `Count out loud and go again.${late > early * 2 ? " You were mostly late." : early > late * 2 ? " You were mostly early." : ""}` };
   if (hit >= 0.9 && held !== null && held < 0.6) return { title: "In time, but cut short", text: "Hold each key until the next note comes." };
-  const title = share > 0.97 ? "Every note, in time" : share >= 0.8 ? "That works" : share >= 0.55 ? "Getting there" : "Too fast for now";
   const off = late > early * 2 && late > notes * 0.2 ? " Many came late. Look a little ahead." : early > late * 2 && early > notes * 0.2 ? " Many came early. Wait for the click." : "";
+  const title = share > 0.97 ? (off ? "Every note, nearly in time" : "Every note, in time") : share >= 0.8 ? "That works" : share >= 0.55 ? "Getting there" : "Too fast for now";
   const worst = [...outcome.bars].sort((a, b) => b[1] - a[1])[0];
   const where = share < 0.97 && worst && worst[1] > 1 ? ` Bar ${barName(score, worst[0])} is the hardest one.` : "";
   return { title, text: `You hit ${right} of ${notes} notes.${off || where}` };

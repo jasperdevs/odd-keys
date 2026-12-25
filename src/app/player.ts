@@ -12,7 +12,9 @@ import { tailored } from "./tailor.ts";
 import { fresh } from "./adapt.ts";
 import { neediest } from "./mind.ts";
 import { nextRound, recap } from "./rounds.ts";
-import { forecast, learn, run, setLevel, went, type Step } from "./steps.ts";
+import { ENOUGH, lastTime, newPart, sittings } from "./sittings.ts";
+import { learn } from "./learn.ts";
+import { forecast, run, setLevel, went, type Step } from "./steps.ts";
 import { weakest, due, playedToday, progress, save, today } from "./store.ts";
 
 /** A song becomes its single steps, so that you can go back or skip in small pieces. */
@@ -54,6 +56,11 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   let at = free ? 0 : progress.open[lesson.id] ?? 0;
   if (at >= steps.length) at = at > steps.length ? 0 : steps.length - 1;
   let extra: Step[] = [];
+  // A new day begins with what was new on the last one.
+  const paused = progress.paused[lesson.id];
+  const before = at > 0 && paused && new Date(paused).toLocaleDateString("sv") !== today() ? lastTime(steps, at) : null;
+  if (before) { extra = [before]; at--; }
+  const keep = () => { progress.open[lesson.id] = at; progress.paused[lesson.id] = Date.now(); save(); };
   let resume: Step | null = null;
   let rested = began;
   const tally = { all: 0, well: 0 };
@@ -64,6 +71,13 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
 
   while (at < steps.length) {
     top.progress(at, steps.length);
+    if (!extra.length && !resume && sittings(lesson).days > 1 && newPart(steps, at) && Date.now() - rested > ENOUGH) {
+      rested = Date.now();
+      stage.onMenu = null;
+      stage.clear();
+      stage.say("A good place to stop", "A little on several days stays better than a lot at once. You go on here tomorrow.", "A good place to stop. Low keys: go on. High keys: stop for today.");
+      if (await stage.choose(scope, [{ label: "Keep going" }, { label: "Stop for today", main: true }], { calm: true }) === 1) return "left";
+    }
     if (!extra.length && !resume && at > 0 && (Date.now() - rested > LONG || (fresh.tired && Date.now() - rested > LONG / 3))) {
       const tired = fresh.tired;
       rested = Date.now();
@@ -90,7 +104,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       if (extra.length) extra.shift();
       if (round) extra.unshift(round);
       if (more) extra.unshift(...more);
-      if (!extra.length) { at++; progress.open[lesson.id] = at; save(); }
+      if (!extra.length) { at++; keep(); }
       if (finishes(step)) { stage.wants = { kind: "nothing" }; stage.light([]); sound.done(); stage.teacher.mood("proud"); await settle(life); }
     } catch (error) {
       if (!(error instanceof Stop) || scope.ended || !menuOpen) throw error;
@@ -107,13 +121,13 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
         if (bar + 1 > from && bar + 1 <= to) resume = { ...rest, bars: [bar + 1, to] };
       }
       if (!resume && !over && chosen === "go") resume = rest;
-      progress.open[lesson.id] = at;
-      save();
+      keep();
     } finally { life.end(); }
   }
 
   top.progress(steps.length, steps.length);
   delete progress.open[lesson.id];
+  delete progress.paused[lesson.id];
   const times = progress.lessons[lesson.id]?.times ?? 0;
   // Twice on one day is not the same as on two days.
   const again = times && new Date(progress.lessons[lesson.id].at).toLocaleDateString("sv") === today();

@@ -4,7 +4,8 @@ import { neediest, timesNeeded, weakSpots, type Mind } from "./mind.ts";
 import type { Score } from "./score.ts";
 import { lessons, type Lesson } from "../content/course.ts";
 import { song } from "../content/songs.ts";
-import { learn, type Step } from "./steps.ts";
+import { learn } from "./learn.ts";
+import type { Step } from "./steps.ts";
 import { progress } from "./store.ts";
 import { drillFor, noticed, tailored } from "./tailor.ts";
 

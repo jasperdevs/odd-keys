@@ -8,7 +8,7 @@ import { input } from "./input.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { voice } from "./voice.ts";
-import { handsOf } from "./steps.ts";
+import { handsOf } from "./learn.ts";
 import { playedToday, progress, save } from "./store.ts";
 import type { Top } from "./player.ts";
 

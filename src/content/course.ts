@@ -684,7 +684,7 @@ export const units: Unit[] = [
         ],
       },
       {
-        id: "minor", title: "In a minor key", about: "Greensleeves", minutes: 20, song: "greensleeves",
+        id: "minor", title: "In a minor key", about: "Greensleeves", minutes: 24, song: "greensleeves",
         steps: [
           { do: "press", keys: "A3/1 B3/2 C4/3 D4/1 E4/2 F4/3 G4/4 A4/5", hand: "r", title: "A minor", text: "All white keys again, but from A to A. It sounds quite different." },
           { do: "press", keys: "A2/5 E3/2 A3/1", hand: "l", title: "An open left hand", text: "Bottom, middle, top. Neither major nor minor, that is up to the tune." },
@@ -756,7 +756,7 @@ export const units: Unit[] = [
         ],
       },
       {
-        id: "minuet", title: "Minuet in G", about: "As it was written about 300 years ago", minutes: 30, song: "minuet",
+        id: "minuet", title: "Minuet in G", about: "As it was written about 300 years ago", minutes: 33, song: "minuet",
         steps: [{ do: "learn", music: song("minuet"), parts: [[1, 4], [5, 8], [9, 12], [13, 16]], speeds: [0.5, 0.7], intro: "It was in the notebook of Anna Magdalena Bach. For a long time people thought her husband wrote it. It was Christian Petzold." }],
       },
       {
@@ -781,7 +781,7 @@ export const units: Unit[] = [
         ],
       },
       {
-        id: "prelude-3", title: "Prelude in C, to the end", about: "And then the whole piece", minutes: 25, song: "prelude",
+        id: "prelude-3", title: "Prelude in C, to the end", about: "And then the whole piece", minutes: 27, song: "prelude",
         steps: [
           { do: "play", music: preludeChords(25, 32), view: "sheet", title: "First as chords", text: "All five notes at once, bars 25 to 32." },
           { do: "play", music: song("prelude"), once: true, bars: [25, 28], title: "Bars 25 to 28", text: "The left little finger stays on low G for a long time." },
