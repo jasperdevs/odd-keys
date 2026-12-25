@@ -86,7 +86,7 @@ export class Keyboard {
       key.classList.toggle("lit", !!light);
       key.classList.toggle("left-hand", light?.hand === "l");
       key.firstElementChild!.textContent = light ? (light.label ?? (light.finger ? String(light.finger) : "")) : "";
-      const named = this.naming === "all" ? !isBlack(midi) || !!light : this.naming === "c" ? midi % 12 === 0 : false;
+      const named = this.naming === "all" ? !isBlack(midi) : this.naming === "c" ? midi % 12 === 0 : false;
       key.lastElementChild!.textContent = !named ? "" : midi === 60 && this.naming === "c" ? "C" : this.naming === "c" ? "C" : pretty(letterOf(midi, this.flat));
       key.classList.toggle("middle-c", midi === 60);
       key.title = midi === 60 ? "Middle C" : pretty(nameOf(midi, this.flat));
@@ -100,7 +100,7 @@ export class Keyboard {
     key.classList.remove("good", "wrong");
     void key.offsetWidth;
     key.classList.add(name);
-    setTimeout(() => key.classList.remove(name), right ? 350 : 700);
+    setTimeout(() => key.classList.remove(name), right ? 500 : 900);
   }
   /** On a narrow screen only a part of the piano can be seen, so it moves to where you play. */
   show(midis: number[]) {
@@ -122,5 +122,6 @@ export class Keyboard {
     }
   }
   zoneOf(midi: number, count: number) { const { left, width } = place(midi); return Math.min(count - 1, Math.floor((left + width / 2) * count)); }
+  menuAt(low: number) { for (const [midi, key] of this.keys) key.classList.toggle("menu-key", midi === low); }
   flashZone(at: number) { this.zoneRow.children[at]?.classList.add("chosen"); }
 }

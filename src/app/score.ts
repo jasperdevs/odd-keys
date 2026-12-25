@@ -32,6 +32,10 @@ export interface SongText {
   left?: string | string[];
   /** Chord names above the bars, "C F|G C". */
   chords?: string;
+  /** Loud or soft, bar by bar: \"f|p\". */
+  dynamics?: string;
+  /** Bars that belong to one breath: \"1-2 3-4\". */
+  phrases?: string;
   /** Hold the pedal and change it with each bar. */
   pedal?: boolean;
 }
@@ -66,7 +70,7 @@ export interface Note {
   finger?: number;
 }
 
-export interface Bar {
+export interface Bar { loud?: "f" | "p"; /** The last bar of the phrase that starts here. */ phrase?: number;
   start: number;
   ticks: number;
   signs: Sign[];
@@ -163,6 +167,8 @@ export function read(text: SongText): Score {
       if (open.size) throw new Error(`${text.id}: ends with a tie`);
     });
   }
+  text.dynamics?.split("|").forEach((loud, bar) => { if (bars[bar] && loud.trim()) bars[bar].loud = loud.trim() as "f" | "p"; });
+  text.phrases?.split(" ").forEach((phrase) => { const [first, final] = phrase.split("-").map(Number); if (bars[first - 1]) bars[first - 1].phrase = final - 1; });
   text.chords?.split("|").forEach((part, bar) => { if (bars[bar]) bars[bar].chords = part.trim().split(/\s+/).filter(Boolean); });
   const last = bars[bars.length - 1];
   return {

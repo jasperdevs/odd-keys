@@ -58,8 +58,11 @@ export class Sheet {
 
     let x = staves.length === 2 ? 20 : 8;
     const texts: { x: number; y: number; text: string; kind: string }[] = [];
+    const spots: { bar: number; x: number }[] = [];
     const lastTie = new Map<string, { note: StaveNote; index: number }>();
     const ties: StaveTie[] = [];
+    /** Where each hand lies. A finger number is only needed when the hand moves, or it would be read instead of the note. */
+    const lies: Record<string, number> = {};
 
     bars.forEach((bar, number) => {
       const made: { sign: Sign; note: StaveNote }[] = [];
@@ -124,13 +127,15 @@ export class Sheet {
       beams.forEach((beam) => beam.setContext(pen).draw());
 
       const marks = new Set<string>();
+      const rests: { at: number; x: number }[] = [];
       for (const { sign, note } of made) {
         const element = note.getSVGElement();
         const middle = note.getAbsoluteX() + 6;
         if (!sign.whole) this.stops.push({ at: sign.start, x: middle });
-        else this.stops.push({ at: sign.start, x: start + 8 });
+        else rests.push({ at: sign.start, x: start + 8 });
         if (!sign.names.length) { element?.classList.add("rest"); continue; }
         const row = staves.indexOf(sign.hand);
+        if (row === 0) spots.push({ bar: from + number, x: middle });
         const box = note.getBoundingBox();
         sign.names.forEach((name, i) => {
           const id = sign.notes[i];
@@ -146,12 +151,16 @@ export class Sheet {
         const begins = first.start === sign.start;
         if (look.names && begins) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * (sign.hand === "r" ? 2 : 0)), text: sign.names.map(pretty).join(" "), kind: "name" });
         if (look.fingers && begins) {
-          const fingers = sign.notes.map((id) => score.notes[id].finger).filter(Boolean);
+          const place = (id: number) => { const { midi, finger } = score.notes[id]; return finger ? Math.round((Math.floor(midi / 12) * 7 + [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6][midi % 12] - (sign.hand === "r" ? finger : -finger)) * 2) / 2 : null; };
+          const here = sign.notes.length === 1 ? place(sign.notes[0]) : null;
+          const same = here !== null && here === lies[sign.hand];
+          if (here !== null) lies[sign.hand] = here; else if (sign.notes.length > 1) delete lies[sign.hand];
+          const fingers = same ? [] : sign.notes.map((id) => score.notes[id].finger).filter(Boolean);
           const up = sign.hand === "r" || sign.voice === 1;
           const y = up ? Math.min(stavesHere[row].getYForLine(0) - 8, box.getY() - 6) : Math.max(stavesHere[row].getYForLine(4) + 18, box.getY() + box.getH() + 14);
-          const place = `${row} ${Math.round(middle)} ${up}`;
-          if (fingers.length && !marks.has(place)) {
-            marks.add(place);
+          const spotted = `${row} ${Math.round(middle)} ${up}`;
+          if (fingers.length && !marks.has(spotted)) {
+            marks.add(spotted);
             // No room between the staves: next to the notes instead.
             const beside = up && row === 1 && y - (fingers.length - 1) * 12 - 10 < stavesHere[0].getYForLine(4) + 4;
             if (beside) {
@@ -162,12 +171,30 @@ export class Sheet {
           }
         }
       }
-      bar.chords.forEach((chord, i) => texts.push({ x: start + 8 + (i * room) / bar.chords.length, y: 40 - 30, text: pretty(chord), kind: "chord" }));
+      // A rest for the whole bar only says where to look when nothing else starts there.
+      for (const rest of rests) if (!this.stops.some((stop) => stop.at === rest.at)) this.stops.push(rest);
+      const spot = (at: number, or: number) => { const here = this.stops.filter((stop) => Math.abs(stop.at - at) < 1).map((stop) => stop.x); return here.length ? Math.min(...here) : or; };
+      bar.chords.forEach((chord, i) => texts.push({ x: spot(bar.start + (i * bar.ticks) / bar.chords.length, start + 14 + (i * room) / bar.chords.length), y: 40 - 30, text: pretty(chord), kind: "chord" }));
       if (number > 0 || from > 0) texts.push({ x: x + 4, y: stavesHere[0].getYForLine(0) - 6, text: String(from + number + 1 - (score.pickup ? 1 : 0)), kind: "bar" });
-      this.stops.push({ at: bar.start + bar.ticks, x: x + width });
+      // Only the last bar needs an end. The others end where the next one starts.
+      if (number === bars.length - 1) this.stops.push({ at: bar.start + bar.ticks, x: x + width });
       x += width;
     });
     ties.forEach((tie) => tie.setContext(pen).draw());
+
+    // A curve over the notes of one breath, and f and p below them.
+    for (const [number, bar] of bars.entries()) {
+      const of = (at: number, last: boolean) => { const here = spots.filter((spot) => spot.bar === from + at); return last ? here[here.length - 1] : here[0]; };
+      if (bar.loud && (number === 0 || bars[number - 1].loud !== bar.loud)) { const spot = of(number, false); if (spot) texts.push({ x: spot.x, y: 40 + 40 + 62, text: bar.loud, kind: "loud" }); }
+      if (bar.phrase === undefined) continue;
+      const [one, two] = [of(number, false), of(Math.min(bar.phrase - from, bars.length - 1), true)];
+      if (!one || !two) continue;
+      const curve = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const y = 40 + 40 - 26;
+      curve.setAttribute("d", `M${one.x} ${y}C${one.x + 30} ${y - 26} ${two.x - 30} ${y - 26} ${two.x} ${y}C${two.x - 30} ${y - 22} ${one.x + 30} ${y - 22} ${one.x} ${y}`);
+      curve.setAttribute("fill", "currentColor");
+      drawing.append(curve);
+    }
 
     // Chord names stay on one line, above every finger number.
     const roof = Math.min(26, ...texts.filter((one) => one.kind === "finger").map((one) => one.y)) - 16;

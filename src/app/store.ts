@@ -7,10 +7,15 @@ export interface Settings {
   volume: number;
   click: boolean;
   sounds: boolean;
+  /** The teacher reads out what is on the screen. */
+  voice: boolean;
   letters: boolean;
   falling: boolean;
   /** How the piano was connected last time. */
   way: "" | "bluetooth" | "cable" | "none";
+  /** The lowest and the highest key of this piano. Many have fewer than 88. */
+  low: number;
+  high: number;
   /** How late notes arrive from this piano, in ms. Measured while you play. */
   late: number;
 }
@@ -25,6 +30,20 @@ export interface Progress {
   notes: Record<string, { level: number; at: number }>;
   days: string[];
   minutes: number;
+  /** How long you played on each day, in ms. */
+  played: Record<string, number>;
+  /** The rating, the last ones, and from how many runs it comes. */
+  rating: number;
+  ratings: number[];
+  runs: number;
+  /** How well each skill goes, from 0 to 1, how fast you get pieces, and how long you need for a note in ms. */
+  skills: Partial<Record<"reading" | "timing" | "left" | "right", number>>;
+  pace: number;
+  reading: number;
+  /** The first unit that is new for you. */
+  from: number;
+  /** The most notes in one Note Rush. */
+  rush: number;
   welcomed: boolean;
 }
 
@@ -33,8 +52,8 @@ const load = <T extends object>(name: string, start: T): T => {
 };
 const put = (name: string, what: object) => { try { localStorage.setItem(name, JSON.stringify(what)); } catch { /* private window: it lasts until you close it */ } };
 
-const nothing = (): Progress => ({ lessons: {}, open: {}, songs: {}, notes: {}, days: [], minutes: 0, welcomed: false });
-export const settings = load<Settings>("oddkeys.settings", { mine: "computer", examples: "computer", volume: 0.8, click: true, sounds: true, letters: true, falling: true, way: "", late: 0 });
+const nothing = (): Progress => ({ lessons: {}, open: {}, songs: {}, notes: {}, days: [], minutes: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false });
+export const settings = load<Settings>("oddkeys.settings", { mine: "computer", examples: "computer", volume: 0.8, click: true, sounds: true, voice: true, letters: true, falling: false, way: "", low: 21, high: 108, late: 0 });
 export const progress = load<Progress>("oddkeys.progress", nothing());
 export const saveSettings = () => put("oddkeys.settings", settings);
 export const save = () => put("oddkeys.progress", progress);
@@ -42,6 +61,26 @@ export function forget() { Object.assign(progress, nothing(), { welcomed: true }
 
 export const today = () => new Date().toLocaleDateString("sv");
 export function playedToday() { if (!progress.days.includes(today())) { progress.days.push(today()); save(); } }
+
+/** A day counts from here on. */
+export const GOAL = 10 * 60_000;
+const dayBefore = (day: string, back = 1) => { const date = new Date(`${day}T12:00`); date.setDate(date.getDate() - back); return date.toLocaleDateString("sv"); };
+/** Days in a row, until today. As long as today isn't over, yesterday still counts. */
+export function streak(days = progress.days, from = today()): number {
+  let day = days.includes(from) ? from : dayBefore(from);
+  let count = 0;
+  while (days.includes(day)) { count++; day = dayBefore(day); }
+  return count;
+}
+/** The last 7 days, today at the end. */
+export const week = () => Array.from({ length: 7 }, (_, i) => { const day = dayBefore(today(), 6 - i); return { day, played: progress.days.includes(day) }; });
+let last = 0;
+/** Counts the time you really play. A longer break doesn't count. */
+export function playing() {
+  const time = Date.now();
+  if (time - last < 12_000) progress.played[today()] = (progress.played[today()] ?? 0) + time - last;
+  last = time;
+}
 
 const DAY = 86_400_000;
 /** A lesson comes back after 1, 3, 7, and then 16 days. */

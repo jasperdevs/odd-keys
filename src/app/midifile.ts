@@ -66,7 +66,10 @@ export function scoreOf(saved: Saved): Score {
   const full = (saved.time[0] * 192) / saved.time[1];
   const end = Math.max(...saved.notes.map(([start, ticks]) => start + ticks));
   const bars: Bar[] = Array.from({ length: Math.max(1, Math.ceil(end / full - 0.02)) }, (_, i) => ({ start: i * full, ticks: full, signs: [], chords: [] }));
-  const notes: Note[] = saved.notes.map(([start, ticks, midi, hand], id) => ({ id, midi, name: nameOf(midi), hand: (hand ? "l" : "r") as Hand, bar: Math.min(bars.length - 1, Math.floor(start / full)), start, ticks }));
+  // Somebody who recorded a chord never pressed all keys in the same instant. What is this close belongs together.
+  let beat = -99;
+  const together = [...saved.notes].sort((a, b) => a[0] - b[0]).map(([start, ...others]): Saved["notes"][number] => { if (start - beat > 5) beat = start; return [beat, ...others]; });
+  const notes: Note[] = together.map(([start, ticks, midi, hand], id) => ({ id, midi, name: nameOf(midi), hand: (hand ? "l" : "r") as Hand, bar: Math.min(bars.length - 1, Math.floor(start / full)), start, ticks }));
   return { id: saved.id, title: saved.title, by: "Your file", key: "C", time: saved.time, bpm: saved.bpm, pickup: false, pedal: false, bars, notes, ticks: bars.length * full, written: false };
 }
 export { letterOf, midiOf };

@@ -1,11 +1,14 @@
 /** Runs a lesson from the first step to the last, and everything around it. */
-import { lessons, unitOf, type Lesson } from "../content/course.ts";
+import { lessons, unitOf, units, type Lesson } from "../content/course.ts";
+import { weakest as weakSkill } from "./adapt.ts";
+import { now } from "./clock.ts";
 import { Scope, Stop } from "./scope.ts";
 import type { Score } from "./score.ts";
 import { song } from "../content/songs.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
-import { learn, run, type Step } from "./steps.ts";
+import { input } from "./input.ts";
+import { learn, run, setLevel, type Step } from "./steps.ts";
 import { due, playedToday, progress, save } from "./store.ts";
 
 /** A song becomes its single steps, so that you can go back or skip in small pieces. */
@@ -17,9 +20,19 @@ export interface Top { progress(done: number, all: number): void; name(title: st
 export async function menu(scope: Scope): Promise<"go" | "again" | "back" | "skip" | "leave"> {
   sound.quiet();
   stage.clear();
-  stage.say("Paused", "Press any key in the part you want.");
-  const chosen = await stage.choose(scope, [{ label: "Leave" }, { label: "One step back" }, { label: "This step again" }, { label: "Skip this" }, { label: "Keep going", main: true }]);
+  stage.say("Paused", "Press any key under the button you want.");
+  const chosen = await stage.choose(scope, [{ label: "Leave" }, { label: "One step back" }, { label: "This step again" }, { label: "Skip this" }, { label: "Keep going", main: true }], { lowest: 4 });
   return (["leave", "back", "again", "skip", "go"] as const)[chosen];
+}
+
+/** Steps where you play until something is done. These end with a sound. Playing with the beat has its own. */
+const finishes = (step: Step) => !["say", "ask", "listen", "beat", "learn"].includes(step.do);
+/** Waits until the hands are quiet, so that nobody who plays on skips the next screen. */
+async function settle(scope: Scope) {
+  let last = now();
+  const life = scope.child();
+  life.onDown(() => { last = now(); });
+  try { for (let i = 0; i < 40; i++) { await scope.wait(100); if (i >= 5 && !input.held.size && now() - last > 450) break; } } finally { life.end(); }
 }
 
 export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promise<After> {
@@ -31,6 +44,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   let resume: Step | null = null;
   top.name(lesson.title, unitOf(lesson.id)?.title ?? "");
   playedToday();
+  setLevel(300 + Math.max(0, units.indexOf(unitOf(lesson.id))) * 90);
 
   while (at < steps.length) {
     top.progress(at, steps.length);
@@ -39,8 +53,10 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
     const life = scope.child();
     let menuOpen = false;
     stage.onMenu = () => { menuOpen = true; life.end(); };
+    stage.pedalGoesOn = lesson.id !== "pedal";
     try {
       const more = await run(step, life);
+      if (finishes(step)) { stage.wants = { kind: "nothing" }; stage.light([]); sound.done(); stage.teacher.mood("proud"); await settle(life); }
       if (extra.length) extra.shift();
       if (more) extra.unshift(...more);
       if (!extra.length) { at++; progress.open[lesson.id] = at; save(); }
@@ -69,12 +85,14 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   progress.minutes += Math.min(60, Math.max(1, Math.round((Date.now() - began) / 60000)));
   save();
   stage.onMenu = null;
+  stage.pedalGoesOn = true;
   stage.clear();
-  sound.done();
+  sound.lesson();
   const next = lessons[lessons.findIndex((one) => one.id === lesson.id) + 1];
   const done = lessons.filter((one) => progress.lessons[one.id]).length;
   stage.say(lesson.id === "warm-up" ? "Warmed up" : "Lesson done", lesson.id === "warm-up" ? "Your fingers remember. On to something new." : next ? `${done} of ${lessons.length} lessons. Next: ${next.title}.` : "That was the last lesson. All your songs are waiting under Songs.");
-  const chosen = await stage.choose(scope, next && lesson.id !== "warm-up" ? [{ label: "Again" }, { label: "All lessons" }, { label: "Next lesson", about: next.title, main: true }] : [{ label: "Again" }, { label: "All lessons", main: true }]);
+  stage.teacher.mood("proud");
+  const chosen = await stage.choose(scope, next && lesson.id !== "warm-up" ? [{ label: "Again" }, { label: "All lessons" }, { label: "Next lesson", about: next.title, main: true }] : [{ label: "Again" }, { label: "All lessons", main: true }], { calm: true });
   return chosen === 0 ? "again" : chosen === 2 && next ? { lesson: next.id } : "home";
 }
 
@@ -84,7 +102,9 @@ export function warmUp(): Lesson | null {
   const old = lessons.filter((lesson) => due(lesson.id));
   if (!old.length) return null;
   const steps: Step[] = [];
-  if (known.length >= 5) steps.push({ do: "notes", pool: known.join(" "), count: 8, title: "Notes you know least", text: "The ones you missed come first." });
+  const weak = weakSkill();
+  if (weak === "timing") steps.push({ do: "beat", anyKey: true, speed: 1, view: "sheet", music: { right: progress.lessons.eighths ? "C4q C4e C4 C4q C4|C4e C4 C4 C4 C4h|C4q C4 C4e C4 C4q|C4w" : "C4q C4 C4h|C4h C4q C4|C4q C4 C4 C4|C4w", bpm: 70 }, title: "First, only the beat", text: "Lately your notes were often early or late. Any key will do." });
+  if (known.length >= 5) steps.push({ do: "notes", pool: known.join(" "), count: 8, title: "Notes you know least", text: weak === "reading" ? "Reading is what slows you down most right now." : "The ones you missed come first." });
   else steps.push({ do: "letters", pool: "C D E F G A B", count: 8, title: "Any letter", text: "Anywhere on the piano." });
   if (progress.lessons["f-and-g"]) steps.push({ do: "chords", pool: progress.lessons["four-chords"] ? "C F G Am Em Dm" : "C F G", count: 5, title: "Some chords", text: "In any order of their keys." });
   const piece = old.filter((lesson) => lesson.song).sort((a, b) => progress.lessons[a.id].at - progress.lessons[b.id].at)[0];
@@ -92,13 +112,18 @@ export function warmUp(): Lesson | null {
     const music = song(piece.song);
     const best = progress.songs[piece.song];
     const bars: [number, number] = [1, Math.min(16, music.bars.length)];
+    const hand = weak === "left" ? "l" : weak === "right" ? "r" : null;
+    if (hand && music.notes.some((note) => note.hand === hand) && music.notes.some((note) => note.hand !== hand)) steps.push({ do: "beat", music, bars, hands: hand, speed: 0.6, view: "sheet", title: `Only the ${hand === "l" ? "left" : "right"} hand`, text: "This hand missed more notes lately. OddKeys plays the other one." });
     steps.push({ do: "play", music, bars, title: music.title, text: "You played this a while ago. Once at your own pace.", view: "sheet" });
-    steps.push({ do: "beat", music, bars, speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.95 ? 0.1 : 0)), title: "And with the beat", text: "As fast as last time." });
+    if (progress.lessons["c-scale"]) steps.push({ do: "beat", music: { right: "C4q/1 D4/2 E4/3 F4/1|G4/2 A4/3 B4/4 C5/5|C5/5 B4/4 A4/3 G4/2|F4/1 E4/3 D4/2 C4/1", bpm: 100 }, speed: 0.7, view: "sheet", title: "One scale", text: "Even and quiet." });
+    steps.push({ do: "beat", music, view: "sheet", speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.95 ? 0.1 : 0)), title: "And with the beat", text: "The whole piece this time." });
   }
   return { id: "warm-up", title: "Warm-up", about: piece ? `Notes, chords, and ${song(piece.song!).title}` : "A few notes from before", minutes: 4, steps, song: piece?.song };
 }
 /** After a warm-up, what came back in it is known for longer. */
 export function refreshed(lesson: Lesson) {
-  for (const one of lessons) if (due(one.id) && (!one.song || one.song === lesson.song)) progress.lessons[one.id] = { at: Date.now(), times: progress.lessons[one.id].times + 1 };
+  const practiced = new Set(lesson.steps.map((step) => step.do));
+  const covered = (one: Lesson) => (one.song ? one.song === lesson.song : one.steps.every((step) => step.do === "say" || step.do === "ask" || practiced.has(step.do)));
+  for (const one of lessons) if (due(one.id) && covered(one)) progress.lessons[one.id] = { at: Date.now(), times: progress.lessons[one.id].times + 1 };
   save();
 }

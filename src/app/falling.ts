@@ -1,5 +1,5 @@
 /** Notes that fall onto their keys. How long a bar is says how long you hold the key. */
-import { place } from "./keyboard.ts";
+import { place as onPiano } from "./keyboard.ts";
 import { isBlack, letterOf, pretty, QUARTER, type Note } from "./score.ts";
 
 export class Falling {
@@ -8,6 +8,8 @@ export class Falling {
   private done = new Set<number>();
   private quiet = new Set<number>();
   private barLines: number[] = [];
+  /** Where a key is, as a share of the width. */
+  place = onPiano;
   private at = 0;
   private aim = 0;
   private frame = 0;
@@ -72,7 +74,7 @@ export class Falling {
       if (y < 0 || y > height) continue;
       pen.beginPath(); pen.moveTo(0, y); pen.lineTo(width, y); pen.stroke();
     }
-    const small = Math.max(10, Math.min(14, (width / 52) * 0.5));
+    const small = Math.max(11, Math.min(30, onPiano === this.place ? (width / 52) * 0.6 : width / 34));
     pen.font = `600 ${small}px "Onest Variable", system-ui, sans-serif`;
     pen.textAlign = "center";
     pen.textBaseline = "alphabetic";
@@ -80,16 +82,16 @@ export class Falling {
       const bottom = height - (note.start - this.at) * scale;
       const top = bottom - note.ticks * scale + 3;
       if (bottom < -4 || top > height) continue;
-      const { left, width: share } = place(note.midi);
+      const { left, width: share } = this.place(note.midi);
       const x = left * width + 1;
       const w = share * width - 2;
       const other = this.quiet.has(note.id);
       pen.globalAlpha = this.done.has(note.id) ? 0.25 : other ? 0.35 : 1;
       pen.beginPath();
-      pen.roundRect(x, top, w, Math.max(6, bottom - top), Math.min(5, w / 3));
+      pen.roundRect(x, top, w, Math.max(6, bottom - top), Math.min(10, w / 5));
       if (note.hand === "r") { pen.fillStyle = other ? quiet : main; pen.fill(); }
       else { pen.fillStyle = paper; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = other ? quiet : main; pen.stroke(); }
-      if (!other && bottom - top > small + 6) {
+      if (!other && bottom - top > small + 6 && bottom > small + 10) {
         pen.fillStyle = note.hand === "r" ? onMain : ink;
         const text = this.letters ? pretty(letterOf(note.midi, this.flat)) : note.finger ? String(note.finger) : "";
         if (!isBlack(note.midi) || w > small * 1.3) pen.fillText(text, x + w / 2, Math.min(bottom - 6, height + 2));

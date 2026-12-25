@@ -32,7 +32,7 @@ await Promise.all((["light", "dark"] as const).map(async (colorScheme) => {
     await page.waitForTimeout(900);
     return page;
   };
-  const course = await begin("#course", { lessons: done });
+  const course = await begin("#course", { lessons: done, runs: 9, rating: 512, ratings: [400, 431, 455, 470, 498, 512], rush: 21, days: [2, 1, 0].map((n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv")), played: { [new Date().toLocaleDateString("sv")]: 430_000 } });
   await save(course, `course-${colorScheme}`);
   await save(await begin("#song/ode"), `songs-${colorScheme}`);
   const wait = await begin("#song/minuet");
@@ -43,7 +43,8 @@ await Promise.all((["light", "dark"] as const).map(async (colorScheme) => {
   await save(wait, `wait-${colorScheme}`);
   const zones = await begin("#lesson/hot-cross-buns");
   await zones.evaluate(robot, { rate: 6, slips: 0 });
-  await zones.waitForFunction(() => (window as any).oddkeys.stage.wants.count > 1, undefined, { polling: 20 });
+  await zones.waitForSelector(".result");
+  await zones.waitForTimeout(40);
   await save(zones, `zones-${colorScheme}`);
 }));
 
@@ -52,11 +53,11 @@ const social = await browser.newPage({ viewport: { width: 1280, height: 640 } })
 await social.goto(`${play}?`);
 await social.setContent(`<style>
   @font-face { font-family: Oddface; src: url("${new URL("../assets/fonts/Oddface-Regular.woff2", play)}"); }
-  body { margin: 0; height: 640px; overflow: hidden; background: #7a1f3d; color: #fff; font: 56px/1.1 Oddface; position: relative; isolation: isolate; }
-  i { position: absolute; z-index: -1; width: 640px; height: 640px; right: -190px; top: -150px; background: #91314e; mask: url("${new URL("../assets/burst.svg", play)}") 50% / contain no-repeat; transform: rotate(14deg); }
+  body { margin: 0; height: 640px; overflow: hidden; background: #14171a; color: #fff; font: 56px/1.1 Oddface; position: relative; isolation: isolate; }
+  i { position: absolute; z-index: -1; width: 640px; height: 640px; right: -190px; top: -150px; background: #2a2f35; mask: url("${new URL("../assets/burst.svg", play)}") 50% / contain no-repeat; transform: rotate(14deg); }
   svg { display: block; width: 560px; margin: 100px 0 0 90px; } p { margin: 34px 0 0 90px; }
   div { position: absolute; bottom: 0; left: 0; right: 0; height: 170px; display: flex; } b { flex: 1; background: #fff; border-right: 2px solid #c9cfd6; border-radius: 0 0 8px 8px; position: relative; }
-  .k::after { content: ""; position: absolute; z-index: 1; top: 0; right: -20px; width: 38px; height: 104px; background: #1a1d21; border-radius: 0 0 6px 6px; } .on { background: #ec96a9; }
+  .k::after { content: ""; position: absolute; z-index: 1; top: 0; right: -20px; width: 38px; height: 104px; background: #1a1d21; border-radius: 0 0 6px 6px; } .on { background: #14171a; }
 </style><i></i>${name}<p>Learn piano from the first key</p><div>${Array.from({ length: 21 }, (_, at) => `<b class="${at % 7 === 2 || at % 7 === 6 ? "" : "k"} ${[7, 9, 11].includes(at) ? "on" : ""}"></b>`).join("")}</div>`);
 await social.evaluate(() => document.fonts.ready);
 await social.waitForTimeout(300);

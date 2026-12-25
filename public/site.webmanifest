@@ -6,7 +6,7 @@
   "start_url": "./play/",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#7a1f3d",
+  "theme_color": "#14171a",
   "background_color": "#FFFFFF",
   "icons": [
     { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },

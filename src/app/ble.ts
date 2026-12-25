@@ -38,10 +38,16 @@ export const canBluetooth = () => typeof navigator !== "undefined" && !!navigato
 
 export interface BluetoothPiano { name: string; send(message: number[]): void; close(): void }
 
-async function open(device: BluetoothDevice, heard: (message: number[]) => void): Promise<BluetoothRemoteGATTCharacteristic> {
-  let problem: unknown;
+type Heard = (message: number[]) => void;
+/** What the rest of the app hears about the connection. "gone" is when nobody looks for the piano anymore. */
+export interface Watch { heard: Heard; lost(): void; back(): void; gone(): void }
+
+const rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+async function open(device: BluetoothDevice, heard: Heard, tries: number, wanted = () => true): Promise<BluetoothRemoteGATTCharacteristic> {
+  let problem: unknown = new Error("closed");
   // The first try often fails while the piano is still waking up.
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < tries && wanted(); attempt++) {
     try {
       const server = await device.gatt!.connect();
       const service = await server.getPrimaryService(SERVICE);
@@ -55,46 +61,69 @@ async function open(device: BluetoothDevice, heard: (message: number[]) => void)
     } catch (error) {
       problem = error;
       device.gatt!.disconnect();
-      await new Promise((done) => setTimeout(done, 700));
+      await rest(700);
     }
   }
   throw problem;
 }
 
+/** Pianos that are in use, so that choosing the same one again doesn't cut its own connection. */
+const used = new WeakMap<BluetoothDevice, BluetoothPiano>();
+
 /** Shows the browser's list of pianos nearby. Has to start with a click, browsers want that. */
-export async function chooseBluetooth(heard: (message: number[]) => void, lost: () => void, back: () => void): Promise<BluetoothPiano> {
+export async function chooseBluetooth(watch: Watch): Promise<BluetoothPiano> {
   const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
-  return use(device, heard, lost, back);
+  return use(device, watch);
 }
 
 /** A piano that was allowed before, if this browser remembers it. */
-export async function knownBluetooth(heard: (message: number[]) => void, lost: () => void, back: () => void): Promise<BluetoothPiano | null> {
+export async function knownBluetooth(watch: Watch): Promise<BluetoothPiano | null> {
   const devices = (await navigator.bluetooth?.getDevices?.()) ?? [];
   for (const device of devices) {
-    try { return await use(device, heard, lost, back); } catch { /* it is off or away */ }
+    try { return await use(device, watch); } catch { /* it is off or away */ }
   }
   return null;
 }
 
-async function use(device: BluetoothDevice, heard: (message: number[]) => void, lost: () => void, back: () => void): Promise<BluetoothPiano> {
+async function use(device: BluetoothDevice, { heard, lost, back, gone }: Watch): Promise<BluetoothPiano> {
+  used.get(device)?.close();
   let closed = false;
-  let channel = await open(device, heard);
-  device.addEventListener("gattserverdisconnected", async () => {
-    if (closed) return;
+  let looking = false;
+  let channel = await open(device, heard, 4);
+  const onLost = async () => {
+    // A try that fails also reports a lost connection. One search at a time is enough.
+    if (closed || looking) return;
+    looking = true;
     lost();
-    // It comes back by itself when the piano was only off for a moment.
-    for (let attempt = 0; attempt < 20 && !closed; attempt++) {
-      try { channel = await open(device, heard); back(); return; } catch { await new Promise((done) => setTimeout(done, 3000)); }
+    // It comes back by itself when the piano was only off for a while.
+    const until = Date.now() + 15 * 60_000;
+    while (!closed && Date.now() < until) {
+      try {
+        channel = await open(device, heard, 1, () => !closed);
+        looking = false;
+        if (!closed) back();
+        return;
+      } catch { await rest(2500); }
     }
-  });
+    looking = false;
+    if (!closed) { piano.close(); gone(); }
+  };
+  device.addEventListener("gattserverdisconnected", onLost);
   let line = Promise.resolve();
-  return {
+  const piano: BluetoothPiano = {
     name: device.name || "Bluetooth piano",
     send(message) {
       const time = performance.now() & 0x1fff;
       const packet = new Uint8Array([0x80 | (time >> 7), 0x80 | (time & 0x7f), ...message]);
       line = line.then(() => channel.writeValueWithoutResponse(packet)).catch(() => undefined);
     },
-    close() { closed = true; device.gatt?.disconnect(); },
+    close() {
+      if (closed) return;
+      closed = true;
+      device.removeEventListener("gattserverdisconnected", onLost);
+      if (used.get(device) === piano) { used.delete(device); device.gatt?.disconnect(); }
+    },
   };
+  used.set(device, piano);
+  return piano;
 }

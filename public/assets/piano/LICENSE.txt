@@ -2,4 +2,4 @@ Salamander Grand Piano V3 by Alexander Holm
 https://archive.org/details/SalamanderGrandPianoV3
 License: Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/
 
-These are 30 of its recordings as MP3, from the npm package @audio-samples/piano-mp3-velocity8 1.0.5. Only the names of the files were changed: each one is the number of its key in MIDI.
+These are 74 of its recordings as MP3, from the npm packages @audio-samples/piano-mp3-velocity5 (soft), -velocity8, and -velocity12 (loud) 1.0.5. Only the names of the files were changed: each one is the number of its key in MIDI.

@@ -5,9 +5,9 @@
 <p align="center">
   <strong>OddKeys is free, open source, and modern.</strong>
   <br />
-  A piano course in your browser. It shows you what to play, listens, and waits for you.
+  A piano course in your browser. A teacher tells you what to play, listens, and says what went wrong.
   <br />
-  55 lessons and 23 songs, from the first key to Bach's Prelude in C.
+  72 lessons and 25 songs, from the first key to Bach's Prelude in C.
 </p>
 
 <p align="center">
@@ -20,24 +20,24 @@
   <tr>
     <td width="50%" valign="top">
       <img src="public/assets/pictures/zones-light.webp" alt="" width="100%" />
-      <strong>Your hands stay on the piano</strong><br />
-      The keys split into big buttons. You need the mouse once, to connect.
+      <strong>A rating that counts the rhythm too</strong><br />
+      Accuracy needs the right keys, the beat, and the length of each note.
     </td>
     <td width="50%" valign="top">
       <img src="public/assets/pictures/wait-light.webp" alt="" width="100%" />
-      <strong>It waits for you</strong><br />
-      If you get stuck, the next key lights up.
+      <strong>Real sheet music</strong><br />
+      It waits for you. If you get stuck, the next key lights up.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="public/assets/pictures/course-light.webp" alt="" width="100%" />
       <strong>From the first key to Bach</strong><br />
-      Keys, reading notes, both hands, rhythm, chords, scales, and the pedal.
+      The speed, the hints, and the warm-up follow how you play.
     </td>
     <td width="50%" valign="top">
       <img src="public/assets/pictures/songs-light.webp" alt="" width="100%" />
-      <strong>23 songs, and your own</strong><br />
+      <strong>25 songs, and your own</strong><br />
       Open a MIDI file and practice it one hand at a time.
     </td>
   </tr>
@@ -62,7 +62,7 @@
 
 ## Privacy
 
-What you play stays in your browser. There is no account, no server, and no analytics. [More about it](https://jasperdevs.github.io/odd-keys/privacy/)
+What you play stays in your browser. There is no account, no server, and no analytics. The teacher's voice comes from your browser, and some browsers make it on their own servers. [More about it](https://jasperdevs.github.io/odd-keys/privacy/)
 
 ## Build from source
 

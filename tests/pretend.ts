@@ -49,13 +49,13 @@ export function robot({ rate, slips }: { rate: number; slips: number }) {
 export async function open(browser: Browser, progress: object, problem: (text: string) => void, look: BrowserContextOptions = {}): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 760 }, ...look });
   await context.addInitScript((saved) => {
-    const port = Object.assign(new EventTarget(), { name: "Test piano", state: "connected", onmidimessage: null });
+    const port = Object.assign(new EventTarget(), { name: "Piano", state: "connected", onmidimessage: null });
     (window as any).piano = port;
     const access = Object.assign(new EventTarget(), { inputs: new Map([["1", port]]), outputs: new Map() });
     navigator.requestMIDIAccess = async () => access as unknown as MIDIAccess;
     navigator.permissions.query = async () => ({ state: "granted" }) as PermissionStatus;
     if (!localStorage["oddkeys.progress"]) localStorage["oddkeys.progress"] = JSON.stringify(saved);
-    localStorage["oddkeys.settings"] ??= JSON.stringify({ way: "cable" });
+    localStorage["oddkeys.settings"] ??= JSON.stringify({ way: "cable", voice: false });
   }, progress);
   await context.route(/\.mp3$/, (route) => route.abort());
   const page = await context.newPage();

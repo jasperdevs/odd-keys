@@ -7,15 +7,16 @@
 .middle > .sheet { width: 100%; height: 100%; overflow: hidden; }
 .sheet:not(.middle) > div { height: 100%; display: flex; align-items: center; }
 .sheet svg { flex: none; display: block; overflow: visible; color: var(--ink); will-change: transform; }
-.sheet .marker { fill: var(--note); opacity: 0.14; }
-.sheet .vf-stavenote.good { color: var(--main); }
+.sheet .marker { fill: var(--note); opacity: 0.16; }
+.sheet .vf-stavenote.good { color: var(--quiet); opacity: 0.45; }
 .sheet .vf-stavenote:is(.good, .missed) [fill="currentColor"] { fill: currentColor; }
-.sheet .vf-stavenote.missed { opacity: 0.35; }
+.sheet .vf-stavenote.missed { color: var(--wrong); }
 .sheet [stroke="#444"] { stroke: currentColor; }
 .sheet text { fill: currentColor; font-family: var(--font-text); text-anchor: middle; }
 .sheet .finger { font-size: 12px; font-weight: 600; }
 .sheet .name { height: auto; font-size: 14px; font-weight: 700; fill: var(--main); }
-.sheet .chord { font-size: 15px; font-weight: 700; text-anchor: start; }
+.sheet .chord { font-size: 15px; font-weight: 700; text-anchor: middle; }
+.sheet .loud { font: italic 700 22px Georgia, serif; }
 .sheet .bar { font-size: 10px; fill: var(--quiet); text-anchor: start; }
 
 
@@ -24,44 +25,58 @@
 .board-inner { position: relative; min-width: 1060px; }
 .falling { display: none; width: 100%; height: clamp(110px, 25vh, 290px); --unused: 0; }
 .with-falling .falling { display: block; }
-.zones { display: grid; grid-template-columns: repeat(var(--count, 1), 1fr); gap: 6px; padding: 6px; min-height: 68px; }
+.zones { display: grid; grid-template-columns: repeat(var(--count, 1), 1fr); gap: 6px; padding: 6px; min-height: 80px; }
 .zones[hidden] { display: grid !important; visibility: hidden; }
 .with-falling .zones { position: absolute; z-index: 2; inset: auto 0 var(--keys); }
-.zone { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: 6px 10px; border: 0; border-radius: 10px 10px 4px 4px; background: var(--quiet-ground); line-height: 1.25; transition: background-color 0.15s; }
+.zone { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: 6px 10px; border: 0; border-radius: 10px 10px 4px 4px; background: var(--quiet-over); line-height: 1.25; transition: background-color 0.15s; }
 .zone:hover, .zone.chosen { background: var(--quiet-over); }
 .zone.main { background: var(--ink); color: var(--paper); }
 .zone.main:is(:hover, .chosen) { background: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
-.zone b { font-weight: 600; }
-.zone small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.75; }
-/* The strip of felt behind the keys of a real piano, in the color of OddKeys. */
+.zone b { font-size: clamp(1.0625rem, 1.65vw, 1.5rem); font-weight: 600; }
+.zone small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(0.875rem, 1.25vw, 1.125rem); }
+/* One button alone is no choice, so it stays quiet. */
+.zone:only-child { background: var(--quiet-ground); color: var(--ink); }
+/* The strip behind the keys. */
 .keys { position: relative; height: var(--keys); border-top: 5px solid var(--brand-solid); background: #0c0e10; touch-action: none; user-select: none; }
 .key { position: absolute; top: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 .white { height: 100%; padding-bottom: 8px; border: 1px solid var(--key-line); border-top: 0; border-left-width: 0; border-radius: 0 0 5px 5px; background: var(--white-key); color: #14171a; }
 .black { z-index: 1; height: 62%; padding-bottom: 7px; border: 1px solid #000; border-top: 0; border-radius: 0 0 4px 4px; background: var(--black-key); color: #fff; }
-.choosing .odd-zone.white { background: color-mix(in srgb, var(--white-key) 91%, #4b5563); }
-.letter { font-size: 11px; font-weight: 550; line-height: 1; color: #59616b; }
+.choosing .odd-zone.white { background: color-mix(in srgb, var(--white-key) 82%, #4b5563); }
+.letter { font-size: clamp(11px, 1.05vw, 20px); font-weight: 600; line-height: 1; color: #59616b; }
 .black .letter { color: #dfe3e8; font-size: 9px; }
 .middle-c.white .letter { color: #14171a; font-weight: 800; }
 
 .lit.middle-c .letter::after { background: currentColor !important; }
-.key.white.middle-c .letter::after { content: ""; display: block; width: 6px; height: 6px; margin: 4px auto -2px; border-radius: 50%; background: var(--brand-solid); }
-.tag { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; font-size: 13px; font-weight: 700; line-height: 1; }
+.middle-c .letter { position: relative; }
+.key.white.middle-c .letter::after { content: ""; display: block; width: 6px; height: 6px; position: absolute; top: 100%; left: 50%; margin: 1px 0 0 -3px; border-radius: 50%; background: var(--brand-solid); }
+.tag { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; font-size: clamp(14px, 1.3vw, 24px); font-weight: 700; line-height: 1; }
 .tag:empty { display: none; }
 .black .tag { min-width: 15px; height: 17px; font-size: 12px; }
 .lit.white { background: var(--brand-solid); }
-.lit.black { background: var(--brand-pale); }
+.lit.black { background: #fff; border-color: #14171a; }
 .lit.white :is(.letter, .tag) { color: #fff; }
 .lit.black :is(.letter, .tag) { color: #14171a; }
-/* Filled is for the right hand, a ring is for the left hand. The falling notes look the same. */
+/* A key to press turns around: white becomes black, black becomes white. Filled is for the right hand, a ring is for the left hand. The falling notes look the same. */
 .lit.left-hand.white { background: #fff; box-shadow: inset 0 0 0 4px var(--brand-solid); }
-.lit.left-hand.black { background: var(--black-key); box-shadow: inset 0 0 0 3px var(--brand-pale); }
+.lit.left-hand.black { background: var(--black-key); box-shadow: inset 0 0 0 3px #fff; }
 .lit.left-hand.white :is(.letter, .tag) { color: var(--brand-solid); }
 .lit.left-hand.black :is(.letter, .tag) { color: #fff; }
 .key.down { transform: translateY(2px); filter: brightness(0.86); }
-.black.down { filter: brightness(1.9); }
-.key.good { background: var(--brand-pale); }
-.key.wrong { background: var(--wrong); }
+.black.down:not(.lit, .good, .wrong) { filter: brightness(1.9); }
+.lit.black.down { filter: brightness(0.8); }
+.lit.white.down { filter: brightness(2.2); }
+:is(.key, .big-key).good { background: var(--brand-solid); }
+:is(.key, .big-key).good.black { background: #fff; }
+:is(.key, .big-key).good.white :is(.letter, .tag) { color: #fff; }
+.big-key.white.good .letter { color: #fff; }
+:is(.key, .big-key).good.black .letter { color: #14171a; }
+:is(.key, .big-key).wrong { background: #59616b; }
+:is(.key, .big-key).wrong .letter { color: #fff; }
+.big-key.wrong::before { content: "×"; margin-bottom: auto; padding-top: 24px; color: #fff; font-size: 64px; font-weight: 700; line-height: 1; }
+.big-key.lit .letter { color: #fff; } .big-key.lit.black .letter { color: #14171a; }
+.big-key.lit.left-hand.white .letter { color: #14171a; } .big-key.lit.left-hand.black .letter { color: #fff; }
+.white.lit + .black, .black:has(+ .white.lit) { box-shadow: 0 0 0 1.5px #fff; }
 .key.wrong .tag { display: grid; }
-.key.wrong::before { content: "×"; position: absolute; bottom: 30px; color: #14171a; font-size: 20px; font-weight: 800; line-height: 1; }
-.has-menu .key[data-midi="21"]::before { content: ""; position: absolute; top: 12px; width: 12px; height: 9px; background: linear-gradient(#59616b 0 0) 0 0 / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 50% / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 100% / 100% 2px no-repeat; }
+.key.wrong::before { content: "×"; position: absolute; bottom: 34px; color: #fff; font-size: 24px; font-weight: 800; line-height: 1; }
+.has-menu .menu-key::before { content: ""; position: absolute; top: 12px; width: 12px; height: 9px; background: linear-gradient(#59616b 0 0) 0 0 / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 50% / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 100% / 100% 2px no-repeat; }
 

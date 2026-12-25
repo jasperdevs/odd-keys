@@ -1,6 +1,6 @@
 /** The course: from the first key to whole pieces. Every lesson has one new thing, and ends with playing it. */
 import type { Step } from "../app/steps.ts";
-import { song } from "./songs.ts";
+import { preludeChords, song } from "./songs.ts";
 
 export interface Lesson { id: string; title: string; about: string; minutes: number; steps: Step[]; song?: string }
 export interface Unit { id: string; title: string; about: string; lessons: Lesson[] }
@@ -73,8 +73,16 @@ export const units: Unit[] = [
     ],
   },
   {
-    id: "right-hand", title: "Your right hand", about: "Five fingers, a steady beat, and your first songs.",
+    id: "right-hand", title: "Your right hand", about: "Five fingers, a steady beat, soft and loud, and your first songs.",
     lessons: [
+      {
+        id: "sit", title: "Sit well", about: "Bench, shoulders, heavy arms", minutes: 2,
+        steps: [
+          { do: "say", title: "Move the bench", text: "Sit on the front half, feet flat on the floor. Your elbows should be as high as the keys." },
+          { do: "say", title: "Let your shoulders fall", text: "Lift them, hold, and drop them. If anything ever hurts, stop and shake your hands out." },
+          { do: "press", keys: "C4/3 D4/3 E4/3", hand: "r", title: "Heavy arm, soft wrist", text: "Let the arm sink into each key with finger 3. Then let the wrist float up." },
+        ],
+      },
       {
         id: "fingers", title: "Fingers have numbers", about: "Five fingers on five keys", minutes: 3,
         steps: [
@@ -101,6 +109,7 @@ export const units: Unit[] = [
         steps: [
           { do: "say", title: "Music has a pulse", text: "You can tap your foot to it. We count it in fours: 1, 2, 3, 4. Four beats together are one bar." },
           { do: "beat", anyKey: true, view: "falling", speed: 1, music: { right: "C4q C4 C4 C4|C4 C4 C4 C4", bpm: 70 }, title: "One key on each beat", text: "Any key will do. First you hear 4 clicks, then you start." },
+          { do: "beat", anyKey: true, view: "falling", speed: 1, music: { right: "C4q C4 rh|C4q C4 rh|C4q C4 C4 C4|C4w", bpm: 70 }, title: "Count through the gaps", text: "Say 1, 2, 3, 4 out loud the whole time. Play only when a note comes." },
           { do: "beat", anyKey: true, view: "falling", speed: 1, music: { right: "C4h C4|C4 C4|C4w|C4w", bpm: 70 }, title: "Longer notes", text: "A long bar is a long note. Hold two beats, later four." },
           { do: "beat", anyKey: true, view: "falling", speed: 1, music: { right: "C4q C4 C4h|C4q C4 C4h|C4w|C4q C4 C4h", bpm: 75 }, title: "Mix them", text: "Short, short, long. Keep counting to 4." },
         ],
@@ -113,17 +122,27 @@ export const units: Unit[] = [
           { do: "play", music: song("hot-cross-buns"), help: "stuck", view: "falling", title: "Once more, without the lights", text: "Watch the falling notes. If you get stuck, the key lights up." },
           { do: "beat", music: song("hot-cross-buns"), view: "falling", speed: 0.7, title: "With the beat", text: "4 clicks, then you play. If you miss one, just go on." },
           { do: "say", title: "You played a song", text: "Every other song works the same way: listen, go slowly, then add the beat." },
+          { do: "say", title: "Little and often", text: "15 minutes on most days beats one long evening. Stop while it still goes well." },
         ],
       },
       {
         id: "mary", title: "Mary Had a Little Lamb", about: "One more key", minutes: 4, song: "mary",
         steps: [
-          { do: "listen", view: "falling", music: song("mary"), title: "Mary Had a Little Lamb", text: "You know this one. Listen for the one high G." },
+          { do: "listen", view: "falling", music: song("mary"), title: "Mary Had a Little Lamb", text: "You know this one. Listen for the high G in the middle." },
           { do: "play", music: song("mary"), bars: [1, 4], help: "lit", view: "falling", title: "The first half", text: "Thumb on middle C, one finger for each key." },
           { do: "play", music: song("mary"), bars: [5, 8], help: "lit", view: "falling", title: "The second half", text: "It starts the same way." },
           { do: "play", music: song("mary"), view: "falling", title: "All of it", text: "Try not to look at your hand all the time." },
           { do: "beat", music: song("mary"), view: "falling", speed: 0.7, title: "With the beat", text: "70% of full speed." },
           { do: "beat", music: song("mary"), view: "falling", speed: 0.9, title: "A little faster", text: "90% now." },
+        ],
+      },
+      {
+        id: "loud-soft", title: "Soft and loud", about: "It depends on your touch", minutes: 4,
+        steps: [
+          { do: "say", title: "Why it is called a piano", text: "Its full name is pianoforte, Italian for soft and loud. On the page, p means soft and f means loud. What counts is how fast the key goes down." },
+          { do: "force", pattern: "p p f f p f", title: "Soft, then loud", text: "The line shows how hard you pressed." },
+          { do: "force", pattern: "p m f m p", title: "And in between", text: "Up and down again." },
+          { do: "beat", view: "sheet", names: true, help: "lit", speed: 0.8, music: { right: "C4q/1 D4 E4 C4|C4 D4 E4 C4|E4q/3 F4 G4h|E4q F4 G4h", bpm: 80, dynamics: "f|p|f|p" }, title: "Say it, then echo it", text: "Bars 1 and 3 loud, bars 2 and 4 soft. The beat stays the same." },
         ],
       },
       {
@@ -135,6 +154,34 @@ export const units: Unit[] = [
           { do: "play", music: song("ode-first"), view: "falling", title: "All of it", text: "Slowly and evenly is better than fast." },
           { do: "beat", music: song("ode-first"), view: "falling", speed: 0.6, title: "With the beat", text: "60% of full speed." },
           { do: "beat", music: song("ode-first"), view: "falling", speed: 0.8, title: "A little faster", text: "80% now." },
+        ],
+      },
+      {
+        id: "habits", title: "Five habits to drop early", about: "What nearly everyone does at first", minutes: 4,
+        steps: [
+          { do: "say", title: "Too fast", text: "If you stumble twice in one place, slow down. Even comes before fast." },
+          { do: "say", title: "Tight hands", text: "Drop your shoulders and let your wrists float level with the keys. If anything hurts, stop." },
+          { do: "say", title: "Always from the start", text: "Fix the one hard bar first. Then play the bar before it and the bar after it too." },
+          { do: "say", title: "Eyes on your hands", text: "Feel for the black keys instead. A quick look is fine." },
+          { do: "beat", music: { right: "C4q/1 D4 E4 C4|D4 E4 F4 D4|E4 F4 G4 E4|D4h/2 C4/1", bpm: 75 }, view: "falling", speed: 0.8, title: "Stopping at a mistake", text: "Whatever happens, keep counting. Come back in at the next bar." },
+        ],
+      },
+      {
+        id: "touch", title: "Joined or short", about: "Legato and staccato", minutes: 4,
+        steps: [
+          { do: "touch", how: "joined", keys: C, title: "Joined: legato", text: "Hold each key until the next one is down. Like walking, one foot is always on the ground." },
+          { do: "touch", how: "joined", keys: "G4/5 F4/4 E4/3 D4/2 C4/1", title: "Also on the way down", text: "The sound never stops between two keys." },
+          { do: "touch", how: "short", keys: C, title: "Short: staccato", text: "Touch the key and leave at once." },
+          { do: "touch", how: "short", keys: "C4/1 E4/3 G4/5 E4/3 C4/1", title: "Hop", text: "From the wrist, not from the arm." },
+        ],
+      },
+      {
+        id: "by-ear", title: "Play by ear", about: "Find tunes without the page", minutes: 4,
+        steps: [
+          { do: "ask", title: "Up or down?", text: "Listen, then choose.", answers: ["Up", "Down"], right: 1, why: "It went to the left.", play: { right: "G4q E4 C4h" } },
+          { do: "ask", title: "Same or different?", text: "You hear two short tunes.", answers: ["The same", "Different"], right: 1, why: "The last note was higher.", play: { right: "C4q D4 E4 r|C4q D4 G4 r" } },
+          { do: "echo", phrases: ["C4 D4 E4 F4 G4", "G4 F4 E4 C4", "E4 F4 G4 E4", "C4 G4 E4 C4"], title: "Four notes and more", text: "Only between C and G." },
+          { do: "say", title: "Homework", text: "After this lesson, find the start of a song you know, from any key. Wrong keys are part of it." },
         ],
       },
     ],
@@ -173,6 +220,7 @@ export const units: Unit[] = [
         id: "note-lengths", title: "How long is a note?", about: "Quarter, half, and whole notes", minutes: 4,
         steps: [
           { do: "say", title: "The shape says how long", text: "Black with a stem: 1 beat, a quarter note. Hollow with a stem: 2 beats, a half note. Hollow without a stem: 4 beats, a whole note.", sheet: { right: "C4q C4 C4h|C4w" } },
+          { do: "say", title: "Signs for silence", text: "The zigzag is 1 beat of rest. The hat that sits on the line is 2 beats, and the one that hangs from a line is a whole bar.", sheet: { right: "C4q r C4 r|C4h rh|R" } },
           { do: "ask", title: "How many beats is this note?", answers: ["1", "2", "4"], right: 1, why: "Hollow with a stem is a half note, 2 beats.", sheet: { right: "E4h rh" } },
           { do: "say", title: "4/4", text: "The two numbers at the start say how to count. 4/4 means 4 quarter notes in every bar. The thin lines mark where a bar ends.", sheet: { right: "C4q D4 E4 F4|G4h G4|C4w" } },
           { do: "beat", music: { right: "C4q/1 C4 D4h/2|E4q/3 E4 F4h/4|G4w/5|C4w/1", bpm: 80 }, speed: 0.9, view: "sheet", title: "Read and count", text: "Count 1, 2, 3, 4 out loud while you play." },
@@ -185,6 +233,15 @@ export const units: Unit[] = [
           { do: "play", music: song("clair-de-la-lune"), bars: [1, 4], view: "sheet", title: "Four bars", text: "Read ahead: while you play a note, look at the next one." },
           { do: "play", music: song("clair-de-la-lune"), view: "sheet", title: "All of it", text: "The second half is the first half again." },
           { do: "beat", music: song("clair-de-la-lune"), view: "sheet", speed: 0.7, title: "With the beat", text: "70% of full speed." },
+        ],
+      },
+      {
+        id: "phrases", title: "Music breathes", about: "Notes that belong together", minutes: 4,
+        steps: [
+          { do: "say", title: "A curve is one breath", text: "Join the notes under it. Lift your hand a little before the next curve.", sheet: { right: "C4q/1 D4 E4 F4|G4h/5 E4/3|F4q/4 E4 D4 E4|C4w/1", phrases: "1-2 3-4" } },
+          { do: "listen", view: "sheet", music: { right: "C4q/1 D4 E4 F4|G4h/5 E4/3|F4q/4 E4 D4 E4|C4w/1", phrases: "1-2 3-4" }, title: "Hear two breaths", text: "The first one asks. The second one answers." },
+          { do: "play", music: { right: "C4q/1 D4 E4 F4|G4h/5 E4/3|F4q/4 E4 D4 E4|C4w/1", phrases: "1-2 3-4" }, view: "sheet", title: "Now you", text: "Lean a little toward the G, then relax. End softly." },
+          { do: "beat", music: { right: "C4q/1 D4 E4 F4|G4h/5 E4/3|F4q/4 E4 D4 E4|C4w/1", phrases: "1-2 3-4" }, view: "sheet", speed: 0.7, title: "With the beat", text: "Breathe between the curves, but keep the count going." },
         ],
       },
       {
@@ -238,6 +295,15 @@ export const units: Unit[] = [
           { do: "play", music: { right: "C4q/1 D4 E4h|R|G4q/5 F4 E4h|R", left: "R|C3q/5 D3 E3h|R|G3q/1 F3 E3h" }, view: "sheet", title: "One hand asks, the other answers", text: "Put both hands on their five keys before you start." },
         ],
       },
+      {
+        id: "sight-1", title: "First sight", about: "Four bars you have never seen", minutes: 4,
+        steps: [
+          { do: "say", title: "Look before you play", text: "Find the first note and every skip. Then play slowly and don't stop for mistakes.", sheet: { right: "E4q D4 E4 F4|G4h E4|F4q E4 D4 F4|E4h C4" } },
+          { do: "beat", music: { right: "E4q D4 E4 F4|G4h E4|F4q E4 D4 F4|E4h C4", bpm: 54 }, speed: 1, view: "sheet", title: "Right hand", text: "Eyes on the page." },
+          { do: "beat", music: { left: "C3q E3 D3 F3|E3h G3|F3q D3 E3 D3|C3w", bpm: 54 }, speed: 1, view: "sheet", title: "Left hand", text: "It starts on C, with finger 5." },
+          { do: "beat", music: { right: "G4q E4 F4 D4|E4h C4|R|R", left: "R|R|G3q F3 E3 D3|C3w", bpm: 54 }, speed: 1, view: "sheet", title: "One after the other", text: "Look ahead to the left hand while the right one ends." },
+        ],
+      },
     ],
   },
   {
@@ -248,6 +314,13 @@ export const units: Unit[] = [
         steps: [
           { do: "play", music: { right: "C4q/1 D4 E4 F4|G4h/5 rh|R|rh C4h/1", left: "R|rh G3h/1|F3q/2 E3 D3 E3|C3h/5 rh" }, title: "Pass the tune along", text: "While one hand plays, the other one stays on its keys." },
           { do: "beat", music: { right: "C4q/1 D4 E4 F4|G4h/5 rh|R|rh C4h/1", left: "R|rh G3h/1|F3q/2 E3 D3 E3|C3h/5 rh", bpm: 90 }, speed: 0.7, title: "Without a gap", text: "Nobody should hear where the hands change." },
+        ],
+      },
+      {
+        id: "rests", title: "Silence counts too", about: "Rests", minutes: 4,
+        steps: [
+          { do: "beat", anyKey: true, speed: 1, music: { right: "C4q r C4 r|C4q C4 r C4|C4h rh|C4q r C4h", bpm: 75 }, view: "sheet", title: "Play and wait", text: "Lift your hand in every rest." },
+          { do: "beat", speed: 0.8, music: { right: "C4q/1 r E4/3 r|G4q/5 G4 rh|F4q/4 r D4/2 r|C4h/1 rh", left: "rq C3/5 r C3/5|rh G3h/1|rq G3/1 r G3/1|rh C3h/5", bpm: 90 }, view: "sheet", title: "The other hand fills the gaps", text: "Right, left, right, left." },
         ],
       },
       {
@@ -269,8 +342,18 @@ export const units: Unit[] = [
         ],
       },
       {
+        id: "mary-both", title: "An old tune, a new left hand", about: "Mary, with both hands", minutes: 6, song: "mary-both",
+        steps: [
+          { do: "play", music: song("mary-both"), bars: [1, 4], hands: "l", view: "sheet", title: "Left hand, four bars", text: "C, C, G, C. One long note in each bar." },
+          { do: "play", music: song("mary-both"), bars: [1, 4], view: "sheet", title: "Both hands", text: "Your right hand knows this. Listen to the left." },
+          { do: "play", music: song("mary-both"), bars: [5, 8], view: "sheet", title: "The second half", text: "The left hand does the same again." },
+          { do: "beat", music: song("mary-both"), hands: "l", speed: 0.6, view: "sheet", title: "Left hand with the beat", text: "OddKeys plays the tune for you." },
+          { do: "beat", music: song("mary-both"), speed: 0.6, view: "sheet", title: "Both with the beat", text: "Slowly. Both hands land on 1." },
+        ],
+      },
+      {
         id: "saints", title: "When the Saints Go Marching In", about: "Both hands, a whole song", minutes: 8, song: "saints",
-        steps: [{ do: "learn", music: song("saints"), parts: [[1, 8], [9, 16]], speeds: [0.6, 0.75], intro: "The small flat sign in the first bar is a rest: 1 beat of silence. So you come in on 2." }],
+        steps: [{ do: "learn", music: song("saints"), parts: [[1, 8], [9, 16]], speeds: [0.6, 0.75], intro: "The zigzag sign in the first bar is a rest: 1 beat of silence. So you come in on 2." }],
       },
       {
         id: "first-waltz", title: "Three beats: a waltz", about: "Strong, light, light", minutes: 6, song: "first-waltz",
@@ -283,23 +366,25 @@ export const units: Unit[] = [
     ],
   },
   {
-    id: "rhythm", title: "Rhythm", about: "Shorter notes, silence, and the dot.",
+    id: "rhythm", title: "Rhythm", about: "Shorter notes, the dot, and a few keys more.",
     lessons: [
+      {
+        id: "past-five", title: "Past the five keys", about: "A little higher, a little lower", minutes: 5,
+        steps: [
+          { do: "play", music: { right: "G4q/1 A4/2 B4/3 C5/4|B4/3 A4/2 G4h/1|C5q/4 A4/2 B4/3 G4/1|A4w/2" }, help: "lit", names: true, view: "sheet", title: "Four new notes up", text: "Move the thumb to G. High C is in the third space." },
+          { do: "notes", pool: "G4 A4 B4 C5", count: 10, title: "Which one is it?", text: "G is the second line. Count up from there." },
+          { do: "play", music: { left: "G3q/2 A3/1 G3 E3/4|C3h/5 rh|C3q/1 B2/2 A2/3 G2/4|C3w/1" }, help: "lit", names: true, view: "sheet", title: "And four down here", text: "After the rest, the thumb moves to C." },
+          { do: "notes", pool: "G2 A2 B2 C3 G3 A3", count: 12, title: "Low ones", text: "G is on the lowest line, and A is on the highest." },
+        ],
+      },
       {
         id: "eighths", title: "Eighth notes", about: "Two for every beat", minutes: 5,
         steps: [
           { do: "say", title: "Two notes in one beat", text: "Eighth notes are twice as fast as quarters. They hold hands with a beam. Count: 1 and 2 and 3 and 4 and.", sheet: { right: "C4e C4 C4 C4 C4 C4 C4 C4|C4q C4 C4h" } },
           { do: "beat", anyKey: true, speed: 1, music: { right: "C4q C4 C4 C4|C4e C4 C4 C4 C4 C4 C4 C4|C4q C4e C4 C4q C4|C4e C4 C4q C4h", bpm: 65 }, view: "sheet", title: "On any key", text: "Quarters, then eighths, then a mix." },
-          { do: "learn", music: song("frere-jacques"), speeds: [0.6, 0.8], intro: "Frère Jacques. In bars 5 and 6 the hand moves one key to the right, so finger 5 reaches A." },
+          { do: "beat", music: { right: "C4q/1 D4e/2 E4/3 F4q/4 D4/2|E4e/3 F4/4 G4/5 F4/4 E4q/3 C4/1|D4e/2 E4/3 F4/4 D4/2 E4q/3 G4/5|F4e/4 E4/3 D4/2 E4/3 C4h/1", bpm: 80 }, speed: 0.7, view: "sheet", title: "On five keys", text: "One hand. Say: 1 and 2 and." },
+          { do: "learn", music: song("frere-jacques"), speeds: [0.6, 0.8], intro: "Frère Jacques. In bar 3 the hand moves one key to the right, so finger 5 can reach A in bar 5." },
         ], song: "frere-jacques",
-      },
-      {
-        id: "rests", title: "Silence counts too", about: "Rests", minutes: 4,
-        steps: [
-          { do: "say", title: "Signs for silence", text: "The zigzag is 1 beat of rest. The hat that sits on the line is 2 beats, and the one that hangs from a line is a whole bar.", sheet: { right: "C4q r C4 r|C4h rh|R" } },
-          { do: "beat", anyKey: true, speed: 1, music: { right: "C4q r C4 r|C4q C4 r C4|C4h rh|C4q r C4h", bpm: 75 }, view: "sheet", title: "Play and wait", text: "Lift your hand in every rest." },
-          { do: "beat", speed: 0.8, music: { right: "C4q/1 r E4/3 r|G4q/5 G4 rh|F4q/4 r D4/2 r|C4h/1 rh", left: "rq C3/5 r C3/5|rh G3h/1|rq G3/1 r G3/1|rh C3h/5", bpm: 90 }, view: "sheet", title: "The other hand fills the gaps", text: "Right, left, right, left." },
-        ],
       },
       {
         id: "dots", title: "The dot", about: "Half as long again", minutes: 5, song: "london-bridge",
@@ -310,12 +395,21 @@ export const units: Unit[] = [
         ],
       },
       {
-        id: "ode", title: "Ode to Joy, as it was written", about: "The whole tune, both hands", minutes: 10, song: "ode",
+        id: "ode", title: "Ode to Joy, the whole tune", about: "The whole tune, both hands", minutes: 10, song: "ode",
         steps: [{ do: "learn", music: song("ode"), speeds: [0.6, 0.8], intro: "Now with the dots, the middle part, and a left hand." }],
       },
       {
         id: "jingle", title: "Jingle Bells, both hands", about: "With the real rhythm", minutes: 10, song: "jingle",
         steps: [{ do: "learn", music: song("jingle"), speeds: [0.5, 0.7], intro: "You know the tune. New are the dots and the left hand." }],
+      },
+      {
+        id: "sight-2", title: "Second sight", about: "New bars for both hands", minutes: 5,
+        steps: [
+          { do: "say", title: "Tap the rhythm first", text: "Count out loud once. Then find the first note of each hand.", sheet: { right: "G4q F4e E4 D4q E4|F4 E4e D4 C4h|D4q. E4e F4q D4|E4q D4 C4h", left: "C3w|G3|G3|C3" } },
+          { do: "beat", anyKey: true, music: { right: "G4q F4e E4 D4q E4|F4 E4e D4 C4h|D4q. E4e F4q D4|E4q D4 C4h", bpm: 54 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "On any key." },
+          { do: "beat", music: { right: "G4q F4e E4 D4q E4|F4 E4e D4 C4h|D4q. E4e F4q D4|E4q D4 C4h", left: "C3w|G3|G3|C3", bpm: 54 }, speed: 0.85, view: "sheet", title: "Both hands", text: "If you miss one, go on." },
+          { do: "beat", music: { right: "E4q G4 E4|F4h D4q|E4q. F4e G4q|C4h.", left: "C3h.|G3|C3|C3", time: [3, 4], bpm: 54 }, speed: 0.85, view: "sheet", title: "And a new waltz", text: "Three beats this time." },
+        ],
       },
     ],
   },
@@ -345,8 +439,28 @@ export const units: Unit[] = [
         ],
       },
       {
+        id: "mary-chords", title: "Mary, with chords", about: "Only two chords, under a tune you know", minutes: 6, song: "mary-chords",
+        steps: [
+          { do: "press", keys: "C3/5 E3/3 G3/1", hand: "l", together: true, title: "C", text: "The thumb stays on G all the time." },
+          { do: "press", keys: "B2/5 D3/3 G3/1", hand: "l", together: true, title: "G", text: "Fingers 5 and 3 move one key down." },
+          { do: "beat", music: song("mary-chords"), hands: "l", speed: 0.6, view: "sheet", title: "Only the chords", text: "OddKeys plays the tune. Change on 1." },
+          { do: "play", music: song("mary-chords"), view: "sheet", title: "Both hands", text: "Chords softer than the tune." },
+          { do: "beat", music: song("mary-chords"), speed: 0.55, view: "sheet", title: "With the beat", text: "55% of full speed." },
+        ],
+      },
+      {
         id: "twinkle", title: "Twinkle, Twinkle, Little Star", about: "A tune over chords", minutes: 10, song: "twinkle",
         steps: [{ do: "learn", music: song("twinkle"), speeds: [0.5, 0.7], intro: "The letters above the lines are the names of the chords." }],
+      },
+      {
+        id: "sharps-flats", title: "Names for the black keys", about: "Sharp is up, flat is down", minutes: 4,
+        steps: [
+          { do: "say", title: "Sharp and flat", text: "A sharp is the next key to the right, a flat is the next key to the left. So this black key has two names: F sharp and G flat.", light: ["F#4"], sheet: { right: "F#4h Gb4h" } },
+          { do: "say", title: "The natural sign", text: "It cancels a sharp or a flat. The second note here is a plain F again.", sheet: { right: "F#4q F4 G4 r" } },
+          { do: "letters", pool: "F# C# G#", count: 6, title: "Three sharps", text: "Find the letter, then go one to the right." },
+          { do: "letters", pool: "Bb Eb Ab", count: 6, title: "Three flats", text: "Find the letter, then go one to the left." },
+          { do: "notes", pool: "F4 F#4 G4 E4 Eb4 D4 C#4", count: 10, title: "On the page", text: "The sign stands before the note, and counts until the end of the bar." },
+        ],
       },
       {
         id: "build-chords", title: "Build any chord", about: "Major and minor, from every key", minutes: 6,
@@ -370,10 +484,20 @@ export const units: Unit[] = [
           { do: "say", title: "Now with your favorite song", text: "Search for its name and the word chords. You get letters above the words. Left hand: the letter. Right hand: the chord. That is all it takes." },
         ],
       },
+      {
+        id: "home-away", title: "Home and away", about: "Why chords want to move", minutes: 5,
+        steps: [
+          { do: "say", title: "Chords have numbers", text: "In C, chord C is 1, F is 4, and G is 5. People write I, IV, V.", play: { right: "C4+E4+G4w|C4+F4+A4|B3+D4+G4|C4+E4+G4" } },
+          { do: "ask", title: "Does it sound finished?", text: "Listen, then choose.", answers: ["Yes, home", "No, it hangs"], right: 1, why: "It stopped on G, chord V. That one wants to go home.", play: { right: "C4+E4+G4h C4+F4+A4|B3+D4+G4w" } },
+          { do: "ask", title: "And now?", text: "Listen, then choose.", answers: ["Yes, home", "No, it hangs"], right: 0, why: "It came back to C, chord I.", play: { right: "C4+F4+A4h B3+D4+G4|C4+E4+G4w" } },
+          { do: "play", music: { right: "E4h/3 G4/5|F4/4 A4/5|D4/2 F4/4|E4w/3", left: "C3+E3+G3w/531|C3+F3+A3/521|B2+D3+G3/531|C3+E3+G3/531", chords: "C|F|G|C" }, view: "sheet", title: "Home, away, tension, home", text: "I, IV, V, I. Most songs in this course do this." },
+          { do: "ask", title: "In G, which chord is V?", text: "Count up from G: G, A, B, C ...", answers: ["C", "D", "E"], right: 1, why: "D is the fifth letter. In G, home is G, and D leads back to it." },
+        ],
+      },
     ],
   },
   {
-    id: "moving", title: "Leave the five keys", about: "Scales, sharps, flats, and songs that travel.",
+    id: "moving", title: "Leave the five keys", about: "Scales, keys, and songs that travel.",
     lessons: [
       {
         id: "c-scale", title: "The thumb goes under", about: "The C major scale", minutes: 6,
@@ -387,33 +511,6 @@ export const units: Unit[] = [
         ],
       },
       {
-        id: "sharps-flats", title: "Names for the black keys", about: "Sharp is up, flat is down", minutes: 4,
-        steps: [
-          { do: "say", title: "Sharp and flat", text: "A sharp is the next key to the right, a flat is the next key to the left. So this black key has two names: F sharp and G flat.", light: ["F#4"], sheet: { right: "F#4h Gb4h" } },
-          { do: "letters", pool: "F# C# G#", count: 6, title: "Three sharps", text: "Find the letter, then go one to the right." },
-          { do: "letters", pool: "Bb Eb Ab", count: 6, title: "Three flats", text: "Find the letter, then go one to the left." },
-          { do: "notes", pool: "F#4 G4 Bb4 A4 C#5 E4", count: 10, title: "On the page", text: "The sign stands before the note, and counts until the end of the bar." },
-        ],
-      },
-      {
-        id: "g-major", title: "G major, and why it has a sharp", about: "The recipe for a major scale", minutes: 6,
-        steps: [
-          { do: "say", title: "Every major scale has one recipe", text: "Whole, whole, half, whole, whole, whole, half. A whole is 2 keys further, a half is 1. From C you hit only white keys. From G you need F sharp." },
-          { do: "press", keys: "G4/1 A4/2 B4/3 C5/1 D5/2 E5/3 F#5/4 G5/5", hand: "r", title: "G major", text: "The same fingers as in C." },
-          { do: "press", keys: "G2/5 A2/4 B2/3 C3/2 D3/1 E3/3 F#3/2 G3/1", hand: "l", title: "Left hand", text: "Also the same as in C." },
-          { do: "say", title: "The key signature", text: "The sharp stands once at the start of the line. From then on every F is an F sharp, without another sign.", sheet: { right: "G4q A4 B4 C5|D5 E5 F#5 G5", key: "G" } },
-          { do: "learn", music: song("amazing-grace"), speeds: [0.6, 0.8], intro: "Amazing Grace, in G. The first note comes before the first full bar, on beat 3." },
-        ], song: "amazing-grace",
-      },
-      {
-        id: "f-major", title: "F major", about: "One flat, and a birthday", minutes: 7, song: "happy-birthday",
-        steps: [
-          { do: "press", keys: "F4/1 G4/2 A4/3 Bb4/4 C5/1 D5/2 E5/3 F5/4", hand: "r", title: "F major", text: "Its flat is B flat. Here the thumb goes under after finger 4." },
-          { do: "chords", pool: "F Bb C", count: 6, help: true, title: "Its three chords", text: "F, B flat, and C." },
-          { do: "learn", music: song("happy-birthday"), speeds: [0.6, 0.8], intro: "Happy Birthday. You will need it several times a year." },
-        ],
-      },
-      {
         id: "whole-staff", title: "Read the whole staff", about: "Landmarks, from low to high", minutes: 6,
         steps: [
           { do: "say", title: "Five landmarks", text: "Learn five Cs and Gs by heart, and every other note is only a step or two away.", sheet: { right: "C4q G4 C5 G5|C6w", left: "R|R" }, names: true },
@@ -424,34 +521,61 @@ export const units: Unit[] = [
         ],
       },
       {
+        id: "g-major", title: "G major, and why it has a sharp", about: "The recipe for a major scale", minutes: 6,
+        steps: [
+          { do: "say", title: "Every major scale has one recipe", text: "Whole, whole, half, whole, whole, whole, half. A whole is 2 keys further, a half is 1. From C you hit only white keys. From G you need F sharp." },
+          { do: "press", keys: "G4/1 A4/2 B4/3 C5/1 D5/2 E5/3 F#5/4 G5/5", hand: "r", title: "G major", text: "The same fingers as in C." },
+          { do: "press", keys: "G2/5 A2/4 B2/3 C3/2 D3/1 E3/3 F#3/2 G3/1", hand: "l", title: "Left hand", text: "Also the same as in C." },
+          { do: "say", title: "The key signature", text: "The sharp stands once at the start of the line. From then on every F is an F sharp, without another sign.", sheet: { right: "G4q A4 B4 C5|D5 E5 F#5 G5", key: "G" } },
+          { do: "beat", music: { right: "D4h/1 G4/4|B4q/5 A4/4 G4h/3|D4h/1 F#4/3|G4w/4", key: "G", bpm: 80 }, speed: 0.7, view: "sheet", title: "Four bars in G", text: "Which note is sharp?" },
+        ],
+      },
+      {
+        id: "amazing-grace", title: "Amazing Grace", about: "In G, with three chords", minutes: 9, song: "amazing-grace",
+        steps: [
+          { do: "say", title: "A curve between two equal notes", text: "That is a tie. You press the key once and hold it as long as both notes together.", sheet: { right: "G4h.~|G4h.", time: [3, 4] } },
+          { do: "press", keys: "B2/5 D3/3 G3/1", hand: "l", together: true, title: "G", text: "You know this one." },
+          { do: "press", keys: "C3/5 E3/3 G3/1", hand: "l", together: true, title: "C", text: "The thumb stays on G." },
+          { do: "press", keys: "A2/5 D3/2 F#3/1", hand: "l", together: true, title: "D", text: "New: the thumb goes down to F sharp." },
+          { do: "learn", music: song("amazing-grace"), speeds: [0.6, 0.8], intro: "Amazing Grace, in G. The first note comes before the first full bar, on beat 3." },
+        ],
+      },
+      {
+        id: "f-major", title: "F major", about: "One flat, and a birthday", minutes: 7, song: "happy-birthday",
+        steps: [
+          { do: "press", keys: "F4/1 G4/2 A4/3 Bb4/4 C5/1 D5/2 E5/3 F5/4", hand: "r", title: "F major", text: "Its flat is B flat. Here the thumb goes under after finger 4." },
+          { do: "chords", pool: "F Bb C", count: 6, help: true, title: "Its three chords", text: "F, B flat, and C." },
+          { do: "learn", music: song("happy-birthday"), speeds: [0.6, 0.8], intro: "Happy Birthday. You will need it several times a year." },
+        ],
+      },
+      {
+        id: "sight-3", title: "Third sight", about: "Sharps, flats, and bigger jumps", minutes: 5,
+        steps: [
+          { do: "say", title: "Wider than a skip", text: "Two lines apart is a fifth, from thumb to little finger. An octave goes from a line to a space.", sheet: { right: "C4h G4|C4h C5" }, names: true },
+          { do: "ask", title: "What is this?", answers: ["A skip", "A fifth", "An octave"], right: 1, why: "Two lines up, five letters.", sheet: { right: "E4h B4" } },
+          { do: "beat", music: { right: "G4q B4 D5 B4|C5e B4 A4 G4 A4h|B4q D5 C5 A4|G4w", left: "G2w|C3h D3|G2h D3|G2w", key: "G", bpm: 50 }, speed: 1, view: "sheet", title: "In G", text: "Check the start of the line. Every F would be sharp." },
+          { do: "beat", music: { right: "F4q A4 C5 A4|Bb4h G4|A4q G4 F4 G4|F4w", left: "F2w|C3|F2h C3|F2w", key: "F", bpm: 50 }, speed: 1, view: "sheet", title: "In F", text: "Every B is flat." },
+        ],
+      },
+      {
         id: "silent-night", title: "Silent Night", about: "The hand travels, and the left hand rolls", minutes: 12, song: "silent-night",
         steps: [
-          { do: "press", keys: "C3/5 G3/2 E3/3 C3/5 G3/2 E3/3", hand: "l", title: "A rolling left hand", text: "The chord in pieces: low, high, middle. The hand stays open." },
-          { do: "learn", music: song("silent-night"), parts: [[1, 8], [9, 16], [17, 24]], speeds: [0.5, 0.7], intro: "Look at the finger numbers. They tell you when the hand moves." },
+          { do: "press", keys: "C3/5 G3/1 E3/3 C3/5 G3/1 E3/3", hand: "l", title: "A rolling left hand", text: "The chord in pieces: low, high, middle. The hand stays open." },
+          { do: "learn", music: song("silent-night"), parts: [[1, 8], [9, 16]], speeds: [0.5, 0.7], intro: "Look at the finger numbers. They tell you when the hand moves." },
+        ],
+      },
+      {
+        id: "silent-night-2", title: "Silent Night, to the end", about: "The high part, and then all of it", minutes: 8, song: "silent-night",
+        steps: [
+          { do: "learn", music: song("silent-night"), parts: [[17, 24]], speeds: [0.5], intro: "The tune climbs to high F. Look at the finger numbers before you start." },
+          { do: "beat", music: song("silent-night"), speed: 0.5, view: "sheet", title: "The whole song", text: "Softly, and without a hurry." },
         ],
       },
     ],
   },
   {
-    id: "expression", title: "Make it sound good", about: "Soft, loud, short, long, and the pedal.",
+    id: "expression", title: "Make it sound good", about: "The pedal, and a tune that sings.",
     lessons: [
-      {
-        id: "loud-soft", title: "Soft and loud", about: "That is why it is called a piano", minutes: 4,
-        steps: [
-          { do: "say", title: "The first keyboard that could whisper", text: "Its full name is pianoforte, Italian for soft and loud. On the page, p means soft and f means loud. What counts is how fast the key goes down." },
-          { do: "force", pattern: "p p f f p f", title: "Soft, then loud", text: "The line shows how hard you pressed." },
-          { do: "force", pattern: "p m f m p", title: "And in between", text: "Up and down again." },
-        ],
-      },
-      {
-        id: "touch", title: "Joined or short", about: "Legato and staccato", minutes: 4,
-        steps: [
-          { do: "touch", how: "joined", keys: C, title: "Joined: legato", text: "Hold each key until the next one is down. Like walking, one foot is always on the ground." },
-          { do: "touch", how: "joined", keys: "G4/5 F4/4 E4/3 D4/2 C4/1", title: "Also on the way down", text: "On the page a curved line over the notes means legato." },
-          { do: "touch", how: "short", keys: C, title: "Short: staccato", text: "Touch the key and leave at once. On the page a dot above or below the note means that." },
-          { do: "touch", how: "short", keys: "C4/1 E4/3 G4/5 E4/3 C4/1", title: "Hop", text: "From the wrist, not from the arm." },
-        ],
-      },
       {
         id: "pedal", title: "The pedal", about: "Hands off, and it still sounds", minutes: 4,
         steps: [
@@ -460,17 +584,43 @@ export const units: Unit[] = [
         ],
       },
       {
-        id: "minor", title: "In a minor key", about: "Greensleeves", minutes: 14, song: "greensleeves",
+        id: "sing-out", title: "Let the tune sing", about: "One hand louder than the other", minutes: 4,
+        steps: [
+          { do: "play", music: { right: "E4h/3 G4/5|F4q/4 E4/3 D4h/2|E4q/3 F4/4 G4/5 E4/3|C4w/1" }, view: "sheet", title: "The tune, full and warm", text: "Lean into every key." },
+          { do: "play", music: { left: "C3q/5 G3/1 E3/3 G3/1|B2/5 G3/1 D3/3 G3/1|C3/5 G3/1 E3/3 G3/1|C3w/5" }, view: "sheet", title: "The left hand, whispering", text: "Stay close to the keys. It should almost disappear." },
+          { do: "play", music: { right: "E4h/3 G4/5|F4q/4 E4/3 D4h/2|E4q/3 F4/4 G4/5 E4/3|C4w/1", left: "C3q/5 G3/1 E3/3 G3/1|B2/5 G3/1 D3/3 G3/1|C3/5 G3/1 E3/3 G3/1|C3w/5" }, view: "sheet", balance: true, title: "Both", text: "Heavy right arm, light left hand. Can you still hear the tune?" },
+          { do: "beat", music: { right: "E4h/3 G4/5|F4q/4 E4/3 D4h/2|E4q/3 F4/4 G4/5 E4/3|C4w/1", left: "C3q/5 G3/1 E3/3 G3/1|B2/5 G3/1 D3/3 G3/1|C3/5 G3/1 E3/3 G3/1|C3w/5", bpm: 76 }, speed: 0.75, balance: true, view: "sheet", title: "With the beat", text: "Still soft on the left." },
+        ],
+      },
+      {
+        id: "chord-patterns", title: "Three ways to play a chord", about: "Whole, broken, and as a waltz", minutes: 7,
+        steps: [
+          { do: "play", music: { left: "C3+E3+G3h./531|C3q/5 E3/3 G3/1|C3/5 E3+G3/31 E3+G3|C3h./5", time: [3, 4] }, view: "sheet", title: "One chord, three ways", text: "All at once, one by one, then low and high. It is C all the time." },
+          { do: "beat", music: { right: "E4h./3|D4/2|F4/4|E4/3", left: "C3q/5 E3+G3/31 E3+G3|B2/5 D3+G3/31 D3+G3|B2/5 D3+G3/31 D3+G3|C3h./5", time: [3, 4], bpm: 100 }, speed: 0.6, view: "sheet", title: "A waltz with chords", text: "Heavy, light, light." },
+          { do: "play", music: { left: "C2q/5 E3+G3h/21|C2q/5 E3+G3h/21|G2q/5 B3+D4h/21|C2q/5 E3+G3h/21", time: [3, 4] }, view: "sheet", title: "Now a real jump", text: "Look at the chord first, then move the whole arm. Your hand flies low, like a bridge." },
+          { do: "beat", music: { left: "C2q/5 E3+G3h/21|C2q/5 E3+G3h/21|G2q/5 B3+D4h/21|C2q/5 E3+G3h/21", time: [3, 4], bpm: 60 }, speed: 0.8, view: "sheet", title: "Jump in time", text: "Leave the low note early. Be above the chord before it sounds." },
+        ],
+      },
+      {
+        id: "minor", title: "In a minor key", about: "Greensleeves", minutes: 9, song: "greensleeves",
         steps: [
           { do: "press", keys: "A3/1 B3/2 C4/3 D4/1 E4/2 F4/3 G4/4 A4/5", hand: "r", title: "A minor", text: "All white keys again, but from A to A. It sounds quite different." },
           { do: "press", keys: "A2/5 E3/2 A3/1", hand: "l", title: "An open left hand", text: "Bottom, middle, top. Neither major nor minor, that is up to the tune." },
-          { do: "learn", music: song("greensleeves"), parts: [[1, 9], [10, 17], [18, 25], [26, 33]], speeds: [0.5, 0.7], intro: "About 450 years old, and still around." },
+          { do: "press", keys: "A4/3 G#4/2 A4/3", hand: "r", title: "One black key", text: "Minor tunes often raise G to G sharp. It pulls you back to A." },
+          { do: "learn", music: song("greensleeves"), parts: [[1, 9], [10, 17]], speeds: [0.5, 0.7], intro: "About 450 years old, and still around." },
+        ],
+      },
+      {
+        id: "minor-2", title: "Greensleeves, to the end", about: "The high part, and then all of it", minutes: 10, song: "greensleeves",
+        steps: [
+          { do: "learn", music: song("greensleeves"), parts: [[18, 25], [26, 33]], speeds: [0.5], intro: "Here the tune starts high. The end is the one you know." },
+          { do: "beat", music: song("greensleeves"), speed: 0.5, view: "sheet", title: "The whole song", text: "Count two slow beats in each bar." },
         ],
       },
       {
         id: "canon", title: "Canon in D", about: "8 chords, again and again", minutes: 14, song: "canon",
         steps: [
-          { do: "press", keys: "D3/1 A2/3 B2/2 F#2/5 G2/4 D2/5 G2/3 A2/2", hand: "l", title: "The left hand never changes", text: "These 8 notes repeat until the end. Once they are in your hand, half of the piece is done." },
+          { do: "press", keys: "D3/1 A2/2 B2/1 F#2/4 G2/3 D2/5 G2/3 A2/2", hand: "l", title: "The left hand never changes", text: "These 8 notes repeat until the end. Once they are in your hand, half of the piece is done." },
           { do: "learn", music: song("canon"), speeds: [0.5, 0.7], intro: "D major has two sharps: F sharp and C sharp." },
         ],
       },
@@ -479,6 +629,17 @@ export const units: Unit[] = [
   {
     id: "pieces", title: "Real pieces", about: "What you wanted a piano for.",
     lessons: [
+      {
+        id: "sixteenths", title: "Sixteenth notes", about: "Four for every beat", minutes: 6,
+        steps: [
+          { do: "say", title: "Two beams", text: "Four of these fit in one beat. Count: 1 e and a, 2 e and a.", sheet: { right: "C4q C4e C4 C4s C4 C4 C4 C4q" } },
+          { do: "beat", anyKey: true, music: { right: "C4q C4e C4 C4s C4 C4 C4 C4q|C4s C4 C4 C4 C4e C4 C4s C4 C4 C4 C4q", bpm: 46 }, speed: 1, view: "sheet", title: "One, two, four", text: "On any key. The beat stays the same." },
+          { do: "play", music: { right: "C4s/1 D4/2 E4/3 F4/4 G4q/5 G4s/5 F4/4 E4/3 D4/2 C4q/1|C4s/1 D4/2 E4/3 D4/2 C4e/1 E4/3 G4s/5 F4/4 E4/3 D4/2 C4q/1" }, view: "sheet", title: "On five keys", text: "Small, light fingers." },
+          { do: "beat", music: { right: "C4s/1 D4/2 E4/3 F4/4 G4q/5 G4s/5 F4/4 E4/3 D4/2 C4q/1|C4s/1 D4/2 E4/3 D4/2 C4e/1 E4/3 G4s/5 F4/4 E4/3 D4/2 C4q/1", bpm: 50 }, speed: 0.8, view: "sheet", title: "With the beat", text: "Every one as long as the others." },
+          { do: "say", title: "3/8", text: "Now an eighth is one beat, and a bar has three. Two sixteenths fill one beat.", sheet: { right: "E5e C5 A4|E5s D5 C5 B4 A4e", time: [3, 8] } },
+          { do: "play", music: { right: "E5s/5 D5/4 E5/5 D5/4 E5/5 B4/2|C5e/3 rs C4/1 E4/2 A4/4|B4e/5 rs E4/1 G4/2 B4/4|C5q/5 re", left: "R|A2s/5 E3/2 A3/1 r re|E2s/5 E3/2 G3/1 r re|A2s/5 E3/2 A3/1 r re", time: [3, 8], key: "Am" }, view: "sheet", title: "From hand to hand", text: "The left hand starts the wave, the right hand ends it." },
+        ],
+      },
       {
         id: "minuet", title: "Minuet in G", about: "As it was written about 300 years ago", minutes: 18, song: "minuet",
         steps: [{ do: "learn", music: song("minuet"), speeds: [0.5, 0.7], intro: "It was in the notebook of Anna Magdalena Bach. For a long time people thought her husband wrote it. It was Christian Petzold." }],
@@ -496,6 +657,7 @@ export const units: Unit[] = [
         steps: [
           { do: "press", keys: "G2/5 B3/4 D4/2 F#4/1", hand: "l", title: "Find the first jump", text: "A low note, then a chord far above it. Look at the chord before you leave the low note." },
           { do: "press", keys: "D2/5 A3/5 C#4/2 F#4/1", hand: "l", title: "And the second", text: "These two take turns through the whole beginning." },
+          { do: "say", title: "Two hands, one key", text: "In bars 9 to 12 both hands want the same F sharp. Play it with the right hand, let the pedal hold it, and lift." },
           { do: "learn", music: song("gymnopedie"), parts: [[1, 4], [5, 12], [13, 16]], speeds: [0.6, 0.85], intro: "Erik Satie, 1888. Use the pedal, one press for each bar." },
         ],
       },
@@ -504,13 +666,14 @@ export const units: Unit[] = [
         steps: [
           { do: "press", keys: "C4/3 E4/1 G4/1 C5/2 E5/4", title: "Five notes make a bar", text: "Two with the left hand, three with the right." },
           { do: "play", music: { left: "C4+E4w/31|C4+D4/21|B3+D4/31|C4+E4/31", right: "G4+C5+E5w/124|A4+D5+F5/124|G4+D5+F5/124|G4+C5+E5/124" }, view: "sheet", title: "First as chords", text: "All five at once. That way your hands learn where to go." },
-          { do: "learn", music: song("prelude"), parts: [[1, 4], [5, 8], [9, 11]], speeds: [], intro: "Two bars of pattern, then the next chord." },
+          { do: "learn", music: song("prelude"), parts: [[1, 4], [5, 8], [9, 11]], speeds: [], intro: "Each bar has one chord. You play its pattern twice, then the next one comes." },
           { do: "beat", music: song("prelude"), bars: [1, 11], speed: 0.5, title: "With the beat", text: "50% of full speed, evenly, like a clock." },
         ],
       },
       {
         id: "prelude-2", title: "Prelude in C, bars 12 to 24", about: "The middle, with the strange chords", minutes: 18, song: "prelude",
         steps: [
+          { do: "play", music: preludeChords(12, 24), view: "sheet", title: "First as chords", text: "All five notes at once. Your hands learn where to go." },
           { do: "play", music: song("prelude"), bars: [12, 15], title: "Bars 12 to 15", text: "The left hand moves down step by step." },
           { do: "play", music: song("prelude"), bars: [16, 19], title: "Bars 16 to 19", text: "It arrives at home, one octave lower." },
           { do: "play", music: song("prelude"), bars: [20, 24], title: "Bars 20 to 24", text: "The chords get stranger. That is the best part." },
@@ -521,6 +684,7 @@ export const units: Unit[] = [
       {
         id: "prelude-3", title: "Prelude in C, to the end", about: "And then the whole piece", minutes: 20, song: "prelude",
         steps: [
+          { do: "play", music: preludeChords(25, 32), view: "sheet", title: "First as chords", text: "All five notes at once, bars 25 to 32." },
           { do: "play", music: song("prelude"), bars: [25, 28], title: "Bars 25 to 28", text: "The left little finger stays on low G for a long time." },
           { do: "play", music: song("prelude"), bars: [29, 32], title: "Bars 29 to 32", text: "Nearly home." },
           { do: "play", music: song("prelude"), bars: [33, 35], title: "The last three bars", text: "Here the pattern breaks. Go slowly." },
@@ -532,7 +696,6 @@ export const units: Unit[] = [
         id: "on-your-own", title: "On your own", about: "How to learn any piece from here", minutes: 3,
         steps: [
           { do: "say", title: "You know how it works", text: "Listen. Take four bars. One hand, the other hand, both. Then the next four. Speed comes last." },
-          { do: "say", title: "Little and often", text: "15 minutes on most days stick better than one long evening. Your hands go on learning while you sleep." },
           { do: "say", title: "Any song you like", text: "Under Songs you can open a MIDI file. OddKeys splits it into parts and waits for you, as it did here." },
           { do: "say", title: "You're all set!", text: "Come back for the warm-up now and then, so that nothing gets rusty." },
         ],

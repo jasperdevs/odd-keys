@@ -9,7 +9,7 @@ import { open, robot } from "./pretend.ts";
 const RATE = 6;
 const PAGES = 12;
 /** Nothing takes longer than the Prelude: 2 minutes of music, a few times. */
-const LIMIT = 200_000;
+const LIMIT = Number(process.env.LIMIT ?? 200) * 1000;
 const only = process.argv.slice(2);
 
 const server = await createServer({ server: { port: 5190 + (process.pid % 200), ws: false, watch: null }, optimizeDeps: { noDiscovery: false }, logLevel: "error" });

@@ -1,7 +1,9 @@
 /** The room where you practice one song: which part, which hand, how fast. The keys choose, so your hands stay on the piano. */
-import { beatMode, lay, listen, review, waitMode } from "./practice.ts";
-import type { Hands, Score } from "./score.ts";
+import { barName, beatMode, lay, listen, review, waitMode } from "./practice.ts";
+import { pick, type Hands, type Score } from "./score.ts";
 import { Scope, Stop } from "./scope.ts";
+import { count, levelOf } from "./rating.ts";
+import { hardest, showResult } from "./result.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { handsOf } from "./steps.ts";
@@ -32,28 +34,29 @@ export async function room(score: Score, scope: Scope, top: Top): Promise<void> 
     const life = scope.child();
     let left = false;
     stage.clear();
-    stage.say(score.title, message || (score.written ? "Choose with the keys. The lowest key leaves." : "Your file has no sheet music, so the notes fall. The lowest key leaves."));
+    stage.say(score.title, message || (score.written ? "Choose with the keys. The lowest key leaves." : "Your file has no sheet music, so the notes fall. The lowest key leaves."), message);
     lay({ score, hands: hands[hand], from, to, fingers: true, view: "sheet" });
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };
     const about = { score, hands: hands[hand], from, to, fingers: true };
     try {
       const chosen = await stage.choose(life, [
-        { label: "Part", about: part ? `Bars ${from + 1} to ${to + 1}` : "All of it" },
-        { label: "Hands", about: called[hands[hand]] },
-        { label: "Speed", about: `${Math.round(speeds[speed] * 100)}%` },
+        { label: part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "All of it", about: "Part" },
+        { label: called[hands[hand]], about: hands[hand] === "b" ? "Hands" : "Hand" },
+        { label: `${Math.round(speeds[speed] * 100)}%`, about: "Speed" },
         { label: "Listen", main: main === 3 },
         { label: "At my pace", main: main === 4 },
         { label: "With the beat", main: main === 5 },
-      ]);
+      ], { calm: main === 5 });
       message = "";
       if (chosen === 0) part = (part + 1) % parts.length;
       else if (chosen === 1) hand = (hand + 1) % hands.length;
       else if (chosen === 2) speed = (speed + 1) % speeds.length;
+      else if (!pick(score, hands[hand], from, to).length) message = `Your ${called[hands[hand]].toLowerCase()} hand has nothing to play in these bars.`;
       else {
         stage.clear();
         stage.menuKey(true);
-        stage.say(score.title, part ? `Bars ${from + 1} to ${to + 1}` : "");
+        stage.say(score.title, part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "", "");
         if (chosen === 3) { await listen(life, { ...about, speed: speeds[speed] }); main = 4; }
         if (chosen === 4) {
           const outcome = await waitMode(life, { ...about, help: score.written ? "stuck" : "lit" });
@@ -62,14 +65,25 @@ export async function room(score: Score, scope: Scope, top: Top): Promise<void> 
         }
         if (chosen === 5) {
           const outcome = await beatMode(life, { ...about, speed: speeds[speed] });
-          const { title, text } = review(outcome);
-          message = `${title}. ${text}`;
+          const { title, text } = review(outcome, score);
           if (!part && hands[hand] === all) {
             const best = progress.songs[score.id];
             if (!best || outcome.share * speeds[speed] >= best.right * best.speed) progress.songs[score.id] = { at: Date.now(), speed: speeds[speed], right: outcome.share };
           }
-          if (outcome.share >= 0.9 && speed < speeds.length - 1) { speed++; message += ` Next time at ${Math.round(speeds[speed] * 100)}%.`; }
+          const result = count(levelOf(score, hands[hand], all, speeds[speed]), outcome.share, outcome.notes);
+          save();
+          const next = await showResult(life, { outcome, score, from, to, speed: speeds[speed], slower: speeds[Math.max(0, speed - 1)], result, title, text });
           main = 5;
+          if (next === "slower") speed = Math.max(0, speed - 1);
+          if (next === "bar") {
+            const bar = hardest(outcome)!;
+            stage.clear();
+            stage.menuKey(true);
+            stage.say(`Only bar ${barName(score, bar)}`, "Slowly, until it feels easy.");
+            await waitMode(life, { ...about, from: bar, to: bar, help: "stuck" });
+            sound.done();
+          }
+          if (next === "on" && outcome.share >= 0.9 && speed < speeds.length - 1) { speed++; message = `Next time at ${Math.round(speeds[speed] * 100)}%.`; }
         }
         save();
       }

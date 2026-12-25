@@ -11,10 +11,13 @@ import { openMidi, scoreOf, type Saved } from "./midifile.ts";
 import { playLesson, refreshed, stepsOf, warmUp } from "./player.ts";
 import { room } from "./room.ts";
 import type { Score } from "./score.ts";
+import { rush } from "./rush.ts";
 import { Scope, Stop } from "./scope.ts";
 import { recorded, sound } from "./sound.ts";
 import { stage } from "./stage.ts";
-import { forget, progress, save, saveSettings, settings } from "./store.ts";
+import { forget, GOAL, playing, progress, save, saveSettings, settings, streak, today, week } from "./store.ts";
+import { face } from "./teacher.ts";
+import { voice } from "./voice.ts";
 import nameCode from "../../assets/logo/oddkeys-name.svg?raw";
 
 const name = () => { const drawing = svg(nameCode); drawing.classList.add("name"); return drawing; };
@@ -53,13 +56,24 @@ paintPiano();
 
 /* Your own keys make a sound, unless the piano does that itself. */
 input.on("down", ({ midi, velocity, source }) => { sound.wake(); if (source !== "piano" || settings.mine === "computer") sound.playedDown(midi, velocity); });
+input.on("down", playing);
 input.on("up", ({ midi }) => sound.playedUp(midi));
 input.on("pedal", (down) => sound.pedal(down));
 for (const kind of ["pointerdown", "keydown"]) window.addEventListener(kind, () => sound.wake(), { capture: true });
 input.listenToLetters();
+// A browser keeps a new page silent until the first click.
+const silent = el("button", { type: "button", class: "silent", hidden: true, onclick: () => { silent.hidden = true; } }, "Click once to turn the sound on");
+document.body.append(silent);
+const hush = () => { silent.hidden = !sound.silent; };
+sound.onSilent = hush;
+for (const kind of ["pointerdown", "keydown"]) window.addEventListener(kind, () => setTimeout(hush, 300));
+input.on("down", ({ source }) => { if (source === "piano") setTimeout(hush, 400); });
 
 /* Pages. Only one thing runs at a time, and leaving a page ends it. */
 let scope = new Scope();
+/** Whether you were asked to connect the Bluetooth piano in this visit. */
+let asked = false;
+const forgotten = () => !asked && settings.way === "bluetooth" && !input.piano && !input.waiting && input.canBluetooth();
 const go = (to: string) => { if (location.hash === to) void open(); else location.hash = to; };
 function layout(kind: "play" | "list") {
   app.dataset.page = kind;
@@ -72,14 +86,18 @@ async function open() {
   sound.quiet();
   scope = new Scope();
   const mine = scope;
+  // What ran before cleans up after itself first, or it would clear the new page.
+  await new Promise((done) => setTimeout(done));
+  if (mine.ended) return;
   stage.onMenu = null;
   stage.clear();
   document.querySelector("dialog[open]")?.remove();
   const [page, about] = location.hash.replace("#", "").split("/");
   for (const link of tabs.children) link.toggleAttribute("aria-current", link.getAttribute("href") === `#${page || "course"}`);
   try {
-    if (page === "connect" || !progress.welcomed) await connect(mine);
+    if (page === "connect" || !progress.welcomed || forgotten()) await connect(mine);
     else if (page === "lesson") await lesson(about, mine);
+    else if (page === "rush") await noteRush(mine);
     else if (page === "songs") await songList(mine);
     else if (page === "song") await practice(decodeURIComponent(about), mine);
     else await course(mine);
@@ -99,6 +117,18 @@ async function lesson(id: string, mine: Scope) {
   else go(`#lesson/${after.lesson}`);
 }
 
+async function noteRush(mine: Scope) {
+  layout("play");
+  top.name("Note Rush", "");
+  let leave = false;
+  while (!leave) {
+    const life = mine.child();
+    stage.onMenu = () => { leave = true; life.end(); };
+    try { if (await rush(life) === "home") leave = true; } catch (error) { if (!(error instanceof Stop) || mine.ended) throw error; } finally { life.end(); }
+  }
+  go("#course");
+}
+
 async function practice(id: string, mine: Scope) {
   const score = songs.find((song) => song.id === id)?.score ?? files().map(scoreOf).find((one) => one.id === id);
   if (!score) return go("#songs");
@@ -108,7 +138,7 @@ async function practice(id: string, mine: Scope) {
 }
 
 /** A list where the piano chooses: two parts of the keys go up and down, one opens. */
-async function browse(mine: Scope, rows: HTMLElement[], start: number, act: string, extra: { label: string; to: string }): Promise<void> {
+async function browse(mine: Scope, rows: HTMLElement[], start: number, act: string, extras: { label: string; to: string }[]): Promise<void> {
   let at = start;
   const choose = (next: number, move = true) => {
     rows[at]?.removeAttribute("aria-current");
@@ -117,14 +147,14 @@ async function browse(mine: Scope, rows: HTMLElement[], start: number, act: stri
     if (move) rows[at]?.scrollIntoView({ block: "center", behavior: "smooth" });
   };
   choose(at, false);
-  rows[at]?.scrollIntoView({ block: "center" });
+  if (at) rows[at]?.scrollIntoView({ block: "center" }); else stage.page.scrollTop = 0;
   for (;;) {
     const title = rows[at]?.dataset.title ?? "";
-    const chosen = await stage.choose(mine, [{ label: extra.label }, { label: "Back one" }, { label: act, about: title, main: true }, { label: "Forward one" }]);
-    if (chosen === 0) return go(extra.to);
-    if (chosen === 1) choose(at - 1);
-    if (chosen === 3) choose(at + 1);
-    if (chosen === 2) return go(rows[at].getAttribute("href")!);
+    const chosen = await stage.choose(mine, [...extras, { label: "Back one" }, { label: act, about: title, main: true }, { label: "Forward one" }]) - extras.length;
+    if (chosen < 0) return go(extras[chosen + extras.length].to);
+    if (chosen === 0) choose(at - 1);
+    if (chosen === 2) choose(at + 1);
+    if (chosen === 1) return go(rows[at].getAttribute("href")!);
   }
 }
 
@@ -134,23 +164,32 @@ async function course(mine: Scope) {
   layout("list");
   const rows: HTMLElement[] = [];
   const add = (one: HTMLElement) => { rows.push(one); return one; };
-  const done = lessons.filter((one) => progress.lessons[one.id]).length;
-  const next = lessons.find((one) => progress.open[one.id]) ?? lessons.find((one) => !progress.lessons[one.id]);
+  const next = lessons.find((one) => progress.open[one.id]) ?? units.slice(progress.from).flatMap((unit) => unit.lessons).find((one) => !progress.lessons[one.id]) ?? lessons.find((one) => !progress.lessons[one.id]);
   const warm = warmUp();
   const status = (one: Lesson) => (progress.lessons[one.id] ? "done" : one === next ? "next" : "");
   const side = (one: Lesson) => { const at = progress.open[one.id]; return [at && !progress.lessons[one.id] ? `${Math.round((at / stepsOf(one).length) * 100)}% done` : `${one.minutes} min`]; };
+  const minutes = Math.floor((progress.played[today()] ?? 0) / 60_000);
+  const days = streak();
+  const from = progress.ratings.length > 1 ? progress.ratings[Math.max(0, progress.ratings.length - 11)] : null;
+  const main = warm
+    ? { to: "#lesson/warm-up", over: `First today, ${warm.minutes} min`, title: warm.title, about: warm.about, share: 0 }
+    : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${next.minutes} min`, title: next.title, about: next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
+    : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "And bring them up to full speed.", share: 1 };
   stage.page.replaceChildren(
-    el("div", { class: "head" },
-      el("h1", {}, done ? (next ? "Where you left off" : "You finished the course") : "From the first key to Bach"),
-      el("p", {}, done ? `${done} of ${lessons.length} lessons${progress.days.length > 1 ? `, on ${progress.days.length} days` : ""}. Nothing is locked, so go wherever you like.` : `${lessons.length} short lessons in ${units.length} parts. Nothing is locked, so skip what you know.`)),
-    warm ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Today"), el("p", {}, "Before something new.")), el("div", { class: "rows" }, add(row("#lesson/warm-up", warm.title, warm.about, [`${warm.minutes} min`], "next")))) : "",
+    el("h1", { class: "unseen" }, "Course"),
+    el("div", { class: "today" },
+      add(el("a", { class: "hero", href: main.to, "data-title": main.title }, el("span", {}, el("small", {}, main.over), el("b", {}, main.title), el("span", {}, main.about), main.share ? el("span", { class: "fill" }, el("i", { style: `width:${main.share * 100}%` })) : ""), face())),
+      el("div", { class: "stats" },
+        el("div", {}, el("span", {}, "Rating"), progress.runs ? el("span", {}, from !== null && progress.rating !== from ? el("small", {}, `${progress.rating > from ? "+" : "−"}${Math.abs(progress.rating - from)} lately `) : "", el("strong", {}, String(progress.rating))) : el("small", {}, "Play one song with the beat.")),
+        el("div", {}, days ? el("span", {}, el("strong", {}, String(days)), days === 1 ? " day" : " days in a row") : el("span", {}, "Play today"), el("span", { class: "week" }, ...week().map(({ day, played }) => el("i", { class: `${played ? "played" : ""} ${day === today() ? "now" : ""}` }, "SMTWTFS"[new Date(`${day}T12:00`).getDay()])))),
+        el("div", { class: "goal" }, el("span", {}, el("span", {}, "Today"), el("span", {}, `${minutes} of ${GOAL / 60_000} min`)), el("span", { class: "fill" }, el("i", { style: `width:${Math.min(100, ((progress.played[today()] ?? 0) / GOAL) * 100)}%` })))),
+      add(el("a", { class: "rush-card", href: "#rush", "data-title": "Note Rush" }, el("span", {}, el("b", {}, "Note Rush"), el("small", {}, "Read as many notes as you can in 90 seconds.")), el("span", {}, el("small", {}, "Best"), el("strong", {}, progress.rush ? String(progress.rush) : "-"))))),
     ...units.map((unit, at) => el("section", {},
-      el("div", { class: "unit" }, el("h2", {}, el("span", { class: "number" }, `${at + 1}`), unit.title), el("p", {}, unit.about)),
+      el("div", { class: "unit" }, el("h2", {}, el("span", { class: "number" }, `${at + 1}`), unit.title), el("p", {}, unit.about), el("p", {}, `${unit.lessons.filter((one) => progress.lessons[one.id]).length} of ${unit.lessons.length} done`)),
       el("div", { class: "rows" }, ...unit.lessons.map((one) => add(row(`#lesson/${one.id}`, one.title, one.about, side(one), status(one))))))),
     el("p", { class: "foot" }, "OddKeys is free and open source. ", el("a", { href: "https://github.com/jasperdevs/odd-keys" }, "GitHub"), " · ", el("a", { href: "https://discord.gg/SbqR2C2wBC" }, "Discord")),
   );
-  const start = warm ? 0 : Math.max(0, rows.findIndex((one) => next && one.getAttribute("href") === `#lesson/${next.id}`));
-  await browse(mine, rows, start, "Start", { label: "Songs", to: "#songs" });
+  await browse(mine, rows, 0, "Start", [{ label: "Songs", to: "#songs" }, { label: "Note Rush", to: "#rush" }]);
 }
 
 /* Songs from your own MIDI files stay in this browser. */
@@ -182,7 +221,7 @@ async function songList(mine: Scope) {
   );
   stage.page.ondragover = (event) => event.preventDefault();
   stage.page.ondrop = (event) => { event.preventDefault(); void take(event.dataTransfer?.files[0]); };
-  await browse(mine, rows, 0, "Practice", { label: "Course", to: "#course" });
+  await browse(mine, rows, 0, "Practice", [{ label: "Course", to: "#course" }]);
 }
 
 /* The one time when you need the mouse: browsers want a click before they show a piano. */
@@ -191,10 +230,45 @@ async function connect(mine: Scope) {
   app.dataset.page = "connect";
   const again = progress.welcomed;
   top.name(again ? "Your piano" : "Welcome", "");
-  const finish = () => { const first = !progress.welcomed; progress.welcomed = true; save(); if (first && !progress.lessons.hello) go("#lesson/hello"); else go("#course"); };
+  const finish = async () => {
+    const first = !progress.welcomed && !progress.lessons.hello;
+    if (first) {
+      stage.clear();
+      stage.say("Have you played before?", "You can change your mind later. Nothing is locked.");
+      const answer = await stage.choose(mine, [{ label: "Never", main: true }, { label: "A little", about: "I know the keys" }, { label: "Yes", about: "I read notes" }]);
+      progress.from = [0, 1, 3][answer];
+      progress.rating = [400, 500, 700][answer];
+    }
+    progress.welcomed = true;
+    save();
+    go(first ? `#lesson/${progress.from ? units[progress.from].lessons[0].id : "hello"}` : "#course");
+  };
+  // Most browsers forget a Bluetooth piano when the page closes. Then one click has to be enough.
+  let quick = again && settings.way === "bluetooth" && !input.piano && input.canBluetooth();
   for (;;) {
     stage.clear();
-    stage.say(again ? "Which piano?" : "Learn piano, from the first key", again ? (input.piano ? `Connected now: ${input.piano}.` : "Click how it is connected.") : "OddKeys listens to what you play, shows you what comes next, and waits for you. First, how is your piano connected?");
+    if (quick) {
+      stage.say("Connect your piano", "Turn it on, click the button, and choose it in the list.");
+      const next = await mine.promise<"connect" | "other" | "without">((done) => {
+        const off = input.on("change", () => { if (input.piano) done("without"); });
+        mine.atEnd(off);
+        stage.show("own", el("div", { class: "ways quick" },
+          el("button", { type: "button", class: "way main", onclick: () => done("connect") }, el("b", {}, "Connect"), el("small", {}, "One click, then your hands stay on the piano.")),
+          el("div", {}, el("button", { type: "button", class: "button", onclick: () => done("other") }, "Another way"), el("button", { type: "button", class: "button", onclick: () => done("without") }, "Go on without it"))));
+      });
+      if (next === "without") { asked = true; return void open(); }
+      quick = false;
+      if (next === "connect") {
+        stage.show("nothing");
+        stage.say("Looking for your piano...", "Not in the list? Turn the piano off and on while the list is open.");
+        try { if (await input.chooseBluetooth()) { asked = true; if (!mine.ended) return location.hash === "#connect" ? go("#course") : void open(); return; } } catch { if (mine.ended) return; }
+        stage.say("Not found yet", "Turn the piano off and on, then try once more.");
+        if (await stage.choose(mine, [{ label: "Go on without it" }, { label: "Try again", main: true }]) === 0) { asked = true; return void open(); }
+        quick = true;
+      }
+      continue;
+    }
+    stage.say(again ? "Which piano?" : "Learn piano, from the first key", again ? (input.piano ? `Connected now: ${input.piano}.` : "Click how it is connected.") : "OddKeys listens to what you play, tells you what comes next, and waits for you. How is your piano connected?");
     const way = await mine.promise<"bluetooth" | "cable" | "none">((done) => {
       const card = (kind: "bluetooth" | "cable" | "none", title: string, about: string, able = true) => el("button", { type: "button", class: "way", disabled: !able, onclick: () => done(kind) }, el("b", {}, title), el("small", {}, about));
       stage.show("own", el("div", { class: "ways" },
@@ -255,19 +329,20 @@ async function who(mine: Scope) {
 function openSettings() {
   const dialog = el("dialog", { class: "settings", "aria-labelledby": "settings-title" });
   const line = (title: string, about: string, control: HTMLElement) => el("label", { class: "line" }, el("span", {}, el("b", {}, title), el("small", {}, about)), control);
-  const toggle = (key: "letters" | "falling" | "click" | "sounds") => el("input", { type: "checkbox", role: "switch", checked: settings[key], onchange: (event: Event) => { settings[key] = (event.target as HTMLInputElement).checked; saveSettings(); stage.keyboard.names(settings.letters ? "all" : "c"); } });
-  const choice = <K extends "mine" | "examples">(key: K, options: [string, string][]) => el("select", { onchange: (event: Event) => { settings[key] = (event.target as HTMLSelectElement).value as never; saveSettings(); } }, ...options.map(([value, label]) => el("option", { value, selected: settings[key] === value }, label)));
+  const toggle = (key: "letters" | "falling" | "click" | "sounds" | "voice") => el("input", { type: "checkbox", role: "switch", checked: settings[key], onchange: (event: Event) => { settings[key] = (event.target as HTMLInputElement).checked; saveSettings(); stage.keyboard.names(settings.letters ? "all" : "c"); } });
+  const choice = <K extends "mine" | "examples">(key: K, options: [string, string][]) => el("select", { onchange: (event: Event) => { settings[key] = (event.target as HTMLSelectElement).value as never; saveSettings(); if (key === "examples") [60, 64, 67].forEach((midi, i) => sound.note(midi, 700, 0.55, i * 260)); } }, ...options.map(([value, label]) => el("option", { value, selected: settings[key] === value }, label)));
   let sure = false;
   const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget everything"; return; } forget(); dialog.close(); go("#course"); } }, "Start over");
   dialog.append(
-    el("h2", { id: "settings-title" }, "Settings"),
+    el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
     line("Your own keys", "Who makes the sound when you play.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
-    line("Examples", "Where OddKeys plays for you. Not every piano can do it.", choice("examples", [["computer", "This computer"], ["piano", "My piano"]])),
+    line("Examples", "Where OddKeys plays for you. If My piano stays silent, it can't do it.", choice("examples", [["computer", "This computer"], ["piano", "My piano"]])),
     line("Volume", "Of this computer's piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.volume, oninput: (event: Event) => { settings.volume = Number((event.target as HTMLInputElement).value); sound.volume(); saveSettings(); }, onchange: () => sound.note(60, 500) })),
+    line("Teacher's voice", voice.able ? "Reads out what is on the screen, and what went wrong." : "This browser has no English voice.", toggle("voice")),
     line("Click", "Keeps the beat while you play.", toggle("click")),
-    line("Falling notes", "Together with the sheet music.", toggle("falling")),
+    line("Falling notes", "Under the sheet music. You learn to read without them.", toggle("falling")),
     line("Letters on the keys", "Turn them off when you know them.", toggle("letters")),
-    line("Sounds", "Two soft tones when something is done.", toggle("sounds")),
+    line("Sounds", "High notes when something is done, a low one for a wrong key.", toggle("sounds")),
     line("Progress", "It is only saved in this browser.", reset),
     el("div", { class: "end" }, el("button", { type: "button", class: "button main", onclick: () => dialog.close() }, "Done")),
   );
@@ -282,7 +357,8 @@ Object.assign(window, { oddkeys: { stage, input, setRate, now, lessons, songs, p
 
 void (async () => {
   if (progress.welcomed && settings.way !== "none") {
-    if (settings.way === "bluetooth") void input.knownBluetooth().catch(() => false);
+    // A browser that remembers the piano gets a moment to find it before the screen asks for a click.
+    if (settings.way === "bluetooth") await Promise.race([input.knownBluetooth().catch(() => false), new Promise((done) => setTimeout(done, 1500))]);
     else void input.cableIfAllowed();
   }
   await open();

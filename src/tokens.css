@@ -1,4 +1,4 @@
-/* Colors, sizes, and motion of the Odd family in OddKeys' burgundy.
+/* Colors, sizes, and motion of the Odd family in OddKeys' black and white.
    From design/tokens.css in https://github.com/jasperdevs/odd-suite. Colors are typed in here and nowhere else. */
 @font-face { font-family: Oddface; src: url("/assets/fonts/Oddface-Regular.woff2") format("woff2"); font-display: swap; }
 :root {
@@ -51,23 +51,23 @@
 }
 
 :root {
-  --brand-color: #7a1f3d;
-  --brand-solid: #7a1f3d;
-  --brand-over: #500c24;
-  --brand-dark: #500c24;
-  --brand-light: #91314e;
-  --brand-pale: #d16c86;
-  --brand-soft: #ec96a9;
-  --brand-faint: #f5c6cf;
-  --brand-on-soft: #4d1225;
-  --main: #7a1f3d;
-  --main-over: #500c24;
+  --brand-color: #14171a;
+  --brand-solid: #14171a;
+  --brand-over: #000000;
+  --brand-dark: #000000;
+  --brand-light: #2a2f35;
+  --brand-pale: #8b939c;
+  --brand-soft: #dfe3e8;
+  --brand-faint: #f1f3f5;
+  --brand-on-soft: #14171a;
+  --main: #14171a;
+  --main-over: #000000;
   --on-main: #ffffff;
-  --name: #7a1f3d;
-  --band: #f9f1f3;
-  --raised: #f8f4f4;
-  --raised-on-band: #f0dee2;
-  --behind: color-mix(in srgb, #7a1f3d 7.5%, transparent);
+  --name: #14171a;
+  --band: #f5f6f8;
+  --raised: #f5f6f8;
+  --raised-on-band: #e8ebee;
+  --behind: color-mix(in srgb, #14171a 6%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -79,10 +79,10 @@
     --ink: #f1f3f5;
     --quiet: #a2abb5;
     --line: #2c3137;
-    --main: #ec96a9;
-    --main-over: #f5c6cf;
-    --on-main: #4d1225;
+    --main: #f1f3f5;
+    --main-over: #ffffff;
+    --on-main: #14171a;
     --name: #ffffff;
-    --behind: color-mix(in srgb, #d16c86 12%, transparent);
+    --behind: color-mix(in srgb, #f1f3f5 9%, transparent);
   }
 }

@@ -90,6 +90,8 @@ class Input {
 
   private lost = () => { this.release(); this.waiting = true; this.tell("change", undefined); };
   private back = () => { this.waiting = false; this.tell("change", undefined); };
+  private gone = () => { this.bluetooth = null; this.piano = ""; this.waiting = false; if (this.midi) this.look(); this.tell("change", undefined); };
+  private watch = { heard: this.heard, lost: this.lost, back: this.back, gone: this.gone };
   private use(piano: BluetoothPiano | null) {
     if (!piano) return false;
     this.bluetooth?.close();
@@ -100,8 +102,8 @@ class Input {
     return true;
   }
   canBluetooth = canBluetooth;
-  async chooseBluetooth() { return this.use(await chooseBluetooth(this.heard, this.lost, this.back)); }
-  async knownBluetooth() { return this.use(await knownBluetooth(this.heard, this.lost, this.back)); }
+  async chooseBluetooth() { return this.use(await chooseBluetooth(this.watch)); }
+  async knownBluetooth() { return this.use(await knownBluetooth(this.watch)); }
 
   /** Plays something on the piano itself, if it listens. */
   send(message: number[]) {

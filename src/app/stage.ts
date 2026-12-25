@@ -1,14 +1,26 @@
 /** The screen you play on: text, sheet music, falling notes, and the 88 keys. Every page has the same piano at the bottom. */
-import { now } from "./clock.ts";
+import { after, now } from "./clock.ts";
+import { Closeup } from "./closeup.ts";
 import { el, icons } from "./dom.ts";
 import { Falling } from "./falling.ts";
 import { input } from "./input.ts";
-import { FIRST, Keyboard, type Light, type Zone } from "./keyboard.ts";
+import { Keyboard, place, type Light, type Zone } from "./keyboard.ts";
 import type { Scope } from "./scope.ts";
 import { Sheet } from "./sheet.ts";
+import { sound } from "./sound.ts";
 import { settings } from "./store.ts";
+import { Teacher } from "./teacher.ts";
+import { voice } from "./voice.ts";
 
 /** What the screen waits for. The test that plays the course reads it. */
+export interface Choosing {
+  /** Without buttons above the keys. */
+  hidden?: boolean;
+  /** After playing with the beat: waits until nobody plays anymore. */
+  calm?: boolean;
+  /** What the lowest key chooses, if not what lies above it. */
+  lowest?: number;
+}
 export type Wants =
   | { kind: "nothing" }
   | { kind: "choose"; count: number; main: number }
@@ -25,30 +37,54 @@ class Stage {
   readonly middle = el("div", { class: "middle" });
   readonly dots = el("div", { class: "dots", "aria-hidden": "true" });
   readonly page = el("div", { class: "page" });
-  readonly scene = el("div", { class: "scene" }, el("div", { class: "words" }, this.title, this.text), this.middle, this.dots, this.note);
+  readonly teacher = new Teacher();
+  readonly closeup = new Closeup();
+  readonly scene = el("div", { class: "scene" }, el("div", { class: "lesson-head" }, el("button", { type: "button", class: "face", "aria-label": "Say it again", title: "Say it again", onclick: () => voice.say(this.said) }, this.teacher.root), el("div", { class: "words" }, this.title, this.text, this.note)), this.middle, this.dots);
+  /** What the teacher said last on this screen. */
+  private said = "";
   readonly board = el("div", { class: "board" }, el("div", { class: "board-inner" }, this.falling.canvas, this.keyboard.root));
   wants: Wants = { kind: "nothing" };
   /** Opens the menu. The lowest key does it too, while nothing else needs that key. */
   onMenu: (() => void) | null = null;
   lowestIsMenu = false;
+  /** Off while the pedal itself is the lesson. */
+  pedalGoesOn = true;
   /** The bar that is being played, so that a break doesn't start the piece over. */
   bar = 0;
 
   constructor() {
-    input.on("down", ({ midi }) => { if (midi === FIRST && this.lowestIsMenu) this.onMenu?.(); });
+    input.on("down", ({ midi }) => { if (midi === settings.low && this.lowestIsMenu) this.onMenu?.(); });
   }
-  menuKey(on: boolean) { this.lowestIsMenu = on; this.keyboard.root.classList.toggle("has-menu", on); }
+  /** What the exercise needs comes first: a wanted key is not the menu. */
+  menuKey(on: boolean) { this.lowestIsMenu = on; this.keyboard.menuAt(settings.low); this.keyboard.root.classList.toggle("has-menu", on); }
 
-  say(title: string, text = "") {
+  /** The title and the text of a screen. The teacher reads them out. */
+  say(title: string, text = "", aloud = [title, text].filter(Boolean).map((one) => (/[.?!]$/.test(one) ? one : `${one}.`)).join(" ")) {
     this.title.textContent = title;
     this.text.textContent = text;
     this.text.hidden = !text;
     this.tell("");
+    this.said = aloud;
+    voice.say(aloud, 250);
   }
   /** One line about what just happened. */
   tell(text: string, kind: "" | "good" | "wrong" = "") {
     this.note.textContent = text;
     this.note.className = `note ${kind}`;
+    if (kind) this.teacher.mood(kind);
+    // Somebody who looks at the keys has to hear what went wrong.
+    if (kind === "wrong" && text) voice.say(text, 180);
+  }
+  /** Shows on both pianos whether a key was right. */
+  mark(midi: number, right: boolean) {
+    this.keyboard.mark(midi, right);
+    this.closeup.mark(midi, right);
+    if (!right && this.wants.kind !== "beat") sound.wrong();
+  }
+  /** Shows these keys large. */
+  zoom(keys: number[], flat = false, beside?: Node) {
+    const fits = keys.length > 0 && this.closeup.draw(keys, flat);
+    if (fits || beside) this.show("own", el("div", { class: "beside" }, beside ?? "", fits ? this.closeup.root : ""));
   }
   /** Shows how many of something are done. */
   count(done: number, all: number) {
@@ -64,6 +100,11 @@ class Stage {
   clear() {
     this.sheet.clear();
     this.falling.clear();
+    this.closeup.clear();
+    this.falling.place = place;
+    if (this.falling.canvas.parentElement !== this.board.firstElementChild) this.board.firstElementChild!.prepend(this.falling.canvas);
+    voice.quiet();
+    this.teacher.mood("");
     this.board.classList.remove("with-falling");
     this.show("nothing");
     this.count(0, 0);
@@ -74,15 +115,29 @@ class Stage {
     this.menuKey(false);
     this.wants = { kind: "nothing" };
   }
-  light(lights: (Light | number)[]) { this.keyboard.light(lights); }
+  /** Lets the notes fall onto the large keys. */
+  fall(keys: number[], flat = false): boolean {
+    if (!keys.length || !this.closeup.draw(keys, flat)) return false;
+    this.falling.place = this.closeup.place;
+    this.falling.canvas.style.setProperty("--wide", `calc(min(130px, min(1040px, 100vw - 48px) / ${this.closeup.whites}) * ${this.closeup.whites})`);
+    this.show("own", el("div", { class: "fall" }, this.falling.canvas, this.closeup.root));
+    return true;
+  }
+  light(lights: (Light | number)[]) {
+    this.keyboard.light(lights);
+    this.closeup.light(lights.map((one) => (typeof one === "number" ? { midi: one } : one)));
+  }
 
   /** Splits the piano into big buttons, and waits until one is chosen: with a key, the pedal, the mouse, or Enter. */
-  async choose(scope: Scope, choices: { label: string; about?: string; main?: boolean }[], hidden = false): Promise<number> {
+  async choose(scope: Scope, choices: { label: string; about?: string; main?: boolean }[], { hidden = false, calm = false, lowest }: Choosing = {}): Promise<number> {
     const main = Math.max(0, choices.findIndex((choice) => choice.main));
     const life = scope.child();
     // What is still held down belongs to what came before.
     let free = input.held.size === 0 && !input.pedalDown;
-    let open = now() + 380;
+    // Somebody who is still playing along doesn't choose. After a piece it has to be quiet for a moment first.
+    let open = now() + (calm ? 900 : 380);
+    // But whoever presses again and again wants to go on, and must not be locked out.
+    const latest = now() + 2600;
     let first: { midi: number; time: number } | null = null;
     let many = false;
     try {
@@ -91,20 +146,23 @@ class Stage {
         if (!hidden) this.keyboard.zones(choices.map((choice, at) => ({ ...choice, run: () => pick(at) }) satisfies Zone));
         this.wants = { kind: "choose", count: choices.length, main };
         life.onDown(({ midi }) => {
-          if (!free || now() < open) return;
+          if (!free) return;
+          if (now() < open) { if (calm) open = Math.min(latest, now() + 900); return; }
           if (input.held.size > 1) many = true;
           else { first = { midi, time: now() }; many = false; }
         });
         life.onUp(({ midi }) => {
           if (!free) { if (input.held.size === 0 && !input.pedalDown) { free = true; open = now() + 200; } return; }
-          // Several keys, or a long one, is somebody who plays and not somebody who chooses.
-          if (first && first.midi === midi && !many && now() - first.time < 1500 && !(this.lowestIsMenu && midi === FIRST)) pick(this.keyboard.zoneOf(midi, choices.length));
+          // Several keys at once is somebody who plays and not somebody who chooses.
+          if (first && first.midi === midi && !many && !(this.lowestIsMenu && midi === settings.low)) pick(midi === settings.low && lowest !== undefined ? lowest : this.keyboard.zoneOf(midi, choices.length));
           if (input.held.size === 0) { first = null; many = false; }
         });
         life.onPedal((down) => {
           if (!free) { if (!down && input.held.size === 0) { free = true; open = now() + 200; } return; }
-          if (down && now() >= open && input.held.size === 0) pick(main);
+          if (down && this.pedalGoesOn && now() >= open && input.held.size === 0) pick(main);
         });
+        const reminder = after(900, () => { if (!free && input.pedalDown) this.tell("Lift the pedal first."); });
+        life.atEnd(() => clearTimeout(reminder));
         const keys = (event: KeyboardEvent) => {
           if (document.querySelector("dialog[open]")) return;
           const number = Number(event.key);
