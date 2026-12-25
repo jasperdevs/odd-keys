@@ -1,4 +1,6 @@
 /** Playing a piece, or a part of it: OddKeys plays it, waits for you, or keeps the beat. */
+import { has } from "./compose.ts";
+import { learning, readable } from "./taught.ts";
 import { isSlow, notice, patience, took } from "./adapt.ts";
 import { band, type Hit } from "./band.ts";
 import { lookAt } from "./mind.ts";
@@ -38,8 +40,11 @@ const listOf = (words: string[]) => (words.length < 2 ? words.join("") : `${word
 /** What a wrong key was, and where the right one is. */
 export function explain(played: number, wanted: number[], flat = false): string {
   const target = [...wanted].sort((a, b) => Math.abs(a - played) - Math.abs(b - played))[0];
-  const [was, is] = [played, target].map((midi) => pretty(letterOf(midi, flat)));
+  // The names of the black keys come in a lesson of their own.
+  const named = past("by-touch");
+  const [was, is] = [played, target].map((midi) => (isBlack(midi) && !named ? "a black key" : pretty(letterOf(midi, flat))));
   const away = target - played;
+  if (isBlack(target) && !named) return `That was ${was}. The right one is a black key further ${away > 0 ? "right" : "left"}.`;
   if (away % 12 === 0) return `Right letter, wrong place. This ${is} is ${Math.abs(away) === 12 ? "one group" : `${Math.abs(away / 12)} groups`} further ${away > 0 ? "right" : "left"}.`;
   let whites = 0;
   for (let midi = Math.min(played, target) + 1; midi <= Math.max(played, target); midi++) if (!isBlack(midi)) whites++;
@@ -54,6 +59,7 @@ export function brief(played: number, wanted: number[], known: boolean, flat = f
   const target = [...wanted].sort((a, b) => Math.abs(a - played) - Math.abs(b - played))[0];
   const way = target > played ? "Higher" : "Lower";
   if (!known) return `${way}.`;
+  if (isBlack(target) && !past("by-touch")) return `${way}.`;
   return (target - played) % 12 === 0 ? `${way} ${pretty(letterOf(target, flat))}.` : `${pretty(letterOf(target, flat))}.`;
 }
 
@@ -61,9 +67,12 @@ export function brief(played: number, wanted: number[], known: boolean, flat = f
 export const barName = (score: Score, bar: number) => Math.max(1, (score.bars[bar]?.page ?? bar) + (score.pickup ? 0 : 1));
 
 /** Whether you are past a lesson, or inside of it. Somebody without any lessons only came to play, and sees everything. */
-const past = (...ids: string[]) => !Object.keys(progress.lessons).length || ids.some((id) => progress.lessons[id] || progress.open[id]);
+const past = (...ids: string[]) => !learning() || ids.some((id) => has(id) || progress.open[id]);
 /** Signs that nobody has explained yet only confuse, so they stay away until their lesson. */
 export const explained = () => ({ chords: past("c-chord"), time: past("whole-notes", "clair-de-la-lune"), bars: past("whole-notes", "clair-de-la-lune") });
+
+/** A song that you chose yourself falls until you can read it. */
+const viewOf = ({ score, view }: Part) => (!score.written ? "falling" : view ?? (learning() && progress.from < 3 && !readable(score) ? "falling" : settings.falling ? "both" : "sheet"));
 
 /** Puts the piece on the screen. */
 export function lay(part: Part, quiet: Note[] = []) {
@@ -71,7 +80,7 @@ export function lay(part: Part, quiet: Note[] = []) {
   const flat = /b|^F$|^Dm$/.test(score.key);
   const from = part.from ?? 0;
   const to = part.to ?? score.bars.length - 1;
-  const view = !score.written ? "falling" : part.view ?? (settings.falling ? "both" : "sheet");
+  const view = viewOf(part);
   // First, because it leaves less room for the sheet.
   stage.board.classList.toggle("with-falling", view !== "sheet");
   if (view !== "falling") {
@@ -104,6 +113,8 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
   const bars = new Map<number, number>();
   const outcome: Outcome = { notes: all.length, right: 0, wrong: 0, late: 0, early: 0, loose: 0, bars, share: 0, total: new Map(), offs: [], close: 0, touch: { r: [], l: [] }, hit: 0, rhythm: 0, hints: 0, held: null };
   const help = part.help ?? "stuck";
+  // Playing a falling note doesn't show that you can read it.
+  const onPage = viewOf(part) !== "falling";
   let timer = 0;
   scope.atEnd(() => clearTimeout(timer));
 
@@ -196,11 +207,11 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
       for (const note of moment.notes) {
         // In a chord only the keys near the wrong one are to blame.
         const mine = well || moment.notes.length === 1 || instead === null || Math.abs(note.midi - instead) <= 4;
-        if (mine) notice(traits.get(note.id) ?? [], well, part.score.written ? { item: `note:${note.name}`, instead: instead === null || moment.notes.length > 1 ? undefined : `note:${nameOf(instead)}`, slow } : { slow });
+        if (mine) notice(traits.get(note.id) ?? [], well, onPage ? { item: `note:${note.name}`, instead: instead === null || moment.notes.length > 1 ? undefined : `note:${nameOf(instead)}`, slow } : { slow });
       }
     }
     if (!slips && help !== "lit" && part.score.written) took(now() - shown);
-    if (part.score.written && help !== "lit") for (const note of moment.notes) if (!part.lead || note.hand === "r") knew(note.name, !slips);
+    if (onPage && help !== "lit") for (const note of moment.notes) if (!part.lead || note.hand === "r") knew(note.name, !slips);
   }
   clearTimeout(timer);
   stage.light([]);
@@ -212,7 +223,11 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
 
 const LOOK_AHEAD = 90;
 /** A microphone would hear the band instead of you. */
-const bandFor = (part: Part, from: number, to: number) => (part.band && !input.listening ? band(part.score, from, to) : undefined);
+const bandFor = (part: Part, from: number, to: number) => {
+  if (!part.band || input.listening) return undefined;
+  void sound.loadBand();
+  return band(part.score, from, to);
+};
 
 interface Beats { from: number; to: number; speed: number; clicks: boolean; countIn: boolean; /** Plays instead of the clicks. */ band?: Hit[]; onFrame: (ticks: number, ms: number) => void }
 /** A steady beat: counts in, moves everything along, and ends after the last bar. */
@@ -246,7 +261,7 @@ async function beats(scope: Scope, score: Score, { from, to, speed, clicks, coun
         after(wait, () => { [...lamps.children].forEach((lamp, i) => lamp.classList.toggle("now", i === inBar)); big.textContent = counted; });
         next += beat;
       }
-      while (hits && played < hits.length && (hits[played].start - start) * tick + zero - time < LOOK_AHEAD) { const one = hits[played++]; sound.hit(one, one.what === "bass" ? one.ticks * tick : 0, Math.max(0, (one.start - start) * tick + zero - time)); }
+      while (hits && played < hits.length && (hits[played].start - start) * tick + zero - time < LOOK_AHEAD) { const one = hits[played++]; sound.hit(one, one.what === "bass" ? one.ticks * tick : 0, Math.max(0, (one.start - start) * tick + zero - time) + ("late" in one ? one.late ?? 0 : 0)); }
       if (at >= -beat / 2 && shown !== "gone") { shown = "gone"; after(200, () => big.remove()); }
       onFrame(start + at, time);
       if (at > end - start) done();
@@ -502,7 +517,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
       const hit = state === "hit";
       // The right key at the wrong time is a question of rhythm. It says nothing against knowing the note.
       const knows = hit || !keys.some((key) => key.midi === note.midi && Math.abs(key.time - at) < beatMs * 2);
-      notice(traits.get(note.id) ?? [], hit && Math.abs(off) < close * 2, score.written && knows && (hit ? Math.abs(off) < close * 2 : true) ? { item: `note:${note.name}` } : {});
+      notice(traits.get(note.id) ?? [], hit && Math.abs(off) < close * 2, viewOf(part) !== "falling" && knows && (hit ? Math.abs(off) < close * 2 : true) ? { item: `note:${note.name}` } : {});
     }
   }
   const ticks = (time: number) => start + (time - settings.late - zero) / tick;

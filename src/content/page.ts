@@ -68,10 +68,10 @@ export const signsOnPage: Unit = {
     {
       id: "octave-sign", title: "Higher than it looks", about: "8va and 8vb", minutes: 3,
       steps: [
-        { do: "say", title: "Very high notes need many lines", text: "So the page writes them lower and adds 8va above. You play them one octave higher.", sheet: { right: "C5q D5 E5 C5", marks: { 1: ["8va"] } } },
-        { do: "press", keys: "C5 C6", hand: "r", title: "From the page to the keys", text: "The page shows this C. With 8va above it, you play the next C to the right.", once: true },
+        { do: "say", title: "Very high notes need many lines", text: "So the page writes them lower and adds 8va above. You play them one octave higher. 8vb under low notes means one octave lower.", sheet: { right: "C5q D5 E5 C5", marks: { 1: ["8va"] } } },
+        { do: "press", keys: "C5 C6", hand: "r", title: "From the page to the keys", text: "Say the page shows the first C. With 8va above it, you play the next C to the right.", once: true },
         { do: "ask", title: "8vb stands under a low note. Where do you play it?", answers: ["One octave lower", "One octave higher"], right: 0, why: "va is up, vb is down." },
-        { do: "press", keys: "E6/1 G6/3 C7/5", hand: "r", once: true, ask: "Find the C two octaves above middle C. From there, play E, G, and the next C.", title: "E, G, C with 8va", text: "With 8va, your hand goes one octave to the right of the written notes." },
+        { do: "press", keys: "E6/1 G6/2 C7/5", hand: "r", once: true, ask: "Find the C two octaves above middle C. From there, play E, G, and the next C.", title: "E, G, C with 8va", text: "The page would show E, G, and C one octave lower. With 8va you play them up here." },
       ],
     },
     {
@@ -90,7 +90,7 @@ export const signsOnPage: Unit = {
     {
       id: "a-real-page", title: "A real page", about: "Everything from this part in one piece", minutes: 15,
       steps: [
-        { do: "say", title: "Look before you play", text: "Which key? How many beats? Where does it jump back? Where is it loud? Take your time, nothing runs away.", sheet: { right: page.right, left: page.left, marks: page.marks, dynamics: page.dynamics } },
+        { do: "say", title: "Look before you play", text: "Which sharps or flats stand at the start? How many beats? Where does it jump back? Where is it loud? Take your time, nothing runs away.", sheet: { right: page.right, left: page.left, marks: page.marks, dynamics: page.dynamics } },
         { do: "ask", title: "How often do you play bar 2?", answers: ["Once", "Twice"], right: 1, why: "It lies between the repeat signs.", sheet: { right: page.right, left: page.left, marks: page.marks, dynamics: page.dynamics } },
         { do: "ask", title: "And the bar under 1?", answers: ["Once", "Twice"], right: 0, why: "The second time you go on to the bar under 2.", sheet: { right: page.right, left: page.left, marks: page.marks, dynamics: page.dynamics } },
         { do: "learn", music: read({ id: "real-page", title: "A real page", by: "Written for OddKeys", ...page }), parts: [[1, 8], [9, 12]], speeds: [0.7], intro: "Now listen and follow the page. Where does it jump?" },

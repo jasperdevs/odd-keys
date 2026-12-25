@@ -1,29 +1,28 @@
 /** Two lessons that aren't in the course: one that is new each time, and one that brings back what you learned before. */
 import { bestOf, has, type Has } from "./compose.ts";
 import { neediest, timesNeeded, weakSpots, type Mind } from "./mind.ts";
-import type { Score } from "./score.ts";
 import { lessons, type Lesson } from "../content/course.ts";
 import { song } from "../content/songs.ts";
 import { learn } from "./learn.ts";
 import type { Step } from "./steps.ts";
 import { progress } from "./store.ts";
+import { barsTaught, notesMet, readable } from "./taught.ts";
 import { drillFor, noticed, tailored } from "./tailor.ts";
 
 export const canMake = (can: Has = has) => can("hot-cross-buns");
-const readable = (score: Score, can: Has) => can("read-skips") && (!score.notes.some((note) => note.hand === "l") || can("bass-lines"));
 /** "Jumps, left hand" as somebody would say it. */
 const said = (text: string) => { const pair = /^(.+) get mixed up$/.exec(text); return pair ? `telling ${pair[1]} apart` : (/^The dot|^The |^[A-Z][a-z]+ /.test(text) || text.includes(",") ? text[0].toLowerCase() + text.slice(1) : text).replace(", ", " in the "); };
 
 /** A new lesson each time. */
 export function madeForYou(mind: Mind = progress.mind, can: Has = has): Lesson {
   const score = bestOf(mind, can);
-  const { weak } = noticed(mind);
+  const { weak } = noticed(mind, can);
   const steps: Step[] = [{
     do: "say", title: weak.length ? "Made for you" : "Something new to play",
     text: weak.length ? `Today: ${weak.slice(0, 2).map(said).join(", and ")}. Then a piece that nobody has played before.` : "OddKeys wrote this just now. The more you play, the better it fits.",
   }];
   steps.push(...tailored(2, undefined, mind, can));
-  const known = Object.keys(progress.notes).filter((name) => /^[A-G][#b]?\d$/.test(name));
+  const known = notesMet(can);
   if (can("read-cg") && known.length >= 5 && !steps.some((step) => step.do === "notes")) {
     const pool = neediest(mind, known.map((name) => `note:${name}`), () => ["note"]).slice(0, 5).map((item) => item.slice(5));
     steps.push({ do: "notes", pool: pool.join(" "), count: 6, once: true, title: "Read these first", text: "The ones you know least right now." });
@@ -65,7 +64,7 @@ export function catchUp(mind: Mind = progress.mind, can: Has = has, at = Date.no
   if (can("fingers")) steps.push({ do: "press", keys: "C4/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 C4/1", once: true, dark: days < 7, title: "Five fingers, right", text: "Thumb on middle C. Loose wrist." });
   if (can("left-five")) steps.push({ do: "press", hand: "l", keys: "C3/5 D3/4 E3/3 F3/2 G3/1 F3/2 E3/3 D3/4 C3/5", once: true, dark: days < 7, title: "Five fingers, left", text: "Little finger on C." });
   if (can("read-cg")) {
-    const known = Object.keys(progress.notes).filter((name) => /^[A-G][#b]?\d$/.test(name));
+    const known = notesMet(can);
     const pool = neediest(mind, (known.length >= 5 ? known : ["C4", "D4", "E4", "F4", "G4"]).map((name) => `note:${name}`), () => ["note"], at).slice(0, 7).map((item) => item.slice(5));
     steps.push({ do: "notes", pool: pool.join(" "), count: 8, title: "Reading", text: "What fades first comes first." });
   }
@@ -75,9 +74,10 @@ export function catchUp(mind: Mind = progress.mind, can: Has = has, at = Date.no
   const piece = done.filter((one) => one.song && progress.lessons[one.id]).sort((a, b) => progress.lessons[a.id].at - progress.lessons[b.id].at).at(-1);
   if (piece?.song) {
     const music = song(piece.song);
-    const bars: [number, number] = [1, Math.min(music.time[0] === 4 ? 8 : 16, music.bars.length)];
+    const bars: [number, number] = [1, Math.min(music.time[0] === 4 ? 8 : 16, barsTaught(music, can))];
     const view = readable(music, can) ? "sheet" : "falling";
-    steps.push({ do: "play", music, bars, view, title: music.title, text: "At your own pace." }, { do: "beat", music, bars, view, speed: 0.6, title: "And with the beat", text: "If you miss a note, go on." });
+    steps.push({ do: "play", music, bars, view, title: music.title, text: "At your own pace." });
+    if (can("beat")) steps.push({ do: "beat", music, bars, view, speed: 0.6, title: "And with the beat", text: "If you miss a note, go on." });
   }
   return { id: "catch-up", title: "Catch me up", about: "What you learned so far, in a few minutes", minutes: Math.min(10, 2 + steps.length), steps, song: piece?.song };
 }

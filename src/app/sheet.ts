@@ -1,6 +1,6 @@
 /** Sheet music, drawn with VexFlow as one long line that moves along while you play. */
 import { Accidental, Articulation, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Tuplet, Voice, Volta } from "vexflow/bravura";
-import { pretty, type Hands, type Score, type Sign } from "./score.ts";
+import { pretty, midiOf, type Hand, type Hands, type Score, type Sign } from "./score.ts";
 import { el } from "./dom.ts";
 
 export interface SheetLook { hands: Hands; from?: number; to?: number; names?: boolean | "first"; fingers?: boolean; /** Chord letters above the notes. */ chords?: boolean; /** The numbers that say how to count. */ time?: boolean; /** The numbers that count the bars. */ bars?: boolean }
@@ -76,6 +76,11 @@ export class Sheet {
     /** Where each hand lies. A finger number is only needed when the hand moves, or it would be read instead of the note. */
     const lies: Record<string, number> = {};
     let named = false;
+    /** The voice with the higher notes has its stems up, in the whole piece. */
+    const upperOf = (hand: Hand) => {
+      const height = (voice: number) => { const all = score.bars.flatMap((bar) => bar.signs).filter((sign) => sign.hand === hand && sign.voice === voice).flatMap((sign) => sign.names.map(midiOf)); return all.length ? all.reduce((sum, one) => sum + one, 0) / all.length : -1; };
+      return height(1) >= height(0) ? 1 : 0;
+    };
     const lastPage = Math.max(...score.bars.map((bar, i) => bar.page ?? i));
 
     bars.forEach((bar, number) => {
@@ -102,15 +107,18 @@ export class Sheet {
       const tuplets: Tuplet[] = [];
       const rows = staves.map((hand) => {
         // A second voice that has nothing to say in this bar stays invisible.
-        const signs = bar.signs.filter((sign) => sign.hand === hand && !(sign.voice && sign.whole));
+        const here = bar.signs.filter((sign) => sign.hand === hand);
+        const signs = here.filter((sign) => !(sign.whole && !sign.names.length && here.some((other) => other.voice !== sign.voice && (sign.voice || other.names.length))));
         const count = new Set(signs.map((sign) => sign.voice)).size;
+        const upper = upperOf(hand);
         const voices = [...new Set(signs.map((sign) => sign.voice))].map((voice) => {
-          const direction = count > 1 ? (voice === 0 ? -1 : 1) : undefined;
+          const direction = count > 1 ? (voice === upper ? 1 : -1) : undefined;
           const notes = signs.filter((sign) => sign.voice === voice).map((sign) => {
             const rest = !sign.names.length;
-            // A rest of the upper voice goes above the note that starts with it.
-            const under = rest && voice ? signs.find((other) => other.voice === 0 && other.start === sign.start && other.names.length)?.names.at(-1) : undefined;
-            const key = under ? higher(under, 5) : hand === "r" ? (sign.whole ? "d/5" : "b/4") : sign.whole || (count > 1 && voice) ? "f/3" : "d/3";
+            // A rest of the upper voice goes above all notes that sound under it.
+            const end = signs.find((other) => other.voice === voice && other.start > sign.start)?.start ?? Infinity;
+            const under = rest && count > 1 && voice === upper ? signs.filter((other) => other.voice !== upper && other.start >= sign.start && other.start < end).flatMap((other) => other.names).sort((a, b) => midiOf(b) - midiOf(a))[0] : undefined;
+            const key = under ? higher(hand === "r" && midiOf(under) < 64 ? "E4" : under, 5) : hand === "r" ? (sign.whole ? "d/5" : "b/4") : sign.whole || (count > 1 && voice === upper) ? "f/3" : "d/3";
             const note = new StaveNote({
               clef: hand === "r" ? "treble" : "bass",
               keys: rest ? [key] : sign.names.map((name) => `${name.slice(0, -1).toLowerCase()}/${name.slice(-1)}`),

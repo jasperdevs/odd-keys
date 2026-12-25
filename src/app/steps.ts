@@ -19,7 +19,7 @@ import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { choicesAloud, stage } from "./stage.ts";
 import { runsNeeded, type Round } from "./rounds.ts";
-import { bassPlaces, cardOf, lineOf, places, type Moves, type Sorting } from "./cards.ts";
+import { cardOf, lineOf, onBass, placeOf, type Moves, type Sorting } from "./cards.ts";
 import { voice } from "./voice.ts";
 import { knew, progress, save, saveSettings, settings } from "./store.ts";
 
@@ -159,8 +159,9 @@ export type More = Step[] | void;
 function aloud(step: Exclude<Step, { do: "learn" }>): string {
   const full = [step.title, step.text].filter(Boolean).map((one) => (/[.?!]$/.test(one!) ? one : `${one}.`)).join(" ");
   // From memory means from memory: the letters are said once at the start, and then only if you are stuck.
-  if (step.do === "press" && step.ask && (step.check || fromMemory(step))) return step.ask;
-  if (step.do === "press" && fromMemory(step)) { const all = lettersOf(step.keys); return `${step.title === "Before you go" ? "Before you go, from memory" : "From memory"}${all.length < 6 ? `: ${all.join(", ")}` : ""}.`; }
+  const left = step.do === "press" && step.hand === "l" && !/left hand/i.test(step.ask ?? "") ? "Left hand. " : "";
+  if (step.do === "press" && step.ask && (step.check || fromMemory(step))) return `${left}${step.ask}`;
+  if (step.do === "press" && fromMemory(step)) { const all = lettersOf(step.keys); return `${left}${step.title === "Before you go" ? "Before you go, from memory" : "From memory"}${all.length < 6 ? `: ${all.join(", ")}` : ""}.`; }
   if (step.check) return step.check > 1 ? "Now the check again." : full;
   if (step.round) return step.do === "press" || step.do === "play" || step.do === "echo" ? "Again." : step.do === "find" && step.text?.includes("lights") ? "Again, without lights." : "Once more.";
   // The result before it already said what comes now, and then come the clicks.
@@ -294,7 +295,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         const asked = now();
         went.asked = name;
         const midi = midiOf(name);
-        const hand: Hand = midi >= 60 && step.key !== "bass" ? "r" : "l";
+        const hand: Hand = onBass(name, step) ? "l" : "r";
         const score = read({ id: "note", title: "one note", by: "", bpm: 60, [hand === "r" ? "right" : "left"]: `${name}w` });
         stage.sheet.draw(score, { hands: hand, time: false });
         stage.sheet.still();
@@ -307,7 +308,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         notice(["note"], well, { item: `note:${name}`, instead: went.instead === null ? undefined : `note:${nameOf(went.instead)}`, slow: isSlow(ms) });
         stage.sheet.mark(0, "good");
         // After a miss it says where the note sits, so that you know how to find it next time.
-        const where = !well && ((step.key === "bass" && bassPlaces[name]) || places[name]);
+        const where = !well && placeOf(name, step);
         if (!well) went.missed.push(name);
         stage.tell(where ? `${pretty(name)} is ${where}.` : `${yes()} ${pretty(name)}.`, "good");
         if (where) await scope.wait(900 * settings.pace);

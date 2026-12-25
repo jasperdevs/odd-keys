@@ -20,10 +20,10 @@ export const readingLevels: ReadingLevel[] = [
   { about: "Both hands, eight bars", needs: "sight-2", hands: twoHands, can: [...hands, "eighths", "first-waltz"], fits: (score) => both(score) && has8(score) && score.bars.length === 8 },
   { about: "With chords", needs: "mary-chords", hands: twoHands, can: more, fits: chords },
   { about: "Dots and chords", needs: "skip-to-my-lou", hands: twoHands, can: [...more, "dots"], fits: (score) => chords(score) && dotted(score) },
-  { about: "In G", needs: "sight-3", hands: "Right thumb on G. Left little finger on the G below middle C.", can: [...more, "dots", "g-major"], fits: (score) => score.key === "G" && both(score) },
+  { about: "In G", needs: "sight-3", hands: "Right thumb on G. Left little finger on low G.", can: [...more, "dots", "g-major"], fits: (score) => score.key === "G" && both(score) },
   { about: "In F", needs: "silent-night-2", hands: "Right thumb on F. Left little finger on the F below middle C.", can: [...more, "dots", "f-major"], fits: (score) => score.key === "F" && both(score) },
   { about: "Moving left hand", needs: "clementine", hands: "The hands lie where the piece begins.", can: [...more, "dots", "g-major", "f-major", "chord-patterns"], fits: (score) => score.notes.filter((note) => note.hand === "l").length > score.bars.length * 2 },
-  { about: "Minor", needs: "minor", hands: "Right thumb on A. Left little finger on the A below middle C.", can: [...more, "dots", "minor", "chord-patterns"], fits: (score) => score.key === "Am" && both(score) },
+  { about: "Minor", needs: "minor", hands: "Right thumb on A. Left little finger on the A right above low G.", can: [...more, "dots", "minor", "chord-patterns"], fits: (score) => score.key === "Am" && both(score) },
 ];
 /** How far your lessons reach. Nobody has to read what was never explained. */
 export const openLevels = (can: Has = has, levels: Ladder = readingLevels) => { const closed = levels.findIndex((level) => !can(level.needs)); return closed < 0 ? levels.length : closed; };

@@ -8,6 +8,7 @@ import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { knew, playedToday, progress, save } from "./store.ts";
+import { learning, notesTaught } from "./taught.ts";
 import { voice } from "./voice.ts";
 
 const LIVES = 3;
@@ -41,6 +42,8 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
   const end = now() + TIME;
   const life = scope.child();
   let last = "";
+  // Only notes that a lesson has shown you, unless you came without lessons.
+  const taught = notesTaught(), open = steps.map(([from, notes]) => [from, notes.split(" ").filter((one) => !learning() || !taught.size || taught.has(one))] as const);
   let missed = "";
   await life.promise<void>((done) => {
     let wanted = 0;
@@ -48,7 +51,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
     let missedAt = 0;
     let name = "";
     const next = () => {
-      const pool = steps.filter(([from, notes]) => score >= from || notes.split(" ").every((one) => (progress.notes[one]?.level ?? 0) >= 3)).flatMap(([, notes]) => notes.split(" ")).filter((one) => one !== last);
+      const pool = open.filter(([from, notes]) => score >= from || notes.every((one) => (progress.notes[one]?.level ?? 0) >= 3)).flatMap(([, notes]) => notes).filter((one) => one !== last);
       // The newest notes come more often, or they would hardly come at all.
       const from = Math.random() < 0.45 ? pool.slice(-6) : pool;
       name = last = from[Math.floor(Math.random() * from.length)];

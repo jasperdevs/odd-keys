@@ -1,6 +1,7 @@
 /** Doing something once is not learning it. So most exercises come back right away, with less help each time,
     until they went well more than once. The numbers are a teacher's judgment: research supports getting it right several times
     without help, and again on later days, but it doesn't name a number. */
+import { onBass } from "./cards.ts";
 import { letterOf, midiOf, pretty } from "./score.ts";
 import type { Step } from "./steps.ts";
 
@@ -31,7 +32,8 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
       if (round.dark ? until(2, 1, 3) : until(sure ? 2 : 3, sure ? 1 : 2, 5 + hard)) return null;
       const flat = /[A-G]b/.test(step.keys);
       const letters = step.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), flat)));
-      const what = step.ask ? `${step.ask} ` : letters.length > 1 ? `${letters.join(", ")}. ` : "";
+      const left = step.hand === "l" && !/left hand/i.test(step.ask ?? "") ? "Left hand. " : "";
+      const what = step.ask ? `${left}${step.ask} ` : letters.length > 1 ? `${left}${letters.join(", ")}. ` : left;
       return { ...step, round, dark: true, text: `${what}${round.at === 1 ? "Again, and the lights wait a little." : "Once more, from memory."}` };
     }
     case "find":
@@ -64,7 +66,7 @@ export function recap(steps: Step[], known: string[]): Step[] {
   const look = { once: true, check: 1, title: "Do you know it?" };
   const last = <K extends Step["do"]>(...kinds: K[]) => [...steps].reverse().find((step): step is Extract<Step, { do: K }> => (kinds as string[]).includes(step.do));
   const keys = [...steps].reverse().find((step): step is Extract<Step, { do: "press" }> => step.do === "press" && !step.together && new Set(step.keys.trim().split(/\s+/)).size >= 3);
-  if (keys) out.push({ ...keys, dark: true, ...look, text: keys.ask ?? `${keys.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), /[A-G]b/.test(keys.keys)))).join(", ")}. From memory.` });
+  if (keys) out.push({ ...keys, dark: true, ...look, text: keys.ask ?? `${keys.hand === "l" ? "Left hand. " : ""}${keys.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), /[A-G]b/.test(keys.keys)))).join(", ")}. From memory.` });
   const cards = last("notes", "letters", "chords");
   if (cards) {
     const pool = cards.pool.trim().split(/\s+/);
@@ -93,9 +95,10 @@ export function repair(step: Step, missed: string[]): Step[] {
       const pool = step.pool.trim().split(/\s+/).sort((a, b) => midiOf(a) - midiOf(b));
       // Each one beside its neighbor, because the difference is what helps you find it.
       const bars = gaps.map((name) => { const at = pool.indexOf(name); const other = pool[at ? at - 1 : 1] ?? name; return `${name}q ${other} ${name} ${name}`; });
-      const left = midiOf(gaps[0] ?? "C4") < 60 || step.key === "bass";
-      const right = gaps.some((name) => midiOf(name) >= 60) && gaps.some((name) => midiOf(name) < 60);
-      return [...(bars.length && !right ? [{ do: "play", music: { [left ? "left" : "right"]: bars.join("|") }, help: "lit", names: true, view: "sheet", ...look, text: "With letters and lights." } as Step] : []), again];
+      const left = onBass(gaps[0] ?? "C4", step);
+      // Notes on two staffs don't fit in one line.
+      const mixed = gaps.some((name) => onBass(name, step) !== left);
+      return [...(bars.length && !mixed ? [{ do: "play", music: { [left ? "left" : "right"]: bars.join("|") }, help: "lit", names: true, view: "sheet", ...look, text: "With letters and lights." } as Step] : []), again];
     }
     case "letters": case "chords": return [...(gaps.length ? [{ ...step, check: undefined, pool: gaps.join(" "), count: gaps.length * 2, help: true, ...look } as Step] : []), again];
     case "press": return [{ ...step, check: undefined, dark: false, ...look, text: "With the lights." }, again];

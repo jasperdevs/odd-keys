@@ -18,7 +18,15 @@ Music Box In the Key of D, by folkman
 https://freesound.org/people/folkman/packs/4540/
 Creative Commons Zero 1.0. The music box, changed in the same way.
 
-scripts/sounds.py shows every change.
+Virtuosity Drums, played by Austin McMahon
+https://github.com/sfzinstruments/virtuosity_drums
+Creative Commons Zero 1.0. The drums of the band, cut, made even, and saved as MP3.
+
+Meatbass, by Karoryfer Lecolds. Played by Drogomir Smolken, recorded by Ludwik Zamenhof.
+https://github.com/sfzinstruments/karoryfer.meatbass
+Creative Commons Zero 1.0. The double bass of the band, changed in the same way.
+
+scripts/sounds.py and scripts/band.mjs show every change.
 
 The songs are in the public domain. They were written down and arranged for OddKeys.
 

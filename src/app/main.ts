@@ -1,4 +1,6 @@
 import "@fontsource-variable/onest";
+import { has } from "./compose.ts";
+import { jumped, learning, nextLesson } from "./taught.ts";
 import "../tokens.css";
 import "../piano.css";
 import "./app.css";
@@ -256,10 +258,8 @@ async function course(mine: Scope) {
   layout("list");
   const rows: HTMLElement[] = [];
   const add = (one: HTMLElement) => { rows.push(one); return one; };
-  // What you began comes first. Only whoever learned with the older course, where "staff" was a lesson, first gets the new ones that prepare it.
-  const begun = lessons.find((one) => progress.open[one.id]);
-  const missing = begun && progress.lessons.staff && units.slice(progress.from).flatMap((unit) => unit.lessons).find((one) => !progress.lessons[one.id]);
-  const next = missing ?? begun ?? units.slice(progress.from).flatMap((unit) => unit.lessons).find((one) => !progress.lessons[one.id]) ?? lessons.find((one) => !progress.lessons[one.id]);
+  // The lessons build on each other, so what is still missing comes before what you only began.
+  const next = nextLesson();
   const warm = warmUp();
   const status = (one: Lesson) => (progress.lessons[one.id] ? "done" : one === next ? "next" : "");
   const long = (one: Lesson) => { const { days, each } = sittings(one); return days > 1 ? `${days} days, ${each} min each` : `${one.minutes} min`; };
@@ -278,7 +278,7 @@ async function course(mine: Scope) {
     : warm
     ? { to: "#lesson/warm-up", over: `First today, ${warm.minutes} min`, title: warm.title, about: warm.about, share: 0 }
     : rested ? (canMake() ? { to: "#lesson/for-you", over: "Your part for today is done", title: "Made for you", about: `Something short. ${next!.title} goes on tomorrow.`, share: 0 } : { to: "#rush", over: "Your part for today is done", title: "Note Rush", about: `${next!.title} goes on tomorrow.`, share: 0 })
-    : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${sittings(next).each} min${sittings(next).days > 1 ? " today" : ""}`, title: next.title, about: next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
+    : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${sittings(next).each} min${sittings(next).days > 1 ? " today" : ""}`, title: next.title, about: jumped(next) ? "This one is still missing. Later ones need it." : next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
     : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "And bring them up to full speed.", share: 1 };
   // Three small things, only from what is open already. Whoever does them gets better in each way.
   const done = doneToday();
@@ -312,7 +312,7 @@ async function course(mine: Scope) {
       openIn("reader") ? extra("#read", "Read new music", progress.reader.lines ? `You read at level ${progress.reader.level}. Every line is new.` : "Short lines that nobody has seen before.", art.note()) : "",
       openIn("ear") ? extra("#ear", "Train your ear", progress.ear.lines ? `Level ${progress.ear.level}. Something new each time.` : "Hear a tune or a chord, and find it.", art.ear()) : "",
       openIn("rhythm") ? extra("#rhythm", "Train your rhythm", progress.rhythm.lines ? `Level ${progress.rhythm.level}. A new one each time.` : "New rhythms to read, on any one key.", art.beat()) : "",
-      extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note()),
+      ...(has("read-cg") || !learning() ? [extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note())] : []),
       extra("#hands", "Watch your hands", "Film 15 seconds, and see what your wrists and fingers do.", art.camera()),
       extra("#signs", "Look up a sign", "Every mark on the page, with a picture.", art.sharp())),
     ...units.map((unit, at) => {
@@ -326,7 +326,7 @@ async function course(mine: Scope) {
     el("p", { class: "foot" }, "OddKeys is free and open source. ", el("a", { href: "https://github.com/jasperdevs/odd-keys" }, "GitHub"), " · ", el("a", { href: "https://discord.gg/SbqR2C2wBC" }, "Discord")),
   );
   void safety().then((card) => { if (card && !mine.ended) stage.page.querySelector(".hero")?.after(card); });
-  await browse(mine, rows, 0, "Start", [{ label: "Songs", to: "#songs" }, canMake() ? { label: "Made for you", to: "#lesson/for-you" } : { label: "Note Rush", to: "#rush" }]);
+  await browse(mine, rows, 0, "Start", [{ label: "Songs", to: "#songs" }, ...(canMake() ? [{ label: "Made for you", to: "#lesson/for-you" }] : [])]);
 }
 
 /* Songs from your own MIDI files stay in this browser. */
@@ -363,7 +363,7 @@ async function songList(mine: Scope) {
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a song file"), chooser, problem, art.note()),
     el("section", {}, el("div", { class: "rows" }, add(row("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", [])))),
     own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files fall as notes. MusicXML files also show sheet music. They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
-    ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title)), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
+    ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title), learning() && !lessons.some((one) => has(one.id) && songs.some((song) => song.id === one.song && song.level === at + 1)) ? el("p", {}, "These need lessons that you haven't done yet. You can still try them.") : ""), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );
   stage.page.ondragover = (event) => event.preventDefault();
   stage.page.ondrop = (event) => { event.preventDefault(); void take(event.dataTransfer?.files[0]); };
@@ -394,9 +394,9 @@ async function connect(mine: Scope) {
     if (first) {
       stage.clear();
       stage.say("Have you played before?", "You can change your mind later. Nothing is locked.");
-      const answer = await stage.choose(mine, [{ label: "Never", main: true }, { label: "A little", about: "I know the keys" }, { label: "Yes", about: "I read notes" }]);
-      progress.from = [0, 1, 3][answer];
-      progress.rating = [400, 500, 700][answer];
+      const answer = await stage.choose(mine, [{ label: "Never", main: true }, { label: "A little", about: "I know the keys" }, { label: "Yes", about: "I read notes" }, { label: "A lot", about: "Both hands, and chords" }]);
+      progress.from = [0, 1, 3, 7][answer];
+      progress.rating = [400, 500, 700, 900][answer];
     }
     progress.welcomed = true;
     save();

@@ -78,6 +78,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
       message = "";
       if (picked === 3) {
         settings.band = !settings.band;
+        if (settings.band) void sound.loadBand();
         saveSettings();
         message = !settings.band ? "The band is off. The clicks are back." : input.listening ? "The band only plays with a cable or Bluetooth. A microphone would hear it, too." : "Drums and a bass play along when you listen, and with the beat.";
         continue;

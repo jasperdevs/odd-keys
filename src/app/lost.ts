@@ -1,5 +1,8 @@
 /** "I'm lost": the same thing said another way, shown, and in a smaller size. Then the exercise comes back with more help. */
-import { cardOf, bassPlaces, places } from "./cards.ts";
+import { has } from "./compose.ts";
+import { progress } from "./store.ts";
+import { learning } from "./taught.ts";
+import { cardOf, onBass, placeOf } from "./cards.ts";
 import { handsOf, learn } from "./learn.ts";
 import { letterOf, midiOf, nameOf, pretty, read, type Score } from "./score.ts";
 import type { Music, Step } from "./steps.ts";
@@ -29,10 +32,10 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
     case "press": {
       const all = words(step.keys), flat = /[A-G]b/.test(step.keys);
       const at = Math.max(0, all.findIndex((one) => one.split("/")[0] === asked));
-      const [name, finger] = all[at].split("/"), midi = midiOf(name);
+      const [name, finger] = all[at].split("/"), midi = midiOf(name), named = !/[#b]/.test(name) || !learning() || has("by-touch") || !!progress.open["by-touch"];
       const near = all.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 3).join(" ");
       return [
-        { do: "say", title: `Here is ${pretty(letterOf(midi, flat))}`, text: `${whereIs(midi, flat)} ${area(midi)}${finger ? ` Use finger ${finger}. The thumb is 1.` : ""}`, light: [{ midi, finger: finger ? Number(finger) : undefined, hand: step.hand }] },
+        { do: "say", title: named ? `Here is ${pretty(letterOf(midi, flat))}` : "Here it is", text: `${named ? whereIs(midi, flat) : `It is ${beside[midi % 12]}.`} ${area(midi)}${finger ? ` Use finger ${finger}. The thumb is 1.` : ""}`, light: [{ midi, finger: finger ? Number(finger) : undefined, hand: step.hand }] },
         { do: "press", ...small, keys: step.together ? step.keys : near, hand: step.hand, title: step.together ? "One key at a time" : "Only these", text: step.together ? "First one after the other. Leave each one down when you can." : "The keys light up. Take your time." },
         { ...step, dark: false },
       ];
@@ -46,17 +49,17 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
       const letter = asked ?? words(step.pool)[0], midi = midiOf(`${letter}4`), flat = letter.includes("b");
       return [
         { do: "say", title: `Here is ${pretty(`${letter}4`)}`, text: `${whereIs(midi, flat)} Any ${pretty(`${letter}4`)} on the piano is right.`, light: [midi] },
-        { do: "find", ...small, ...(letter.length === 1 ? { letter } : { letter: words(step.pool).find((one) => one.length === 1) ?? "C" }), count: 3, help: true, title: "Find a few", text: "They light up." },
+        ...(letter.length === 1 ? [{ do: "find", ...small, letter, count: 3, help: true, title: "Find a few", text: "They light up." } as Step] : []),
         step.check ? step : { ...step, help: true },
       ];
     }
     case "notes": {
       const pool = words(step.pool), name = asked && midiOf(asked) ? asked : pool[0], midi = midiOf(name);
-      const low = midi < 60 || step.key === "bass", hand = low ? "left" : "right";
-      const where = (step.key === "bass" && bassPlaces[name]) || places[name];
+      const low = onBass(name, step), hand = low ? "left" : "right";
+      const where = placeOf(name, step);
       const row = [...pool].sort((a, b) => midiOf(a) - midiOf(b)), at = row.indexOf(name);
       // The one beside it, if both stand on the same staff.
-      const other = [row[at - 1], row[at + 1]].find((one) => one && (step.key === "bass" || midiOf(one) < 60 === low));
+      const other = [row[at - 1], row[at + 1]].find((one) => one && onBass(one, step) === low);
       return [
         { do: "say", title: `This note is ${pretty(name)}`, text: `${where ? `It sits ${where}. ` : ""}${whereIs(midi, name.includes("b"))} ${area(midi)}`, sheet: { [hand]: `${name}w` }, plain: true, names: true, light: [midi] },
         ...(other ? [{ do: "play", music: { [hand]: `${name}q ${other} ${name} ${other}` }, help: "lit", names: true, view: "sheet", extra: true, title: "It and its neighbor", text: "Look at how high each one stands." } as Step] : []),

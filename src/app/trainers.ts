@@ -85,8 +85,9 @@ export const beatLevels: BeatLevel[] = [
   { about: "Six eighths", needs: "six-eight", time: [6, 8], bpm: 50, own: ["C4e C4e C4e", "C4q C4e"], also: ["C4q."] },
   { about: "Triplets", needs: "triplets", bpm: 60, own: ["C4t C4t C4t"], also: [quarter, pair, half] },
   { about: "Sixteenth notes", needs: "sixteenths", bpm: 52, own: ["C4s C4s C4s C4s"], also: [quarter, pair, half] },
-  { about: "Mixed sixteenths", needs: "sixteenths", bpm: 50, own: ["C4e C4s C4s", "C4s C4s C4e", "C4e. C4s"], also: [quarter, pair] },
+  { about: "Mixed sixteenths", needs: "sixteenths", bpm: 50, own: ["C4e C4s C4s", "C4s C4s C4e"], also: [quarter, pair] },
   { about: "All of it", needs: "sixteenths", bpm: 56, own: ["C4t C4t C4t", "C4s C4s C4s C4s", "C4e C4e~ C4e C4e", "C4q. C4e", "re C4e"], also: [quarter, pair] },
+  { about: "Long, then very short", needs: "chopin-prelude", bpm: 50, own: ["C4e. C4s"], also: [quarter, pair] },
 ];
 const sizes: Record<string, number> = { w: 4, h: 2, q: 1, e: 0.5, t: 1 / 3, s: 0.25 };
 export const lengthOf = (cell: string) => cell.split(" ").reduce((sum, one) => { const [, kind, dot] = /([whqets])(\.?)~?$/.exec(one)!; return sum + sizes[kind] * (dot ? 1.5 : 1); }, 0);

@@ -121,7 +121,7 @@ export const bothHands: Unit = {
     {
       id: "hold-under", title: "One hand holds", about: "A long note under a tune", minutes: 6,
       steps: [
-        { do: "play", music: holds, hands: "r", view: "sheet", title: "The right hand alone", text: "Five steps up, five steps down." },
+        { do: "play", music: holds, hands: "r", view: "sheet", title: "The right hand alone", text: "Up from C to G, then back down to C." },
         { do: "play", music: holds, hands: "l", view: "sheet", title: "The left hand alone", text: "C, G, G, C. Count to 4 on each one." },
         { do: "play", music: holds, bars: [1, 2], view: "sheet", title: "Both, two bars", text: "Press the first note of each bar with both hands. Then the left one rests on its key while the right one goes on." },
         { do: "play", music: holds, view: "sheet", title: "Both, all four", text: "Slowly. Only the first note of each bar is together." },
@@ -156,7 +156,7 @@ export const bothHands: Unit = {
       id: "three-beats", title: "Three beats", about: "3/4, and a note for 3 beats", minutes: 5,
       steps: [
         { do: "say", title: "3/4", text: "The upper number is 3 now, so each bar has 3 beats. Count 1, 2, 3, and lean on the 1.", sheet: { right: "C4q E4 G4|C4q E4 G4", time: [3, 4] } },
-        { do: "say", title: "A dot makes it 3", text: "A half note with a dot is 3 beats long. It fills the whole bar.", sheet: { right: "G4h.|G4h.", time: [3, 4] } },
+        { do: "say", title: "A dot makes it 3", text: "A half note with a dot is 3 beats long. In 3/4 it fills the whole bar.", sheet: { right: "G4h.|G4h.", time: [3, 4] } },
         { do: "beat", anyKey: true, speed: 1, music: { right: "C4q C4 C4|C4 C4 C4|C4h.|C4h.", time: [3, 4], bpm: 80 }, view: "sheet", title: "Feel it first", text: "Any one key. One, two, three." },
         { do: "play", music: { right: "C4q/1 E4 G4|G4h./5|G4q/5 E4 C4|C4h./1", left: "C3h./5|G3/1|G3|C3/5", time: [3, 4] }, view: "sheet", title: "Both hands in three", text: "One long note on the left under three on the right." },
         { do: "beat", music: { right: "C4q/1 E4 G4|G4h./5|G4q/5 E4 C4|C4h./1", left: "C3h./5|G3/1|G3|C3/5", time: [3, 4], bpm: 90 }, speed: 0.65, view: "sheet", title: "With the beat", text: "65% of full speed." },

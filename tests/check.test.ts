@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lessons } from "../src/content/course.ts";
-import { bassPlaces, cardOf, lineOf, places, type Sorting } from "../src/app/cards.ts";
+import { bassPlaces, cardOf, lineOf, places, treblePlaces, type Sorting } from "../src/app/cards.ts";
 import { recap, repair } from "../src/app/rounds.ts";
 import { read, type SongText } from "../src/app/score.ts";
 import type { Step } from "../src/app/steps.ts";
@@ -86,8 +86,13 @@ test("the words for where a note sits match the staff", () => {
     if (from === 9) truths.push("right above the top line");
     if (from === -1) truths.push("right under the lowest line");
     if (from === -2) truths.push("short line of its own, below the staff");
+    if (from === 10) truths.push("on the first short line above the staff");
+    if (from === 11) truths.push("right above the first short line");
+    if (from === 12) truths.push("on the second short line above the staff");
     assert.ok(truths.some((one) => one && words.includes(one)), `${name} is not ${words}`);
   }
+  const under = ["", "", "on the first short line", "right under the first short line", "on the second short line", "right under the second short line"];
+  for (const [name, words] of Object.entries(treblePlaces)) assert.equal(words, `${under[at("E4") - at(name)]} below the staff`, name);
 });
 test("fingers only cross over the thumb, and where the whole hand moves on purpose", () => {
   const moves = new Set(["sit", "twinkle", "silent-night"]);

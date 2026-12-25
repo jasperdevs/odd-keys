@@ -185,7 +185,7 @@ export const library: Text[] = [
       + "|G2/5 B2+D3/31 C3+G3q./51",
   },
   {
-    id: "brindisi", title: "Brindisi from La Traviata", by: "Giuseppe Verdi", level: 4, about: "The drinking song of the opera, without the small ornaments. E sharp is the white key F", bpm: 100, time: [3, 8], key: "G", pickup: true,
+    id: "brindisi", title: "Brindisi from La Traviata", by: "Giuseppe Verdi", level: 4, about: "The drinking song of the opera, without the quick extra notes. E sharp is the white key F", bpm: 100, time: [3, 8], key: "G", pickup: true,
     chords: "|G|G|G|G|G|G|D|D|G|G|G|G|G|G|G|G|D|D|G|G|D|D|G|G|D|D|D|G|D|D|D|G|D|D|D|D|G|G|G|G|C|C|G|D|G",
     right: "D4e/1|B4q.~/4|B4e D4/1 B4/4|B4 D4/1 B4/4|B4 A#4/3 B4/4|D5q.~/5|D5e C5/3 B4/2|A4/1 A4s/3 G#4/2 A4/3 B4/4|A4e/3 A4s G#4/2 A4/3 B4/4|A4q/3 G4e/2|D4/1 r D4|B4q.~/4|B4e D4/1 B4/4|B4 D4/1 B4/4"
       + "|B4 A#4/3 B4/4|D5q.~/5|D5e C5/3 B4/2|A4/1 A4s/3 G#4/2 A4/3 B4/4|A4e/3 A4s G#4/2 A4/3 B4/4|G4q/1 re|r r G4|C5q/3 C5e|C5 C5s B4/2 C5/3 D5/4|C5q/3 B4e/2|B4q/5 D4e/1|A4q/3 A4e"
@@ -209,7 +209,7 @@ export const library: Text[] = [
       + "|C3/5 E3+G3/31 C3/5 E3+G3/31|F2/5 F3+A3/21 F2/5 F3+Ab3/21|C3/5 E3+G3/31 G2/5 B2+D3/31|C3/5 E3+G3/31 C3/5",
   },
   {
-    id: "turkish-march", title: "Turkish March, the beginning", by: "Wolfgang Amadeus Mozart", level: 4, about: "From the Sonata in A, K. 331, without the small ornaments", bpm: 112, time: [2, 4], key: "Am", pickup: true,
+    id: "turkish-march", title: "Turkish March, the beginning", by: "Wolfgang Amadeus Mozart", level: 4, about: "From the Sonata in A, K. 331, without the quick extra notes", bpm: 112, time: [2, 4], key: "Am", pickup: true,
     chords: "|Am|Am|Am|Am|Em|Em|Em B|Em|C|G|C|G|Am|E|Am|E|Am|Am|Am|F|Am E|Am Dm|Am E|Am",
     right: "B4s/2 A4/1 G#4/3 A4/1|C5e/2 r D5s/3 C5/2 B4/1 C5/2|E5e/3 r F5s/4 E5/3 D#5/2 E5/1|B5/5 A5/4 G#5/3 A5/4 B5/5 A5/4 G#5/3 A5/4|C6q/5 A5e/4 C6/5|B5/3 A5/2 G5/1 A5/2|B5/3 A5/2 G5/1 A5/2"
       + "|B5/3 A5/2 G5/1 F#5/3|E5q/2 E5e F5/3|G5/4 G5 A5s/5 G5/4 F5/3 E5/2|D5q/1 E5e/2 F5/3|G5/4 G5 A5s/5 G5/4 F5/2 E5/1|D5q/3 C5e/2 D5/3|E5/4 E5 F5s/5 E5/4 D5/3 C5/2|B4q/1 C5e/2 D5/3"

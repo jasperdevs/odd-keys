@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
+import { lessons } from "../src/content/course.ts";
 import { acoustic, open, silence, robot } from "./pretend.ts";
 
 const server = await preview({ preview: { port: 5280 }, logLevel: "error" });
@@ -197,12 +198,15 @@ const checks: Record<string, () => Promise<void>> = {
   },
   async "the band plays instead of the clicks, and only when it is on"() {
     const page = await start("#song/ode");
+    await page.context().unroute(/\.mp3$/);
     await page.evaluate(() => { const { sound } = (window as any).oddkeys; (window as any).heard = []; (window as any).clicks = 0; sound.hit = (one: { what: string }) => (window as any).heard.push(one.what); const click = sound.click.bind(sound); sound.click = (...all: unknown[]) => { (window as any).clicks++; click(...all); }; });
     await page.locator(".zone", { hasText: "Band" }).click();
     await page.waitForFunction(() => (window as any).oddkeys.settings.band && /Drums/.test(document.querySelector(".text")?.textContent ?? ""));
     await page.evaluate(() => (window as any).oddkeys.setRate(5));
     await page.locator(".zone", { hasText: "With the beat" }).click();
     await page.waitForFunction(() => ["kick", "snare", "hat", "bass"].every((what) => (window as any).heard.includes(what)));
+    // Real drums and a real bass, and every file arrives.
+    await page.waitForFunction(() => (window as any).oddkeys.sound.strokes.size === 28);
     // Only the four that count in.
     assert.equal(await page.evaluate(() => (window as any).clicks), 4);
   },
@@ -499,8 +503,34 @@ const checks: Record<string, () => Promise<void>> = {
     assert.equal(await lessonsHere(), 0);
     assert.equal(await inFile(), 7);
   },
+  async "whoever starts further on still hears how to pause, and what comes after works"() {
+    const page = await start("#lesson/c-scale", { welcomed: true, from: 7, rating: 900 });
+    for (const title of ["The lowest key opens the menu", "When you are lost", "Pain is a stop sign"]) {
+      await page.waitForFunction((text) => document.querySelector("h1")?.textContent === text, title);
+      await page.evaluate(() => (window as any).oddkeys.stage.onMenu?.());
+      await page.locator(".zone", { hasText: "Skip this" }).click();
+    }
+    await page.waitForFunction(() => document.querySelector("h1")?.textContent !== "Pain is a stop sign");
+  },
+  async "somebody from an older version gets the missing lesson first, and a warm-up without anything new"() {
+    const then = Date.now() - 2 * 86_400_000, done = lessons.slice(0, 26).filter((one) => one.id !== "by-touch" && one.id !== "touch");
+    const old = { welcomed: true, lessons: { ...Object.fromEntries(done.map((one) => [one.id, { at: then, times: 1 }])), "warm-up": { at: Date.now(), times: 1 } }, notes: Object.fromEntries(["F#4", "G#4", "A#4", "C4", "D4", "E4", "F4", "G4"].map((name) => [name, { level: 1, at: then }])) };
+    const page = await start("#course", old);
+    await page.waitForFunction(() => /still missing/.test(document.querySelector(".hero")?.textContent ?? ""));
+    assert.match(await page.locator(".hero").textContent() ?? "", new RegExp(lessons.find((one) => one.id === "by-touch")!.title));
+    const again = await start("#lesson/warm-up", { ...old, lessons: { ...old.lessons, "warm-up": { at: then, times: 1 } } });
+    for (let i = 0; i < 20 && await again.locator("h1").textContent() !== "Warmed up"; i++) {
+      assert.equal(await again.locator(".stave, .sheet svg").filter({ visible: true }).count(), 0, "sheet music before it was taught");
+      assert.doesNotMatch(await again.locator("main, body").first().textContent() ?? "", /sharp|flat(?!,)|♯|♭/);
+      await again.evaluate(() => (window as any).oddkeys.stage.onMenu?.());
+      const skip = again.locator(".zone", { hasText: "Skip this" });
+      await skip.click();
+      await again.waitForTimeout(250);
+    }
+    assert.equal(await again.locator("h1").textContent(), "Warmed up");
+  },
   async "a long piece stops after a part, and the next day begins with that part"() {
-    const page = await start("#lesson/ode", { welcomed: true });
+    const page = await start("#lesson/ode", { welcomed: true, lessons: Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "ode")).map((one) => [one.id, { at: Date.now(), times: 1 }])) });
     const title = () => page.locator("h1").textContent();
     await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 9 * 60_000; });
     for (let i = 0; i < 9 && await title() !== "A good place to stop"; i++) { await page.evaluate(() => (window as any).oddkeys.stage.onMenu?.()); await page.locator(".zone", { hasText: "Skip this" }).click(); await page.waitForTimeout(250); }

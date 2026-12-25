@@ -4,6 +4,7 @@ import type { Lesson } from "../content/course.ts";
 import type { Step } from "./steps.ts";
 import { has as known } from "./compose.ts";
 import { progress } from "./store.ts";
+import { asLetters, notesTaught } from "./taught.ts";
 
 const right = ["C4/1", "D4/2", "E4/3", "F4/4", "G4/5"];
 const left = ["C3/5", "D3/4", "E3/3", "F3/2", "G3/1"];
@@ -50,7 +51,7 @@ export function drillFor(spot: string, has: (lesson: string) => boolean): Step |
     case "short": return has("eighths") ? beat("For you: eighth notes", "Two for every beat. Say 1 and 2 and.", tune(right, [1], eighths)) : null;
     case "dot": return has("dots") ? beat("For you: the dot", "Long, then short. Count 1 and 2 and.", tune(right, [1], dots)) : null;
     case "black": return has("sharps-flats") ? { do: "letters", pool: "F# C# G# Bb Eb", count: 8, once: true, title: "For you: black keys", text: "Sharp is one to the right, flat is one to the left." } : null;
-    case "chord": return has("f-and-g") ? { do: "chords", pool: has("build-chords") ? "C F G Am Dm Em" : "C F G", count: 8, title: "For you: chords", text: "In any order of their keys." } : null;
+    case "chord": return has("f-and-g") ? { do: "chords", pool: has("minor-chords") ? "C F G Am Dm Em" : "C F G", count: 8, title: "For you: chords", text: "In any order of their keys." } : null;
     case "both": {
       if (!has("together")) return null;
       const low = [["C3w/5", "G3w/1"], ["C3h/5 G3h/1", "G3h/1 C3h/5"]][has("saints") ? 1 : 0];
@@ -71,9 +72,11 @@ export function tailored(most: number, lesson?: Lesson, mind: Mind = progress.mi
   if (pair) {
     const pool = pair.map((item) => item.slice(item.indexOf(":") + 1)).join(" ");
     const [one, other] = pair.map(pretty);
-    out.push(pair[0].startsWith("note:")
+    const names = pool.split(" "), written = pair[0].startsWith("note:"), taught = notesTaught(has), read = written && names.every((name) => taught.has(name));
+    const letters = written && !read ? asLetters(names, has) : names;
+    if (read || letters) out.push(read
       ? { do: "notes", pool, count: 8, title: `For you: ${one} or ${other}?`, text: "You mixed these 2 up lately. Look for the difference before you press." }
-      : { do: "letters", pool, count: 8, title: `For you: ${one} or ${other}?`, text: "You mixed these 2 up lately. Look at the black keys beside them." });
+      : { do: "letters", pool: letters!.join(" "), count: 8, title: `For you: ${one} or ${other}?`, text: "You mixed these 2 up lately. Look at the black keys beside them." });
   }
   for (const spot of weakSpots(mind)) {
     const drill = drillFor(spot, (id) => has(id) || id === lesson?.id);
@@ -90,8 +93,10 @@ const names: Record<string, [weak: string, strong: string]> = {
 };
 const called = (spot: string, at: 0 | 1) => { const [kind, hand] = spot.split(":"); return (names[kind]?.[at] ?? "").replace("{}", hand === "l" ? "left hand" : "right hand"); };
 /** What OddKeys found out about you, to read. */
-export function noticed(mind: Mind = progress.mind): { weak: string[]; strong: string[] } {
+export function noticed(mind: Mind = progress.mind, has: (id: string) => boolean = known): { weak: string[]; strong: string[] } {
   if (mind.seen < 60) return { weak: [], strong: [] };
-  const pairs = mixUps(mind).slice(0, 2).map((pair) => `${pair.map(pretty).join(" and ")} get mixed up`);
+  // Names that no lesson has shown yet would only confuse.
+  const taught = notesTaught(has), clear = (pair: string[]) => { const names = pair.map((item) => item.slice(item.indexOf(":") + 1)); return !pair[0].startsWith("note:") || names.every((name) => taught.has(name)) || !!asLetters(names, has); };
+  const pairs = mixUps(mind).filter(clear).slice(0, 2).map((pair) => `${pair.map(pretty).join(" and ")} get mixed up`);
   return { weak: [...pairs, ...weakSpots(mind).map((spot) => called(spot, 0))].filter(Boolean).slice(0, 3), strong: strongSpots(mind).map((spot) => called(spot, 1)).filter(Boolean).slice(0, 3) };
 }

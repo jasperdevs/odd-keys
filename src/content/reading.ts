@@ -12,8 +12,8 @@ export const reading: Unit = {
     {
       id: "lines-spaces", title: "Lines and spaces", about: "Where a note can sit", minutes: 2,
       steps: [
-        { do: "say", title: "This is a staff", text: "It has five lines, with spaces between them. Every note sits on a line or in a space. You don't need any letters yet.", sheet: { right: "E4q F4 G4 A4|B4 C5 D5 E5" } },
-        { do: "say", title: "On a line", text: "The line goes right through the middle of the note.", sheet: { right: "G4w" } },
+        { do: "say", title: "This is a staff", text: "It has five lines, with spaces between them. Every note sits on a line or in a space. You don't need any letters yet, and the big sign on the left comes later.", sheet: { right: "E4q F4 G4 A4|B4 C5 D5 E5" } },
+        { do: "say", title: "On a line", text: "The line goes right through the middle of the note. Filled or hollow makes no difference yet.", sheet: { right: "G4w" } },
         { do: "say", title: "In a space", text: "The note sits between two lines and touches both.", sheet: { right: "A4w" } },
         { do: "sort", kind: "line", answers: ["Line", "Space"], count: 10, title: "Line or space?", text: "Low keys mean line. High keys mean space." },
       ],
@@ -21,7 +21,7 @@ export const reading: Unit = {
     {
       id: "up-down", title: "Up, down, or the same", about: "Follow the shape", minutes: 3,
       steps: [
-        { do: "say", title: "Notes are a picture", text: "When the notes climb, your hand goes right. When they fall, it goes left. The thin upright lines don't matter yet.", sheet: { right: "C4q D4 E4 F4|G4 F4 E4 D4" } },
+        { do: "say", title: "Notes are a picture", text: "When the notes climb, your hand goes right. When they fall, it goes left. The upright lines don't matter yet.", sheet: { right: "C4q D4 E4 F4|G4 F4 E4 D4" } },
         { do: "sort", kind: "way", answers: ["Down", "Same", "Up"], count: 10, title: "Where does it go?", text: "Look from the first note to the second one. Low keys mean down, the middle means the same, high keys mean up." },
         { do: "play", music: { right: "C4q/1 D4/2 E4/3 E4|E4/3 D4/2 C4/1 C4" }, help: "lit", names: true, view: "sheet", title: "Up, same, down", text: "The number above the first note is your finger. 1 is the thumb. The letters and the lights help you." },
       ],
@@ -54,7 +54,7 @@ export const reading: Unit = {
         { do: "play", music: { right: "C4q/1 D4/2 C4/1 D4/2|D4/2 D4 C4/1 D4/2" }, help: "lit", names: true, view: "sheet", title: "C and D, with letters", text: "One step up, one step down." },
         { do: "notes", pool: "C4 D4", count: 6, times: 3, title: "C or D?", text: "Look for the short line. Only C has it." },
         { do: "notes", pool: "C4 D4 G4", count: 9, times: 3, title: "All three", text: "Slowly. There is no clock." },
-        { do: "lines", pool: "C4 D4", moves: "steps", count: 3, title: "Short lines", text: "No letters now. Each line is new." },
+        { do: "lines", pool: "C4 D4", moves: "steps", count: 3, title: "Four notes in a row", text: "No letters now. Each row is new." },
       ],
     },
     {
@@ -77,7 +77,7 @@ export const reading: Unit = {
         { do: "play", music: { right: "C4q/1 D4/2 E4/3 E4|G4/5 F4/4 E4/3 E4" }, help: "lit", names: true, view: "sheet", title: "To E from both sides", text: "Two steps up from C. Two steps down from G." },
         { do: "notes", pool: "D4 E4", count: 6, times: 3, title: "D or E?", text: "Under the lowest line is D. On it is E." },
         { do: "notes", pool: "E4 F4", count: 6, times: 3, title: "E or F?", text: "On the lowest line is E. In the space above it is F." },
-        { do: "lines", pool: "D4 E4 F4", moves: "steps", count: 3, names: "first", title: "Short lines", text: "The first letter is there. Then follow the steps." },
+        { do: "lines", pool: "D4 E4 F4", moves: "steps", count: 3, names: "first", title: "Four notes in a row", text: "The first letter is there. Then follow the steps." },
       ],
     },
     {
@@ -103,9 +103,9 @@ export const reading: Unit = {
     {
       id: "note-lengths", title: "One beat, two beats", about: "Quarter notes and half notes", minutes: 4,
       steps: [
-        { do: "say", title: "The shape says how long", text: "You know long and short notes from your first songs. On the page, a black note with a stem is 1 beat. It is called a quarter note.", sheet: { right: "C4q C4 C4 C4" } },
+        { do: "say", title: "The shape says how long", text: "You know long and short notes from your first songs. On the page, a filled note is 1 beat, a quarter note. The thin line on it is its stem.", sheet: { right: "C4q C4 C4 C4" } },
         { do: "say", title: "Hollow is longer", text: "A hollow note with a stem is 2 beats, a half note. Press it once and hold it.", sheet: { right: "C4h C4" } },
-        { do: "sort", kind: "length", answers: ["1 beat", "2 beats"], count: 8, title: "How long?", text: "Black is 1. Hollow is 2." },
+        { do: "sort", kind: "length", answers: ["1 beat", "2 beats"], count: 8, title: "How long?", text: "Filled is 1. Hollow is 2." },
         { do: "beat", anyKey: true, music: { right: "C4q C4 C4 C4|C4h C4|C4q C4 C4h|C4q C4 C4h", bpm: 70 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "Press any one key. Count: 1, 2, 3, 4." },
         { do: "beat", music: { right: "C4q/1 C4 D4h/2|E4q/3 E4 D4h/2|C4q/1 D4/2 E4h/3|D4q/2 D4 C4h/1", bpm: 70 }, speed: 0.85, view: "sheet", title: "Notes and rhythm", text: "Only steps. Hold the hollow notes." },
       ],
@@ -168,7 +168,7 @@ export const reading: Unit = {
       steps: [
         { do: "say", title: "A curve is one breath", text: "Join the notes under it. Lift your hand a little before the next curve.", sheet: breaths },
         { do: "listen", view: "sheet", music: breaths, title: "Hear two breaths", text: "The first one asks. The second one answers." },
-        { do: "play", music: breaths, view: "sheet", title: "Now you", text: "Lean a little toward the G, then relax. End softly." },
+        { do: "play", music: breaths, view: "sheet", title: "Now you", text: "Get a little louder toward the G, then softer again. End softly." },
         { do: "beat", music: breaths, view: "sheet", speed: 0.7, title: "With the beat", text: "Breathe between the curves, but keep the count going." },
         { do: "say", title: "Soft and loud on the page", text: "The letter p is short for piano, soft. The letter f is short for forte, loud. They stand under the notes. This f has nothing to do with the note F.", sheet: { right: "C4q D4 E4 C4|C4 D4 E4 C4", dynamics: "f|p" } },
         { do: "play", music: { right: "C4q/1 D4 E4 C4|C4 D4 E4 C4", dynamics: "f|p" }, view: "sheet", title: "Say it, then echo it", text: "The first bar loud, the second bar soft." },

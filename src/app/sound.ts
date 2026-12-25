@@ -17,6 +17,10 @@ export const recorded = (["middle", "loud", "soft"] as Touch[]).flatMap((touch) 
 /** The highest string was recorded a semitone too high. This brings it in line with its neighbors, in semitones. */
 export const sharp = (recording: number) => (recording === 108 ? -0.6 : 0);
 
+/** How many recordings there are of each stroke, and how loud each kind is beside the piano. */
+const strokes: Record<string, number> = { kick: 4, snare: 4, stick: 4, hat: 8, "bass-36": 2, "bass-39": 2, "bass-42": 2, "bass-45": 2 };
+const levels = { kick: 0.42, snare: 0.34, stick: 0.4, hat: 0.13, bass: 0.7 };
+
 interface Voice { source: AudioBufferSourceNode; gain: GainNode }
 
 class Sound {
@@ -272,10 +276,38 @@ class Sound {
     source.start(at);
   }
   private knock: AudioBuffer | null = null;
-  /** One drum or bass note of the band. All of it is calculated, so there is nothing to load. */
+  /** The band is a real drum kit and a plucked double bass. A few strokes of each, so that no two in a row are the same. */
+  private strokes = new Map<string, AudioBuffer>();
+  private turns = new Map<string, number>();
+  private bandLoading: Promise<unknown> | null = null;
+  loadBand(): Promise<unknown> {
+    if (!this.context) return Promise.resolve();
+    const { context } = this;
+    return this.bandLoading ??= Promise.all(Object.entries(strokes).flatMap(([what, many]) => Array.from({ length: many }, (_, i) => `${what}-${i + 1}`)).map(async (name) => {
+      try { this.strokes.set(name, await context.decodeAudioData(await (await fetch(`${import.meta.env.BASE_URL}assets/sounds/band/${name}.mp3`)).arrayBuffer())); } catch { /* That stroke is calculated. */ }
+    }));
+  }
+  /** Plays a recorded stroke. Says no when it isn't here yet. */
+  private stroke(one: Hit, ms: number, at: number): boolean {
+    const kind = one.what === "bass" ? `bass-${Math.min(45, 36 + Math.round((one.midi - 36) / 3) * 3)}` : one.what;
+    const turn = (this.turns.get(kind) ?? 0) % strokes[kind] + 1, buffer = this.strokes.get(`${kind}-${turn}`);
+    if (!buffer) return false;
+    this.turns.set(kind, turn);
+    const source = new AudioBufferSourceNode(this.context!, { buffer }), gain = new GainNode(this.context!, { gain: one.what === "bass" ? levels.bass : levels[one.what] * one.loud });
+    source.connect(gain).connect(this.out);
+    if (one.what === "bass") {
+      source.playbackRate.value = 2 ** ((one.midi - Number(kind.slice(5))) / 12);
+      gain.gain.setTargetAtTime(0, at + real(ms) / 1000, 0.05);
+    }
+    source.start(at);
+    if (one.what === "bass") source.stop(at + real(ms) / 1000 + 0.4);
+    return true;
+  }
+  /** One drum or bass note of the band. Until the recordings are here, it is calculated. */
   hit(one: Hit, ms: number, wait = 0) {
     if (!this.context || this.silent) return;
     const context = this.context, at = context.currentTime + real(wait) / 1000;
+    if (this.stroke(one, ms, at)) return;
     const gain = new GainNode(context, { gain: 0 });
     gain.connect(this.out);
     const fall = (loud: number, seconds: number) => { gain.gain.setValueAtTime(loud, at); gain.gain.exponentialRampToValueAtTime(0.001, at + seconds); return at + seconds; };

@@ -51,9 +51,15 @@ export function lineOf(pool: string[], moves: Moves, seen: Set<string>, fingers 
 
 /** The same three notes from the bass staff, where they are above the lines. */
 export const bassPlaces: Record<string, string> = { C4: "on the first short line above the staff", D4: "right above the first short line", E4: "on the second short line above the staff" };
+/** And from the treble staff, where they are below it. */
+export const treblePlaces: Record<string, string> = { B3: "right under the first short line below the staff", A3: "on the second short line below the staff", G3: "right under the second short line below the staff" };
+export interface OnStaff { key?: string }
+/** Which staff a note stands on. Without a key, middle C and higher stand on the treble staff. */
+export const onBass = (name: string, { key }: OnStaff) => key === "bass" || (key !== "treble" && Number(name.at(-1)) < 4);
+export const placeOf = (name: string, { key }: OnStaff): string | undefined => (key === "bass" ? bassPlaces[name] : key === "treble" ? treblePlaces[name] : undefined) ?? places[name];
 /** How to find a note on the page, starting from something you can see. */
 export const places: Record<string, string> = {
   C4: "on a short line of its own, below the staff", D4: "right under the lowest line", E4: "on the lowest line", F4: "in the space right under the G line", G4: "on the line inside the curl",
-  A4: "in the space right above the G line", B4: "on the middle line", C5: "in the third space", D5: "on the fourth line", E5: "in the top space", F5: "on the top line", G5: "right above the top line",
+  A4: "in the space right above the G line", B4: "on the middle line", C5: "in the third space", D5: "on the fourth line", E5: "in the top space", F5: "on the top line", G5: "right above the top line", A5: "on the first short line above the staff", B5: "right above the first short line", C6: "on the second short line above the staff",
   G2: "on the lowest line", A2: "in the lowest space", B2: "on the second line", C3: "in the second space", D3: "on the middle line", E3: "in the space right under the F line", F3: "on the line between the two dots", G3: "in the space right above the F line", A3: "on the top line", B3: "right above the top line",
 };

@@ -12,7 +12,7 @@ test("two and four answer one and three, and in three the first beat is heavy", 
   const four = band(score({ right: "C4w" }));
   assert.deepEqual([says(four, "kick"), says(four, "snare")], [[0, 96], [48, 144]]);
   const three = band(score({ right: "C4h.", time: [3, 4] }));
-  assert.deepEqual([says(three, "kick"), says(three, "snare")], [[0], [48, 96]]);
+  assert.deepEqual([says(three, "kick"), says(three, "stick")], [[0], [48, 96]]);
   const six = band(score({ right: "C4h.", time: [6, 8] }));
   assert.deepEqual([says(six, "kick"), says(six, "snare"), says(six, "hat").length], [[0], [72], 6]);
 });
@@ -25,6 +25,13 @@ test("the bass plays the chord letters, or the lowest key of the left hand", () 
   assert.deepEqual(bass({ right: "C4w|C4w", chords: "C G/B|Am" }), [36, 47, 45, 45]);
   assert.deepEqual(bass({ right: "C4w", left: "E3+G3h F3" }), [40, 41]);
   assert.deepEqual(bass({ right: "C4w" }), []);
+});
+test("no two strokes are quite the same, but a song always sounds the same, and no stroke is late enough to pull you off the beat", () => {
+  const four = score({ right: "C4w|C4w|C4w|C4w" }), hits = band(four), hats = hits.flatMap((hit) => (hit.what === "hat" ? [hit] : []));
+  assert.deepEqual(hits, band(four));
+  assert.ok(new Set(hats.map((hat) => hat.loud.toFixed(3))).size > 16);
+  assert.ok(hats.every((hat) => hat.late! >= 0 && hat.late! <= 6));
+  assert.equal(says(hits, "snare").at(-1), 3 * 192 + 168);
 });
 test("in every song all hits are inside of the bars that are played", () => {
   for (const { id, score } of songs) {

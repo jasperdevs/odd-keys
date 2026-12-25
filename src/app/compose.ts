@@ -13,9 +13,9 @@ interface Place { key: string; /** Five keys under five fingers. */ right: strin
 /** In each place both hands stay where they are, so nobody has to reach or jump without having learned it. */
 const places: Place[] = [
   { key: "C", needs: "hot-cross-buns", right: ["C4", "D4", "E4", "F4", "G4"], bass: { I: "C3/5", IV: "F3/2", V: "G3/1" }, full: { I: "C3+E3+G3/531", IV: "C3+F3+A3/521", V: "B2+D3+G3/531" }, names: { I: "C", IV: "F", V: "G" } },
-  { key: "G", needs: "g-major", right: ["G4", "A4", "B4", "C5", "D5"], bass: { I: "G3/5", IV: "C4/2", V: "D4/1" }, full: { I: "G3+B3+D4/531", IV: "G3+C4+E4/521", V: "F#3+A3+D4/531" }, names: { I: "G", IV: "C", V: "D" } },
+  { key: "G", needs: "g-major", right: ["G4", "A4", "B4", "C5", "D5"], bass: { I: "G2/5", IV: "C3/2", V: "D3/1" }, full: { I: "G2+B2+D3/531", IV: "G2+C3+E3/521", V: "F#2+A2+D3/531" }, names: { I: "G", IV: "C", V: "D" } },
   { key: "F", needs: "f-major", right: ["F4", "G4", "A4", "Bb4", "C5"], bass: { I: "F3/5", IV: "Bb3/2", V: "C4/1" }, full: { I: "F3+A3+C4/531", IV: "F3+Bb3+D4/521", V: "E3+G3+C4/531" }, names: { I: "F", IV: "Bb", V: "C" } },
-  { key: "Am", needs: "minor", right: ["A4", "B4", "C5", "D5", "E5"], bass: { I: "A3/5", IV: "D4/2", V: "E4/1" }, full: { I: "A3+C4+E4/531", IV: "A3+D4+F4/521", V: "G#3+B3+E4/531" }, names: { I: "Am", IV: "Dm", V: "E" } },
+  { key: "Am", needs: "minor", right: ["A4", "B4", "C5", "D5", "E5"], bass: { I: "A2/5", IV: "D3/2", V: "E3/1" }, full: { I: "A2+C3+E3/531", IV: "A2+D3+F3/521", V: "G#2+B2+E3/531" }, names: { I: "Am", IV: "Dm", V: "E" } },
 ];
 /** Which of the five keys belong to a chord. */
 const inside: Record<Chord, number[]> = { I: [0, 2, 4], IV: [0, 3], V: [1, 4] };
