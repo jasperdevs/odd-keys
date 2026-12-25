@@ -64,7 +64,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
       stage.mark(midi, right);
       knew(name, right);
       if (right) { score++; stage.tell(""); }
-      else { left--; missed = name; stage.tell(`That one was ${pretty(name)}.`, "wrong"); }
+      else { left--; missed = name; stage.tell(`That one was ${pretty(name)}.`, "wrong", pretty(name)); }
       paint();
       if (!left) done(); else next();
     });

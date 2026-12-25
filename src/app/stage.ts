@@ -68,12 +68,12 @@ class Stage {
     voice.say(aloud, 250);
   }
   /** One line about what just happened. */
-  tell(text: string, kind: "" | "good" | "wrong" = "") {
+  tell(text: string, kind: "" | "good" | "wrong" = "", aloud = text) {
     this.note.textContent = text;
     this.note.className = `note ${kind}`;
     if (kind) this.teacher.mood(kind);
     // Somebody who looks at the keys has to hear what went wrong.
-    if (kind === "wrong" && text) voice.say(text, 180);
+    if (kind === "wrong" && aloud) voice.say(aloud, 120);
   }
   /** Shows on both pianos whether a key was right. */
   mark(midi: number, right: boolean) {
@@ -142,6 +142,7 @@ class Stage {
     let many = false;
     try {
       return await life.promise<number>((done) => {
+        this.keyboard.range = [settings.low, settings.high];
         const pick = (at: number) => { this.keyboard.flashZone(at); done(at); };
         if (!hidden) this.keyboard.zones(choices.map((choice, at) => ({ ...choice, run: () => pick(at) }) satisfies Zone));
         this.wants = { kind: "choose", count: choices.length, main };

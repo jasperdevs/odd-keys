@@ -2,10 +2,11 @@ import "@fontsource-variable/onest";
 import "../tokens.css";
 import "../piano.css";
 import "./app.css";
+import { pack, unpack } from "./backup.ts";
 import { lessonOf, lessons, units, type Lesson } from "../content/course.ts";
 import { songs } from "../content/songs.ts";
 import { now, setRate } from "./clock.ts";
-import { el, icons, svg } from "./dom.ts";
+import { calm, el, icons, svg } from "./dom.ts";
 import { input } from "./input.ts";
 import { openMidi, scoreOf, type Saved } from "./midifile.ts";
 import { playLesson, refreshed, stepsOf, warmUp } from "./player.ts";
@@ -30,6 +31,20 @@ const pianoName = el("span");
 const piano = el("button", { type: "button", class: "chip", onclick: () => go("#connect") }, icons.piano(), pianoName);
 const back = el("button", { type: "button", class: "icon", "aria-label": "All lessons", title: "All lessons", onclick: () => go("#course") }, icons.back());
 const menuButton = el("button", { type: "button", class: "icon", "aria-label": "Menu", title: "Menu (lowest key)", onclick: () => stage.onMenu?.() }, icons.menu());
+const voiceButton = el("button", { type: "button", class: "icon voice", onclick: (event: MouseEvent) => { turnVoice(!settings.voice); if (event.detail) voiceButton.blur(); } }, icons.voice());
+function turnVoice(on: boolean) {
+  settings.voice = on;
+  saveSettings();
+  if (!on) voice.quiet();
+  paintVoice();
+}
+function paintVoice() {
+  voiceButton.classList.toggle("off", !settings.voice);
+  voiceButton.setAttribute("aria-pressed", String(settings.voice));
+  voiceButton.title = settings.voice ? "Turn the teacher's voice off" : "Turn the teacher's voice on";
+  voiceButton.setAttribute("aria-label", "Teacher's voice");
+}
+paintVoice();
 const homeLink = el("a", { href: "../", class: "brand", "aria-label": "OddKeys website" }, name());
 const tabs = el("nav", { "aria-label": "Pages" }, el("a", { href: "#course" }, "Course"), el("a", { href: "#songs" }, "Songs"));
 const top = {
@@ -43,7 +58,7 @@ const top = {
   },
   name(title: string, about: string) { where.replaceChildren(el("b", {}, title), about ? el("small", {}, about) : ""); },
 };
-const header = el("header", {}, homeLink, back, where, bar, tabs, el("div", { class: "tools" }, piano, menuButton, el("button", { type: "button", class: "icon", "aria-label": "Settings", title: "Settings", onclick: openSettings }, icons.settings())));
+const header = el("header", {}, homeLink, back, where, bar, tabs, el("div", { class: "tools" }, piano, voiceButton, menuButton, el("button", { type: "button", class: "icon", "aria-label": "Settings", title: "Settings", onclick: openSettings }, icons.settings())));
 const main = el("main", {}, stage.scene, stage.page);
 app.append(header, main, stage.board);
 
@@ -90,6 +105,7 @@ async function open() {
   await new Promise((done) => setTimeout(done));
   if (mine.ended) return;
   stage.onMenu = null;
+  stage.pedalGoesOn = true;
   stage.clear();
   document.querySelector("dialog[open]")?.remove();
   const [page, about] = location.hash.replace("#", "").split("/");
@@ -110,9 +126,12 @@ async function lesson(id: string, mine: Scope) {
   const found = id === "warm-up" ? warmUp() : lessonOf(id);
   if (!found) return go("#course");
   layout("play");
-  const after = await playLesson(found, mine, top);
-  if (id === "warm-up") refreshed(found);
-  if (after === "home") go("#course");
+  let after = await playLesson(found, mine, top);
+  if (id === "warm-up") {
+    if (after !== "left") refreshed(found);
+    while (after === "again") after = await playLesson(found, mine, top);
+  }
+  if (after === "home" || after === "left") go("#course");
   else if (after === "again") void open();
   else go(`#lesson/${after.lesson}`);
 }
@@ -144,7 +163,7 @@ async function browse(mine: Scope, rows: HTMLElement[], start: number, act: stri
     rows[at]?.removeAttribute("aria-current");
     at = Math.max(0, Math.min(rows.length - 1, next));
     rows[at]?.setAttribute("aria-current", "true");
-    if (move) rows[at]?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (move) rows[at]?.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
   };
   choose(at, false);
   if (at) rows[at]?.scrollIntoView({ block: "center" }); else stage.page.scrollTop = 0;
@@ -320,30 +339,65 @@ async function who(mine: Scope) {
   if (byItself) { settings.mine = "piano"; settings.examples = "piano"; }
   else {
     settings.examples = "computer";
-    stage.say("Where do you want to hear yourself?", "OddKeys plays its examples on this computer. So with headphones, plug them in here, choose This computer, and turn the piano down.");
+    stage.say("Where do you want to hear yourself?", "OddKeys plays its examples on this computer. So with headphones, plug them in here, choose This computer, and turn the piano's volume to 0.");
     settings.mine = await stage.choose(mine, [{ label: "From my piano" }, { label: "From this computer", main: true }]) === 0 ? "piano" : "computer";
   }
   saveSettings();
 }
 
+/** Your progress, settings, and songs as one file. */
+function saveCopy() {
+  const link = el("a", { href: URL.createObjectURL(new Blob([pack(progress, settings, files())], { type: "application/json" })), download: `oddkeys-${today()}.json` });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
+/** Shows what is in the file first, because it takes the place of what is here. */
+async function loadCopy(file: File | undefined, note: HTMLElement) {
+  if (!file) return;
+  try {
+    const copy = unpack(await file.text());
+    const count = (all: object) => lessons.filter((one) => one.id in all).length;
+    const done = count(copy.progress.lessons);
+    const day = copy.saved && !Number.isNaN(Date.parse(copy.saved)) ? ` from ${new Date(copy.saved).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : "";
+    note.replaceChildren(el("span", {}, `This copy${day} has ${done} finished ${done === 1 ? "lesson" : "lessons"} and a rating of ${Math.round(copy.progress.rating)}. It replaces what is saved here: ${count(progress.lessons)} finished, rating ${progress.rating}.`),
+      el("button", { type: "button", class: "button main", onclick: () => {
+        try { keep(copy.files as Saved[]); } catch { note.textContent = "There is not enough room for the songs in this browser."; return; }
+        // How the piano is connected belongs to this computer and not to the copy.
+        const { way, late, low, high } = settings;
+        Object.assign(progress, copy.progress);
+        Object.assign(settings, copy.settings, { way, late, low, high });
+        save();
+        saveSettings();
+        location.hash = "#course";
+        location.reload();
+      } }, "Replace"));
+  } catch (error) { note.textContent = (error as Error).message; }
+}
+
 function openSettings() {
   const dialog = el("dialog", { class: "settings", "aria-labelledby": "settings-title" });
   const line = (title: string, about: string, control: HTMLElement) => el("label", { class: "line" }, el("span", {}, el("b", {}, title), el("small", {}, about)), control);
-  const toggle = (key: "letters" | "falling" | "click" | "sounds" | "voice") => el("input", { type: "checkbox", role: "switch", checked: settings[key], onchange: (event: Event) => { settings[key] = (event.target as HTMLInputElement).checked; saveSettings(); stage.keyboard.names(settings.letters ? "all" : "c"); } });
+  const toggle = (key: "letters" | "falling" | "click" | "sounds" | "voice") => el("input", { type: "checkbox", role: "switch", checked: settings[key], onchange: (event: Event) => { settings[key] = (event.target as HTMLInputElement).checked; if (key === "voice") turnVoice(settings.voice); saveSettings(); if (key === "letters") stage.keyboard.names(settings.letters ? "all" : "c"); } });
   const choice = <K extends "mine" | "examples">(key: K, options: [string, string][]) => el("select", { onchange: (event: Event) => { settings[key] = (event.target as HTMLSelectElement).value as never; saveSettings(); if (key === "examples") [60, 64, 67].forEach((midi, i) => sound.note(midi, 700, 0.55, i * 260)); } }, ...options.map(([value, label]) => el("option", { value, selected: settings[key] === value }, label)));
   let sure = false;
+  const note = el("div", { class: "copy-note", role: "status" });
+  const chooser = el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (event: Event) => { const from = event.target as HTMLInputElement; void loadCopy(from.files?.[0], note); from.value = ""; } });
   const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget everything"; return; } forget(); dialog.close(); go("#course"); } }, "Start over");
   dialog.append(
     el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
-    line("Your own keys", "Who makes the sound when you play.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
+    line("Your own keys", "Who makes the sound when you play. If it is this computer, turn the piano's own volume to 0.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
     line("Examples", "Where OddKeys plays for you. If My piano stays silent, it can't do it.", choice("examples", [["computer", "This computer"], ["piano", "My piano"]])),
-    line("Volume", "Of this computer's piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.volume, oninput: (event: Event) => { settings.volume = Number((event.target as HTMLInputElement).value); sound.volume(); saveSettings(); }, onchange: () => sound.note(60, 500) })),
+    line("Piano volume", "Of this computer's piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.volume, oninput: (event: Event) => { settings.volume = Number((event.target as HTMLInputElement).value); sound.volume(); saveSettings(); }, onchange: () => sound.note(60, 500) })),
     line("Teacher's voice", voice.able ? "Reads out what is on the screen, and what went wrong." : "This browser has no English voice.", toggle("voice")),
+    line("Teacher's volume", "Only the voice, not the piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.voiceVolume, oninput: (event: Event) => { settings.voiceVolume = Number((event.target as HTMLInputElement).value); saveSettings(); }, onchange: () => voice.say("This is how loud I am.") })),
+    line("Voice speed", "Change it to hear how it sounds.", el("select", { onchange: (event: Event) => { settings.voiceSpeed = Number((event.target as HTMLSelectElement).value); saveSettings(); voice.say("This is how I talk now."); } }, ...([[0.8, "Slow"], [1, "Normal"], [1.25, "Quick"], [1.5, "Very quick"]] as [number, string][]).map(([value, label]) => el("option", { value, selected: settings.voiceSpeed === value }, label)))),
     line("Click", "Keeps the beat while you play.", toggle("click")),
     line("Falling notes", "Under the sheet music. You learn to read without them.", toggle("falling")),
     line("Letters on the keys", "Turn them off when you know them.", toggle("letters")),
     line("Sounds", "High notes when something is done, a low one for a wrong key.", toggle("sounds")),
-    line("Progress", "It is only saved in this browser.", reset),
+    el("div", { class: "line" }, el("span", {}, el("b", {}, "Your progress"), el("small", {}, "It is only saved in this browser. Keep a copy as a file, or take it to another browser.")), el("span", { class: "pair" }, el("button", { type: "button", class: "button", onclick: saveCopy }, "Save a copy"), el("button", { type: "button", class: "button", onclick: () => chooser.click() }, "Load a copy"), chooser)),
+    note,
+    el("div", { class: "line" }, el("span", {}, el("b", {}, "Start over"), el("small", {}, "Deletes your progress. Save a copy first if you want it back.")), reset),
     el("div", { class: "end" }, el("button", { type: "button", class: "button main", onclick: () => dialog.close() }, "Done")),
   );
   dialog.addEventListener("close", () => dialog.remove());

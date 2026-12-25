@@ -133,7 +133,7 @@ export const units: Unit[] = [
           { do: "play", music: song("mary"), bars: [5, 8], help: "lit", view: "falling", title: "The second half", text: "It starts the same way." },
           { do: "play", music: song("mary"), view: "falling", title: "All of it", text: "Try not to look at your hand all the time." },
           { do: "beat", music: song("mary"), view: "falling", speed: 0.7, title: "With the beat", text: "70% of full speed." },
-          { do: "beat", music: song("mary"), view: "falling", speed: 0.9, title: "A little faster", text: "90% now." },
+          { do: "beat", music: song("mary"), view: "falling", speed: 0.9, title: "With the beat again", text: "90% now." },
         ],
       },
       {
@@ -153,7 +153,7 @@ export const units: Unit[] = [
           { do: "play", music: song("ode-first"), bars: [5, 8], help: "lit", view: "falling", title: "Nearly the same again", text: "Only the end is different." },
           { do: "play", music: song("ode-first"), view: "falling", title: "All of it", text: "Slowly and evenly is better than fast." },
           { do: "beat", music: song("ode-first"), view: "falling", speed: 0.6, title: "With the beat", text: "60% of full speed." },
-          { do: "beat", music: song("ode-first"), view: "falling", speed: 0.8, title: "A little faster", text: "80% now." },
+          { do: "beat", music: song("ode-first"), view: "falling", speed: 0.8, title: "With the beat again", text: "80% now." },
         ],
       },
       {
@@ -252,7 +252,7 @@ export const units: Unit[] = [
           { do: "play", music: song("jingle-first"), bars: [5, 8], view: "sheet", title: "Then the Fs", text: "Bar 8 jumps from D up to G." },
           { do: "play", music: song("jingle-first"), bars: [9, 16], view: "sheet", title: "Again, with the real ending", text: "Only the last two bars are new." },
           { do: "beat", music: song("jingle-first"), view: "sheet", speed: 0.6, title: "With the beat", text: "60% of full speed." },
-          { do: "beat", music: song("jingle-first"), view: "sheet", speed: 0.8, title: "A little faster", text: "80% now." },
+          { do: "beat", music: song("jingle-first"), view: "sheet", speed: 0.8, title: "With the beat again", text: "80% now." },
         ],
       },
     ],

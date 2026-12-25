@@ -25,6 +25,7 @@ header nav a:hover { background: var(--quiet-ground); }
 header nav a[aria-current] { background: var(--ink); color: var(--paper); }
 .tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .icon { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; }
+.voice .cross, .voice.off .waves { display: none; } .voice.off .cross { display: inline; }
 .icon:hover { background: var(--quiet-ground); }
 .chip { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 550; font-size: var(--size-quiet); white-space: nowrap; }
 .chip.on { background: none; color: var(--quiet); font-weight: 400; }
@@ -207,6 +208,10 @@ main { min-height: 0; overflow: hidden; }
 .scene:has(.ways) { justify-content: center; } .scene:has(.ways) .middle { flex: 0 1 auto; margin-top: 32px; }
 .settings { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 24px; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); }
 .settings::backdrop { background: rgb(0 0 0 / 0.45); }
+.line .pair { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.copy-note { display: flex; align-items: center; gap: 16px; }
+.copy-note:empty { display: none; } .copy-note:not(:empty) { margin-block: 4px 8px; padding: 14px 16px; border-radius: 12px; background: var(--quiet-ground); }
+.copy-note .button { flex: none; }
 .settings h2 { margin-bottom: 8px; font-size: 1.75rem; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 60px; padding-block: 6px; }
 .line span { display: grid; line-height: 1.35; }
@@ -246,5 +251,5 @@ main { min-height: 0; overflow: hidden; }
 }
 /* On a phone the big buttons stay in view while the piano itself can be moved. */
 @media (max-width: 1059px) { .zones { position: sticky; left: 0; width: 100vw; } .with-falling .zones { position: sticky; inset: auto; } }
-@media (max-width: 640px) { header { padding-inline: 12px 8px; } header nav { margin-left: 8px; } header nav a { padding: 0 10px; } .zone { padding-inline: 4px; font-size: 0.875rem; } .zone small { font-size: 0.75rem; } .name { height: 26px; } }
+@media (max-width: 640px) { .line:has(.pair), .copy-note { flex-wrap: wrap; } .line .pair { justify-content: flex-start; } #app[data-page="list"] .voice { display: none; } header { padding-inline: 12px 8px; } header nav { margin-left: 8px; } header nav a { padding: 0 10px; } .zone { padding-inline: 4px; font-size: 0.875rem; } .zone small { font-size: 0.75rem; } .name { height: 26px; } }
 @media (max-height: 640px) { .zones { min-height: 50px; } .zone small { display: none; } .falling { height: 90px; } }

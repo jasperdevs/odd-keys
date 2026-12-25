@@ -9,6 +9,10 @@ export interface Settings {
   sounds: boolean;
   /** The teacher reads out what is on the screen. */
   voice: boolean;
+  /** How quickly the teacher speaks. 1 is normal. */
+  voiceSpeed: number;
+  /** How loud the teacher is, apart from the piano. */
+  voiceVolume: number;
   letters: boolean;
   falling: boolean;
   /** How the piano was connected last time. */
@@ -52,12 +56,16 @@ const load = <T extends object>(name: string, start: T): T => {
 };
 const put = (name: string, what: object) => { try { localStorage.setItem(name, JSON.stringify(what)); } catch { /* private window: it lasts until you close it */ } };
 
-const nothing = (): Progress => ({ lessons: {}, open: {}, songs: {}, notes: {}, days: [], minutes: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false });
-export const settings = load<Settings>("oddkeys.settings", { mine: "computer", examples: "computer", volume: 0.8, click: true, sounds: true, voice: true, letters: true, falling: false, way: "", low: 21, high: 108, late: 0 });
+export const nothing = (): Progress => ({ lessons: {}, open: {}, songs: {}, notes: {}, days: [], minutes: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false });
+export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, click: true, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, letters: true, falling: false, way: "", low: 21, high: 108, late: 0 });
+export const settings = load<Settings>("oddkeys.settings", usual());
+// No piano is that small. A wrong key was pressed twice when it was measured.
+if (!(settings.low >= 21 && settings.low <= 48)) settings.low = 21;
+if (!(settings.high >= 72 && settings.high <= 108)) settings.high = 108;
 export const progress = load<Progress>("oddkeys.progress", nothing());
 export const saveSettings = () => put("oddkeys.settings", settings);
 export const save = () => put("oddkeys.progress", progress);
-export function forget() { Object.assign(progress, nothing(), { welcomed: true }); save(); }
+export function forget() { Object.assign(progress, nothing(), { welcomed: true }); Object.assign(settings, { low: 21, high: 108 }); save(); saveSettings(); }
 
 export const today = () => new Date().toLocaleDateString("sv");
 export function playedToday() { if (!progress.days.includes(today())) { progress.days.push(today()); save(); } }

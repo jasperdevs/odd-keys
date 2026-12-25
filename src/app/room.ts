@@ -4,6 +4,7 @@ import { pick, type Hands, type Score } from "./score.ts";
 import { Scope, Stop } from "./scope.ts";
 import { count, levelOf } from "./rating.ts";
 import { hardest, showResult } from "./result.ts";
+import { input } from "./input.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { handsOf } from "./steps.ts";
@@ -65,6 +66,7 @@ export async function room(score: Score, scope: Scope, top: Top): Promise<void> 
         }
         if (chosen === 5) {
           const outcome = await beatMode(life, { ...about, speed: speeds[speed] });
+          if (outcome.empty) { message = input.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : "No key was pressed, so nothing was counted."; continue; }
           const { title, text } = review(outcome, score);
           if (!part && hands[hand] === all) {
             const best = progress.songs[score.id];

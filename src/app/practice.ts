@@ -20,6 +20,8 @@ export interface Outcome { notes: number; right: number; wrong: number; late: nu
   hit: number; rhythm: number; held: number | null;
   /** Something to say about loud and soft, if the piece asks for it. */
   dynamics?: string;
+  /** Nobody played, or the piano was gone. Then it says nothing about you. */
+  empty?: boolean;
   /** How hard the keys were pressed, by hand. */
   touch: Record<Hand, number[]> }
 
@@ -37,6 +39,14 @@ export function explain(played: number, wanted: number[], flat = false): string 
   if (Math.abs(away) === 1) return `That was ${was}. ${is} is right beside it, ${away > 0 ? "to the right" : "to the left"}.`;
   if (isBlack(played) || isBlack(target)) return `That was ${was}. ${is} is further ${away > 0 ? "right" : "left"}.`;
   return `That was ${was}. ${is} is ${whites} white ${whites === 1 ? "key" : "keys"} further ${away > 0 ? "right" : "left"}.`;
+}
+
+/** The same for the ear: short, because the hands go on. The first time only the direction, so that you find it yourself. */
+export function brief(played: number, wanted: number[], known: boolean, flat = false): string {
+  const target = [...wanted].sort((a, b) => Math.abs(a - played) - Math.abs(b - played))[0];
+  const way = target > played ? "Higher" : "Lower";
+  if (!known) return `${way}.`;
+  return (target - played) % 12 === 0 ? `${way} ${pretty(letterOf(target, flat))}.` : `${pretty(letterOf(target, flat))}.`;
 }
 
 /** The number of a bar as it stands on the sheet. An upbeat doesn't count. */
@@ -86,7 +96,9 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
     const light = () => stage.light(lightsFor(moment.notes));
     if (help === "lit") light(); else stage.light([]);
     clearTimeout(timer);
-    if (help !== "lit") timer = after(help === "stuck" ? patience() : 9000, light);
+    const letters = () => listOf(wanted.filter((key) => !struck.has(key)).map((key) => pretty(letterOf(key, flat))));
+    // Whoever is stuck and looks at the keys hears the letter, too.
+    if (help !== "lit") timer = after(help === "stuck" ? patience() : 9000, () => { light(); voice.next(letters()); });
     const shown = now();
     let slips = 0;
     let begun = 0;
@@ -117,7 +129,7 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
           bars.set(moment.bar, (bars.get(moment.bar) ?? 0) + 1);
           stage.mark(midi, false);
           const open = wanted.filter((key) => !struck.has(key));
-          stage.tell(explain(midi, open, flat), "wrong");
+          stage.tell(explain(midi, open, flat), "wrong", brief(midi, open, slips > 1 || help === "lit", flat));
           if (help === "stuck" || slips > 1) light();
         });
       });
@@ -240,8 +252,10 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     const one = down.get(midi);
     if (one) { lengths.push(time - one.time >= one.length * 0.6); down.delete(midi); }
   });
+  let played = 0;
   scope.onDown(({ midi, velocity, time }) => {
     if (!begun) return;
+    played++;
     const near = wanted.filter((one) => !one.state && (part.anyKey || one.note.midi === midi)).map((one) => ({ one, off: time - one.at - settings.late })).filter(({ off }) => Math.abs(off) <= reach);
     const best = near.sort((a, b) => Math.abs(a.off) - Math.abs(b.off))[0];
     if (!best) {
@@ -271,7 +285,8 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
 
   stage.menuKey(!wanted.some(({ note }) => note.midi === settings.low));
   await voice.ready();
-  await beats(scope, score, {
+  const lost = scope.promise<"lost">((done) => scope.atEnd(input.on("change", () => { if (input.waiting) done("lost"); })));
+  const ended = await Promise.race([lost, beats(scope, score, {
     from, to, speed, clicks: settings.click, countIn: true,
     onFrame(at, time) {
       if (!begun) {
@@ -293,7 +308,14 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
         if (key !== shown) { shown = key; stage.light(lightsFor(soon.map(({ note }) => note))); }
       }
     },
-  });
+  })]);
+  if (ended === "lost" || !played) {
+    stage.wants = { kind: "nothing" };
+    stage.light([]);
+    scope.end();
+    outcome.empty = true;
+    return outcome;
+  }
   await scope.wait(reach);
   stage.wants = { kind: "nothing" };
   stage.light([]);

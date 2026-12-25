@@ -9,12 +9,12 @@ import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { input } from "./input.ts";
 import { learn, run, setLevel, type Step } from "./steps.ts";
-import { due, playedToday, progress, save } from "./store.ts";
+import { due, playedToday, progress, save, today } from "./store.ts";
 
 /** A song becomes its single steps, so that you can go back or skip in small pieces. */
 export const stepsOf = (lesson: Lesson): Step[] => lesson.steps.flatMap((step) => (step.do === "learn" ? learn(step.music, step) : [step]));
 
-export type After = "home" | "again" | { lesson: string };
+export type After = "home" | "again" | { lesson: string } | "left";
 export interface Top { progress(done: number, all: number): void; name(title: string, about: string): void }
 
 export async function menu(scope: Scope): Promise<"go" | "again" | "back" | "skip" | "leave"> {
@@ -38,7 +38,8 @@ async function settle(scope: Scope) {
 export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promise<After> {
   const steps = stepsOf(lesson);
   const began = Date.now();
-  let at = progress.open[lesson.id] ?? 0;
+  // Each warm-up is different, so it always starts from the front.
+  let at = lesson.id === "warm-up" ? 0 : progress.open[lesson.id] ?? 0;
   if (at >= steps.length) at = 0;
   let extra: Step[] = [];
   let resume: Step | null = null;
@@ -65,7 +66,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       stage.onMenu = null;
       const bar = stage.bar;
       const chosen = await menu(scope);
-      if (chosen === "leave") return "home";
+      if (chosen === "leave") { if (lesson.id === "warm-up") delete progress.open[lesson.id]; return "left"; }
       if (chosen === "skip") { if (extra.length) extra.shift(); else at++; }
       else if (chosen === "back") { extra = []; at = Math.max(0, at - 1); }
       else if (chosen === "go" && step.do === "play" && "bars" in step.music) {
@@ -100,7 +101,9 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
 export function warmUp(): Lesson | null {
   const known = Object.keys(progress.notes).filter((name) => /^[A-G][#b]?\d$/.test(name));
   const old = lessons.filter((lesson) => due(lesson.id));
-  if (!old.length) return null;
+  // Once a day is enough.
+  const last = progress.lessons["warm-up"]?.at;
+  if (!old.length || (last && new Date(last).toLocaleDateString("sv") === today())) return null;
   const steps: Step[] = [];
   const weak = weakSkill();
   if (weak === "timing") steps.push({ do: "beat", anyKey: true, speed: 1, view: "sheet", music: { right: progress.lessons.eighths ? "C4q C4e C4 C4q C4|C4e C4 C4 C4 C4h|C4q C4 C4e C4 C4q|C4w" : "C4q C4 C4h|C4h C4q C4|C4q C4 C4 C4|C4w", bpm: 70 }, title: "First, only the beat", text: "Lately your notes were often early or late. Any key will do." });
@@ -116,7 +119,7 @@ export function warmUp(): Lesson | null {
     if (hand && music.notes.some((note) => note.hand === hand) && music.notes.some((note) => note.hand !== hand)) steps.push({ do: "beat", music, bars, hands: hand, speed: 0.6, view: "sheet", title: `Only the ${hand === "l" ? "left" : "right"} hand`, text: "This hand missed more notes lately. OddKeys plays the other one." });
     steps.push({ do: "play", music, bars, title: music.title, text: "You played this a while ago. Once at your own pace.", view: "sheet" });
     if (progress.lessons["c-scale"]) steps.push({ do: "beat", music: { right: "C4q/1 D4/2 E4/3 F4/1|G4/2 A4/3 B4/4 C5/5|C5/5 B4/4 A4/3 G4/2|F4/1 E4/3 D4/2 C4/1", bpm: 100 }, speed: 0.7, view: "sheet", title: "One scale", text: "Even and quiet." });
-    steps.push({ do: "beat", music, view: "sheet", speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.95 ? 0.1 : 0)), title: "And with the beat", text: "The whole piece this time." });
+    steps.push({ do: "beat", music, view: "sheet", speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.9 ? 0.1 : 0)), title: "And with the beat", text: "The whole piece this time." });
   }
   return { id: "warm-up", title: "Warm-up", about: piece ? `Notes, chords, and ${song(piece.song!).title}` : "A few notes from before", minutes: 4, steps, song: piece?.song };
 }

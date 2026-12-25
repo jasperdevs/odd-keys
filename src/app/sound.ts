@@ -1,5 +1,5 @@
 /** The sound: a recorded grand piano, and a click for the beat. */
-import { after } from "./clock.ts";
+import { after, real } from "./clock.ts";
 import { input } from "./input.ts";
 import { settings } from "./store.ts";
 
@@ -79,14 +79,17 @@ class Sound {
   /** Called when something should sound but the browser still wants a click. */
   onSilent: (() => void) | null = null;
 
-  private start(midi: number, velocity: number, wait = 0): Voice | null {
+  private start(midi: number, velocity: number, wait = 0, ms = 0): Voice | null {
     if (!this.context) return null;
     // Before the first click browsers keep a page silent. Notes would pile up and all sound at once.
     if (this.context.state !== "running") { this.onSilent?.(); return null; }
     const touch: Touch = velocity < 0.4 ? "soft" : velocity > 0.64 ? "loud" : "middle";
     const found = this.nearest(touch, midi) ?? this.nearest("middle", midi);
     if (!found) return null;
-    this.stop(midi, 0.05);
+    // The same string can only sound once, but until then it goes on.
+    const from = this.context.currentTime + wait / 1000;
+    const before = this.playing.get(midi);
+    if (before) this.fade(before, 0.05, from);
     const source = this.context.createBufferSource();
     source.buffer = found.buffer;
     source.playbackRate.value = found.bend;
@@ -94,19 +97,28 @@ class Sound {
     // The recordings bring their own loudness. This only fills in the steps between them.
     gain.gain.value = 1.7 * Math.min(1.5, Math.max(0.35, (velocity / touches[touch]) ** 1.4));
     source.connect(gain).connect(this.out);
-    source.start(this.context.currentTime + wait / 1000);
+    source.start(from);
     const voice = { source, gain };
     this.playing.set(midi, voice);
+    if (ms) {
+      this.examples.add(voice);
+      source.onended = () => { this.examples.delete(voice); if (this.playing.get(midi) === voice) this.playing.delete(midi); };
+      this.fade(voice, midi > 90 ? 1.8 : 0.22, from + ms / 1000);
+    }
     return voice;
   }
-  private stop(midi: number, seconds = 0.22) {
+  /** What OddKeys plays, so that it can be stopped without cutting off your own notes. */
+  private examples = new Set<Voice>();
+  private fade({ source, gain }: Voice, seconds: number, at: number) {
+    gain.gain.setTargetAtTime(0, at, seconds / 3);
+    source.stop(at + seconds * 2);
+  }
+  private stop(midi: number) {
     const voice = this.playing.get(midi);
-    if (!voice || !this.context) return;
+    if (!voice || !this.context || this.examples.has(voice)) return;
     this.playing.delete(midi);
     // The highest strings of a piano have no dampers.
-    const at = this.context.currentTime;
-    voice.gain.gain.setTargetAtTime(0, at, midi > 90 ? 0.6 : seconds / 3);
-    voice.source.stop(at + (midi > 90 ? 3 : seconds * 2));
+    this.fade(voice, midi > 90 ? 1.8 : 0.22, this.context.currentTime);
   }
 
   /** What you play yourself, if the computer makes the sound. */
@@ -123,8 +135,8 @@ class Sound {
       this.later(wait, () => { this.onPiano.set(midi, mine); input.send([0x90, midi, Math.round(velocity * 127)]); });
       this.later(wait + ms, () => { if (this.onPiano.get(midi) === mine) { this.onPiano.delete(midi); input.send([0x80, midi, 0]); } });
     } else {
-      const voice = this.start(midi, velocity, wait);
-      this.later(wait + ms, () => { if (voice && this.playing.get(midi) === voice) this.stop(midi); });
+      // The rate of the clock is only different in the test that plays the whole course.
+      this.start(midi, velocity, real(wait), real(ms));
     }
   }
   private onPiano = new Map<number, object>();
@@ -136,7 +148,10 @@ class Sound {
   quiet() {
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
-    for (const midi of [...this.playing.keys()]) this.stop(midi);
+    if (this.context) for (const voice of [...this.examples]) {
+      voice.gain.gain.cancelScheduledValues(this.context.currentTime);
+      this.fade(voice, 0.1, this.context.currentTime);
+    }
     if (settings.examples === "piano" && input.piano) input.send([0xb0, 123, 0]);
   }
 

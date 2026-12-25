@@ -1,7 +1,7 @@
 /** The 88 keys at the bottom of the screen. */
 import { input } from "./input.ts";
 import { isBlack, letterOf, nameOf, pretty, type Hand } from "./score.ts";
-import { el } from "./dom.ts";
+import { calm, el } from "./dom.ts";
 
 export const FIRST = 21;
 export const LAST = 108;
@@ -107,7 +107,7 @@ export class Keyboard {
     const view = this.root.closest<HTMLElement>(".board");
     if (!view || view.scrollWidth <= view.clientWidth + 2) return;
     const middle = midis.reduce((sum, midi) => sum + place(midi).left, 0) / midis.length;
-    view.scrollTo({ left: middle * view.scrollWidth - view.clientWidth / 2, behavior: "smooth" });
+    view.scrollTo({ left: middle * view.scrollWidth - view.clientWidth / 2, behavior: calm() ? "auto" : "smooth" });
   }
 
   /** Splits the piano into a few big buttons, so that you can choose with any key in that part. */
@@ -116,12 +116,21 @@ export class Keyboard {
     this.root.classList.toggle("choosing", zones.length > 0);
     this.zoneRow.replaceChildren(...zones.map((zone) => el("button", { type: "button", class: `zone ${zone.main ? "main" : ""}`, onclick: zone.run }, el("b", {}, zone.label), zone.about ? el("small", {}, zone.about) : null)));
     this.zoneRow.style.setProperty("--count", String(zones.length));
+    const { left, wide } = this.ends;
+    this.zoneRow.style.paddingInline = wide > 0.99 ? "" : `${left * 100}% ${(1 - left - wide) * 100}%`;
     for (const [midi, key] of this.keys) {
       const zone = zones.length ? this.zoneOf(midi, zones.length) : -1;
       key.classList.toggle("odd-zone", zones.length > 1 && zone % 2 === 1);
     }
   }
-  zoneOf(midi: number, count: number) { const { left, width } = place(midi); return Math.min(count - 1, Math.floor((left + width / 2) * count)); }
+  /** The lowest and the highest key of the real piano. The buttons share only these, or some couldn't be reached. */
+  range: [number, number] = [21, 108];
+  private get ends() { const [low, high] = this.range.map(place); return { left: low.left, wide: high.left + high.width - low.left }; }
+  zoneOf(midi: number, count: number) {
+    const { left, width } = place(midi);
+    const ends = this.ends;
+    return Math.max(0, Math.min(count - 1, Math.floor(((left + width / 2 - ends.left) / ends.wide) * count)));
+  }
   menuAt(low: number) { for (const [midi, key] of this.keys) key.classList.toggle("menu-key", midi === low); }
   flashZone(at: number) { this.zoneRow.children[at]?.classList.add("chosen"); }
 }

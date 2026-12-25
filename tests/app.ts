@@ -51,14 +51,30 @@ const checks: Record<string, () => Promise<void>> = {
     await page.addInitScript(() => {
       localStorage["oddkeys.settings"] = JSON.stringify({ way: "cable", voice: true });
       (window as any).said = [];
-      const synth = Object.assign(new EventTarget(), { getVoices: () => [{ name: "Test Natural", lang: "en-US" }], cancel() {}, speak(words: any) { (window as any).said.push(words.text); setTimeout(() => words.onend?.(), 50); } });
+      const synth = Object.assign(new EventTarget(), { getVoices: () => [{ name: "Test Natural", lang: "en-US" }], cancel() {}, speak(words: any) { (window as any).said.push(words.text); ((window as any).rates ??= []).push(words.rate); (window as any).loud = words.volume; setTimeout(() => words.onend?.(), 50); } });
       Object.defineProperty(window, "speechSynthesis", { configurable: true, value: synth });
       (window as any).SpeechSynthesisUtterance = class { text: string; constructor(text: string) { this.text = text; } };
     });
     await page.goto(address + "#lesson/steps-skips");
-    await page.waitForFunction(() => (window as any).said.some((text: string) => text.includes("These are steps")));
+    await page.waitForFunction(() => (window as any).said.some((text: string) => /^[A-G]\b/.test(text)));
+    // Only the letter, without a sentence around it.
+    assert.ok(await page.evaluate(() => (window as any).said.every((text: string) => text.length < 16)));
+    await page.evaluate(() => { (window as any).said = []; });
+    await press(page, 70);
+    await page.waitForFunction(() => (window as any).said.some((text: string) => /^(Lower |Higher )?[A-G]\.$/.test(text)));
+    // The button at the top stops it in the middle of a sentence, and it stays off after a reload.
+    await page.locator(".voice").click();
+    const count = await page.evaluate(() => (window as any).said.length);
     await press(page, 62);
-    await page.waitForFunction(() => (window as any).said.some((text: string) => text.includes("That was D")));
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => (window as any).said.length), count);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage["oddkeys.settings"]).voice), false);
+    await page.locator(".voice").click();
+    await page.locator('[aria-label="Settings"]').click();
+    await page.locator("label", { hasText: "Voice speed" }).locator("select").selectOption("1.25");
+    await page.waitForFunction(() => (window as any).rates.at(-1) > 1.2 && (window as any).said.at(-1).includes("how I talk"));
+    await page.locator("label", { hasText: "Teacher's volume" }).locator("input").fill("0.3");
+    await page.waitForFunction(() => (window as any).loud === 0.3);
   },
   async "somebody who plays on after an exercise doesn't skip what comes next"() {
     const page = await start("#lesson/fingers");
@@ -114,6 +130,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.evaluate(() => { const { progress } = (window as any).oddkeys; progress.open.mary = 4; });
     await page.goto(address + "#course"); await page.goto(address + "#lesson/mary");
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat", undefined, { timeout: 15000 });
+    for (let i = 0; i < 6; i++) { await page.waitForTimeout(700); await press(page, 60); }
     await page.waitForSelector(".result", { timeout: 60000 });
     const kind = () => page.evaluate(() => document.querySelectorAll(".result").length);
     for (let i = 0; i < 9 && await kind(); i++) { await press(page, 21 + 80); await page.waitForTimeout(500); }
@@ -132,6 +149,62 @@ const checks: Record<string, () => Promise<void>> = {
     await page.locator(".way.main").click();
     await page.waitForFunction(() => document.querySelector(".chip")?.classList.contains("on") && !document.querySelector(".ways"));
     assert.equal(await page.evaluate(() => location.hash), "#lesson/cde");
+  },
+  async "progress can be saved as a file and loaded in another browser"() {
+    const old = await start("#course", { welcomed: true, rating: 655, runs: 4, lessons: { hello: { at: Date.now(), times: 1 }, cde: { at: Date.now(), times: 1 } } });
+    await old.locator('[aria-label="Settings"]').click();
+    const [file] = await Promise.all([old.waitForEvent("download"), old.getByRole("button", { name: "Save a copy" }).click()]);
+    assert.match(file.suggestedFilename(), /^oddkeys-\d{4}-\d\d-\d\d\.json$/);
+    const page = await start("#course");
+    await page.locator('[aria-label="Settings"]').click();
+    const load = page.locator('.settings input[type="file"]');
+    await load.setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("no") });
+    await page.getByText("This is not a copy from OddKeys.").waitFor();
+    await load.setInputFiles((await file.path())!);
+    await page.getByText("2 finished lessons and a rating of 655").waitFor();
+    await page.getByRole("button", { name: "Replace" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys?.progress.rating === 655 && !document.querySelector("dialog"));
+    assert.equal(await page.evaluate(() => (window as any).oddkeys.settings.way), "cable");
+  },
+  async "a warm-up comes once a day, and leaving it isn't finishing it"() {
+    const at = Date.now() - 3 * 864e5;
+    const old = Object.fromEntries(["hello", "black-keys", "find-c", "cde", "fgab", "all-letters"].map((id) => [id, { at, times: 1 }]));
+    const page = await start("#lesson/warm-up", { welcomed: true, lessons: old });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.lowestIsMenu);
+    await page.waitForTimeout(500);
+    await press(page, 21);
+    await page.waitForFunction(() => document.querySelectorAll(".zone").length >= 3);
+    await page.waitForTimeout(700);
+    await press(page, 24);
+    await page.waitForFunction(() => location.hash === "#course");
+    assert.match(await page.locator(".hero").textContent() ?? "", /First today/);
+    assert.equal(await page.evaluate(() => (window as any).oddkeys.progress.lessons.cde.times), 1);
+    await page.evaluate(() => { const { progress } = (window as any).oddkeys; progress.lessons["warm-up"] = { at: Date.now(), times: 1 }; });
+    await page.goto(address + "#songs"); await page.goto(address + "#course");
+    await page.waitForFunction(() => /Next lesson/.test(document.querySelector(".hero")?.textContent ?? ""));
+  },
+  async "a run without a single key counts nothing"() {
+    const page = await start("#song/hot-cross-buns");
+    await page.waitForTimeout(700);
+    await press(page, 105);
+    await page.waitForFunction(() => /No key was pressed/.test(document.querySelector(".text")?.textContent ?? ""), undefined, { timeout: 60000 });
+    assert.deepEqual(await page.evaluate(() => { const { rating, runs, pace } = (window as any).oddkeys.progress; return [rating, runs, pace]; }), [400, 0, 1]);
+  },
+  async "a wrong key pressed twice doesn't make the piano smaller"() {
+    const page = await start("#lesson/hello");
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "choose");
+    await page.waitForTimeout(500);
+    await press(page, 60);
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.keys?.[0] === 21, undefined, { timeout: 15000 }).catch(() => undefined);
+    await press(page, 60); await press(page, 60); await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => (window as any).oddkeys.settings.low), 21);
+  },
+  async "every button can be reached on a piano with 49 keys"() {
+    const page = await start("#song/ode");
+    await page.evaluate(() => { Object.assign((window as any).oddkeys.settings, { low: 36, high: 84 }); });
+    await page.goto(address + "#songs"); await page.goto(address + "#song/ode"); await page.waitForTimeout(600);
+    const reached = await page.evaluate(() => { const { keyboard } = (window as any).oddkeys.stage; return new Set(Array.from({ length: 49 }, (_, i) => keyboard.zoneOf(36 + i, 6))).size; });
+    assert.equal(reached, 6);
   },
   async "the lowest key pauses a lesson, and leaves it"() {
     const page = await start("#lesson/ode-first");

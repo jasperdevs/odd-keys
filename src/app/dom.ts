@@ -21,7 +21,11 @@ export const icons = {
   back: line('<path d="m15 5-7 7 7 7"/>'),
   settings: line('<path d="M4 8h9m5 0h2M4 16h2m5 0h9"/><circle cx="15.500" cy="8" r="2.500"/><circle cx="8.500" cy="16" r="2.500"/>'),
   piano: line('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v8m6-8v8M9 19v-6m6 6v-6"/>'),
+  voice: line('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6m2.500-8.500a7.800 7.800 0 0 1 0 11"/><path class="cross" d="m16 9.500 5 5m0-5-5 5"/>'),
   check: line('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),
   again: line('<path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4.500h4.500"/>'),
   open: line('<path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
 };
+
+/** Somebody who doesn't want things to move. */
+export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

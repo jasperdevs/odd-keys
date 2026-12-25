@@ -86,7 +86,8 @@ export async function knownBluetooth(watch: Watch): Promise<BluetoothPiano | nul
 }
 
 async function use(device: BluetoothDevice, { heard, lost, back, gone }: Watch): Promise<BluetoothPiano> {
-  used.get(device)?.close();
+  // The old one goes on looking until the new one is there. Otherwise a piano that is off would never be found again.
+  const before = used.get(device);
   let closed = false;
   let looking = false;
   let channel = await open(device, heard, 4);
@@ -125,5 +126,6 @@ async function use(device: BluetoothDevice, { heard, lost, back, gone }: Watch):
     },
   };
   used.set(device, piano);
+  before?.close();
   return piano;
 }

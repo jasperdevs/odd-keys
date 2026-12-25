@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { rated, levelOf } from "../src/app/rating.ts";
 import { Deck, nextPace, paced, patience, weakest } from "../src/app/adapt.ts";
+import { pack, unpack } from "../src/app/backup.ts";
+import { nothing, usual } from "../src/app/store.ts";
 import { streak } from "../src/app/store.ts";
 import { spoken } from "../src/app/voice.ts";
 import { songs } from "../src/content/songs.ts";
@@ -47,4 +49,17 @@ test("a missed note comes back, and what you know ends early", () => {
   let asked = 0;
   for (let one = known.next(); one; one = known.next()) { asked++; known.answer(one, true, 700); }
   assert.equal(asked, 7);
+});
+test("a copy of your progress comes back whole, and nothing else gets in", () => {
+  const mine = { ...nothing(), rating: 612, welcomed: true, lessons: { cde: { at: 5, times: 2 } } };
+  const back = unpack(pack(mine, { ...usual(), voiceSpeed: 1.25 }, [{ id: "file-1", title: "Song", notes: [] }, "junk"]));
+  assert.deepEqual(back.progress, mine);
+  assert.equal(back.settings.voiceSpeed, 1.25);
+  assert.equal(back.files.length, 1);
+  const odd = unpack(JSON.stringify({ app: "OddKeys", version: 1, progress: { rating: "high", days: {}, extra: 1 }, settings: null }));
+  assert.equal(odd.progress.rating, 400);
+  assert.deepEqual(odd.progress.days, []);
+  assert.ok(!("extra" in odd.progress));
+  assert.throws(() => unpack("hello"), /not a copy/);
+  assert.throws(() => unpack('{"app":"OddKeys","version":9,"progress":{}}'), /newer/);
 });

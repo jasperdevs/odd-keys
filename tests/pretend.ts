@@ -45,6 +45,59 @@ export function robot({ rate, slips }: { rate: number; slips: number }) {
   void loop();
 }
 
+/** Somebody who has never played: slow, often wrong, uneven, and with chords that don't come together. Runs inside the page. */
+export function beginner({ rate, level }: { rate: number; level: number }) {
+  const { stage, setRate, now, progress } = (window as any).oddkeys;
+  const port = (window as any).piano;
+  setRate(rate);
+  const send = (...data: number[]) => port.onmidimessage?.({ data: new Uint8Array(data) });
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms / rate));
+  const odd = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+  const force = (wish = 0.6) => Math.max(8, Math.min(127, Math.round((wish + odd() * 0.2) * 127)));
+  const diary: { screens: number; results: { title: string; accuracy: number; main: string }[]; paces: number[] } = { screens: 0, results: [], paces: [] };
+  (window as any).diary = diary;
+  const tap = async (midi: number, ms = 220, velocity = force()) => { send(0x90, midi, velocity); await wait(ms); send(0x80, midi, 0); };
+  let held: number[] = [];
+  const loop = async () => {
+    for (;;) {
+      const wants = stage.wants;
+      if (held.length && wants.kind !== "keys") { for (const key of held) send(0x80, key, 0); held = []; }
+      if (wants.kind === "choose") {
+        await wait(1500 + Math.random() * 1500);
+        if (stage.wants !== wants) continue;
+        const accuracy = document.querySelector(".accuracy strong")?.textContent;
+        if (accuracy) { diary.results.push({ title: document.querySelector("h1")!.textContent!, accuracy: parseInt(accuracy), main: document.querySelector(".zone.main, .zone[data-main]")?.textContent ?? String(wants.main) }); diary.paces.push(progress.pace); }
+        diary.screens++;
+        await tap(21 + Math.round(((wants.main + 0.5) / wants.count) * 87));
+      } else if (wants.kind === "keys" && wants.keys.length) {
+        await wait(700 + Math.random() * 2200);
+        if (stage.wants !== wants) continue;
+        if (Math.random() < level) { await tap(Math.max(21, Math.min(108, wants.keys[0] + [1, -1, 2, -2, 3][Math.floor(Math.random() * 5)]))); await wait(400); if (stage.wants !== wants) continue; }
+        for (const key of wants.keys) { send(0x90, key, wants.velocity ? Math.round(wants.velocity * 127) : force()); await wait(Math.random() * 120); }
+        if (wants.pedal) { await wait(150); send(0xb0, 64, 127); await wait(200); }
+        // Beginners let go before they press the next key, or a while after it.
+        const old = held; held = [];
+        if (old.length) { await wait(60); for (const key of old) send(0x80, key, 0); }
+        if (wants.smooth && Math.random() > level && stage.wants.kind === "keys") { held = wants.keys; await wait(60); }
+        else { await wait(200 + Math.random() * 200); for (const key of wants.keys) send(0x80, key, 0); }
+        if (wants.pedal) { await wait(700); send(0xb0, 64, 0); await wait(200); }
+      } else if (wants.kind === "beat") {
+        const drag = 40 + odd() * 60;
+        for (const note of wants.notes) {
+          if (Math.random() < level * 0.5) continue;
+          const key = Math.random() < level * 0.6 ? note.midi + (Math.random() < 0.5 ? 2 : -2) : note.midi;
+          const at = note.at + drag + odd() * 260 * Math.min(1, level * 3);
+          setTimeout(() => { if (stage.wants === wants) send(0x90, key, force()); }, Math.max(0, at - now()) / rate);
+          setTimeout(() => send(0x80, key, 0), Math.max(0, at + (note.until - note.at) * (0.6 + Math.random() * 0.4) - now()) / rate);
+        }
+        while (stage.wants === wants) await wait(50);
+        await wait(600);
+      } else await wait(40);
+    }
+  };
+  void loop();
+}
+
 /** Opens a page that believes a piano is on a cable. */
 export async function open(browser: Browser, progress: object, problem: (text: string) => void, look: BrowserContextOptions = {}): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 760 }, ...look });
