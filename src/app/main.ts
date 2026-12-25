@@ -8,7 +8,7 @@ import { canKeep, chooseNew, chooseOld, fileName, keepSafe, unlink, wake } from 
 import { lessonOf, lessons, units, type Lesson } from "../content/course.ts";
 import { songs } from "../content/songs.ts";
 import { now, setRate } from "./clock.ts";
-import { calm, el, icons, svg } from "./dom.ts";
+import { art, calm, el, icons, svg } from "./dom.ts";
 import { input } from "./input.ts";
 import { openMidi, scoreOf, type Saved } from "./midifile.ts";
 import { playLesson, refreshed, stepsOf, warmUp } from "./player.ts";
@@ -24,6 +24,7 @@ import { forget, GOAL, hooks, playing, progress, save, saveSettings, settings, t
 import { face } from "./teacher.ts";
 import { voice } from "./voice.ts";
 import nameCode from "../../assets/logo/oddkeys-name.svg?raw";
+import burstCode from "../../public/assets/burst.svg?raw";
 
 const name = () => { const drawing = svg(nameCode); drawing.classList.add("name"); return drawing; };
 const app = document.getElementById("app")!;
@@ -183,7 +184,8 @@ async function browse(mine: Scope, rows: HTMLElement[], start: number, act: stri
   }
 }
 
-const row = (to: string, title: string, about: string, side: (Node | string)[], state = "") => el("a", { href: to, class: `row ${state}`, "data-title": title }, el("span", { class: "sign" }, state === "done" ? icons.check() : ""), el("span", { class: "what" }, el("b", {}, title), el("small", {}, about)), el("span", { class: "side" }, ...side));
+const burst = () => svg(`<svg viewBox="96 149 832 725" aria-hidden="true">${/<path[^>]*>/.exec(burstCode)![0].replace(/fill="#[^"]*"/, 'fill="currentColor"')}</svg>`);
+const row = (to: string, title: string, about: string, side: (Node | string)[], state = "") => el("a", { href: to, class: `row ${state}`, "data-title": title }, el("span", { class: "sign" }, burst(), state === "done" ? icons.check() : ""), el("span", { class: "what" }, el("b", {}, title), el("small", {}, about)), el("span", { class: "side" }, ...side));
 
 async function course(mine: Scope) {
   layout("list");
@@ -206,23 +208,31 @@ async function course(mine: Scope) {
     ? { to: "#lesson/warm-up", over: `First today, ${warm.minutes} min`, title: warm.title, about: warm.about, share: 0 }
     : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${next.minutes} min`, title: next.title, about: next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
     : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "And bring them up to full speed.", share: 1 };
+  const made = canMake(), catching = !!old && !(back && old);
+  const extra = (to: string, title: string, about: string, art: Node | string) => add(el("a", { class: "extra", href: to, "data-title": title }, el("b", {}, title), el("small", {}, about), art));
   stage.page.replaceChildren(
     el("h1", { class: "unseen" }, "Course"),
-    el("div", { class: "today" },
-      add(el("a", { class: "hero", href: main.to, "data-title": main.title }, el("span", {}, el("small", {}, main.over), el("b", {}, main.title), el("span", {}, main.about), main.share ? el("span", { class: "fill" }, el("i", { style: `width:${main.share * 100}%` })) : ""), face())),
-      el("div", { class: "stats" },
-        el("div", {}, el("span", {}, "Rating"), progress.runs ? el("span", {}, from !== null && progress.rating !== from ? el("small", {}, `${progress.rating > from ? "+" : "−"}${Math.abs(progress.rating - from)} lately `) : "", el("strong", {}, String(progress.rating))) : el("small", {}, "Play one song with the beat.")),
-        el("div", {}, days ? el("span", {}, el("strong", {}, String(days)), " of 7 days") : el("span", {}, "Play today"), el("span", { class: "week" }, ...week().map(({ day, played }) => el("i", { class: `${played ? "played" : ""} ${day === today() ? "now" : ""}` }, "SMTWTFS"[new Date(`${day}T12:00`).getDay()])))),
-        el("div", { class: "goal" }, el("span", {}, el("span", {}, "Today"), el("span", {}, `${minutes} of ${GOAL / 60_000} min`)), el("span", { class: "fill" }, el("i", { style: `width:${Math.min(100, ((progress.played[today()] ?? 0) / GOAL) * 100)}%` })))),
-      canMake() ? add(el("a", { class: `rush-card${old && !(back && old) ? " half" : ""}`, href: "#lesson/for-you", "data-title": "Made for you" }, el("span", {}, el("b", {}, "Made for you"), el("small", {}, "A new lesson each time, written from how you play.")))) : "",
-      old && !(back && old) ? add(el("a", { class: `rush-card${canMake() ? " half" : ""}`, href: "#lesson/catch-up", "data-title": "Catch me up" }, el("span", {}, el("b", {}, "Catch me up"), el("small", {}, "What you learned so far, in a few minutes.")))) : "",
-      add(el("a", { class: "rush-card", href: "#rush", "data-title": "Note Rush" }, el("span", {}, el("b", {}, "Note Rush"), el("small", {}, "Read as many notes as you can in 90 seconds.")), el("span", {}, el("small", {}, "Best"), el("strong", {}, progress.rush ? String(progress.rush) : "-"))))),
-    ...units.map((unit, at) => el("section", {},
-      el("div", { class: "unit" }, el("h2", {}, el("span", { class: "number" }, `${at + 1}`), unit.title), el("p", {}, unit.about), el("p", {}, `${unit.lessons.filter((one) => progress.lessons[one.id]).length} of ${unit.lessons.length} done`)),
-      el("div", { class: "rows" }, ...unit.lessons.map((one) => add(row(`#lesson/${one.id}`, one.title, one.about, side(one), status(one))))))),
+    add(el("a", { class: "hero", href: main.to, "data-title": main.title }, el("span", { class: "say" }, el("small", {}, main.over), el("b", {}, main.title), el("span", {}, main.about), main.share ? el("span", { class: "fill" }, el("i", { style: `width:${main.share * 100}%` })) : "", el("span", { class: "go" }, "Start")), face())),
+    el("div", { class: "stats" },
+      el("div", {}, el("strong", {}, `${minutes}`, el("small", {}, ` of ${GOAL / 60_000} min`)), el("span", { class: "fill" }, el("i", { style: `width:${Math.min(100, ((progress.played[today()] ?? 0) / GOAL) * 100)}%` })), el("span", {}, "Today")),
+      el("div", {}, el("strong", {}, `${days}`, el("small", {}, " of 7 days")), el("span", { class: "week", "aria-hidden": "true" }, ...week().map(({ day, played }) => el("i", { class: `${played ? "played" : ""} ${day === today() ? "now" : ""}` }, "SMTWTFS"[new Date(`${day}T12:00`).getDay()]))), el("span", {}, "This week")),
+      el("div", {}, el("strong", {}, `${finished()}`, el("small", {}, ` of ${lessons.length}`)), el("span", { class: "fill" }, el("i", { style: `width:${(finished() / lessons.length) * 100}%` })), el("span", {}, "Lessons")),
+      el("div", {}, el("strong", {}, progress.runs ? String(progress.rating) : "-", from !== null && progress.rating !== from ? el("small", {}, ` ${progress.rating > from ? "+" : "−"}${Math.abs(progress.rating - from)} lately`) : ""), el("span", { class: "hint" }, progress.runs ? "Moves with each song." : "Play one song with the beat."), el("span", {}, "Rating"))),
+    el("div", { class: "extras" },
+      made ? extra("#lesson/for-you", "Made for you", "A new lesson each time, written from how you play.", face()) : "",
+      catching ? extra("#lesson/catch-up", "Catch me up", "What you learned so far, in a few minutes.", art.again()) : "",
+      extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note())),
+    ...units.map((unit, at) => {
+      const all = unit.lessons.length, have = unit.lessons.filter((one) => progress.lessons[one.id]).length;
+      const wide = all > 7 ? Math.ceil(all / 2) : all;
+      return el("section", { class: "octave" },
+        el("div", { class: "unit" }, el("span", { class: "number" }, `${at + 1}`), el("div", {}, el("h2", {}, unit.title), el("p", {}, unit.about)), el("p", { class: "have" }, have === all ? "All done" : `${have} of ${all}`)),
+        // A real piece of a piano: no black key after the third and the seventh white one.
+        el("div", { class: "lesson-keys", style: `--wide:${wide}` }, ...unit.lessons.map((one, i) => add(el("a", { href: `#lesson/${one.id}`, class: `lesson-key ${status(one)} ${i % wide < wide - 1 && i < all - 1 && ![2, 6].includes(i % wide) ? "sharp" : ""}`, title: one.about, "data-title": one.title }, el("span", { class: "sign" }, status(one) === "done" ? icons.check() : ""), el("b", {}, one.title), el("small", {}, ...side(one)))))));
+    }),
     el("p", { class: "foot" }, "OddKeys is free and open source. ", el("a", { href: "https://github.com/jasperdevs/odd-keys" }, "GitHub"), " · ", el("a", { href: "https://discord.gg/SbqR2C2wBC" }, "Discord")),
   );
-  void safety().then((card) => { if (card && !mine.ended) stage.page.querySelector(".stats")?.after(card); });
+  void safety().then((card) => { if (card && !mine.ended) stage.page.querySelector(".hero")?.after(card); });
   await browse(mine, rows, 0, "Start", [{ label: "Songs", to: "#songs" }, canMake() ? { label: "Made for you", to: "#lesson/for-you" } : { label: "Note Rush", to: "#rush" }]);
 }
 
@@ -251,7 +261,7 @@ async function songList(mine: Scope) {
   const levels = ["One hand", "Both hands", "Chords and wider hands", "Real pieces"];
   stage.page.replaceChildren(
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, "Practice any of them: one hand or both, part by part, as slowly as you like."),
-      el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a MIDI file"), chooser, problem),
+      el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a MIDI file"), chooser, problem, art.note()),
     own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title)), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), progress.songs[one.id]?.right >= 0.8 ? "done" : "")))))),
   );

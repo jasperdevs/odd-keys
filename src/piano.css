@@ -1,7 +1,7 @@
 /* The piano, the falling notes, and the sheet music. The app and the website both show them. */
 *, ::before, ::after { box-sizing: border-box; }
-:root { --lit: var(--brand-solid); --note: var(--brand-solid); --on-note: #fff; --quiet-ground: #f1f3f5; --quiet-over: #e4e8ec; --wrong: #ff5a4f; --white-key: #fff; --black-key: #1a1d21; --key-line: #c9cfd6; --keys: clamp(104px, 9.6vw, 21vh); }
-@media (prefers-color-scheme: dark) { :root { --lit: #4b5158; --note: var(--brand-soft); --on-note: var(--brand-on-soft); --quiet-ground: #1e2227; --quiet-over: #2a3037; --white-key: #e6e9ec; --black-key: #16191d; --key-line: #8e969f; } }
+:root { --lit: var(--brand-solid); --note: var(--brand-solid); --on-note: #fff; --quiet-ground: #f1f3f5; --quiet-over: #e4e8ec; --wrong: #ff5a4f; --white-key: #eceff2; --white-lip: #d3d9df; --black-key: #14171a; --stage: #14171a; --stage-raised: #2a2f35; --keys: clamp(104px, 9.6vw, 21vh); }
+@media (prefers-color-scheme: dark) { :root { --lit: #4b5158; --note: var(--brand-soft); --on-note: var(--brand-on-soft); --quiet-ground: #1e2227; --quiet-over: #2a3037; --white-key: #e6e9ec; --white-lip: #b4bcc5; --black-key: #14171a; --stage: #1e2227; --stage-raised: #323941; } }
 
 .middle.sheet { display: block; }
 .middle > .sheet { width: 100%; height: 100%; overflow: hidden; }
@@ -26,24 +26,26 @@
 .falling { display: none; width: 100%; height: clamp(110px, 25vh, 290px); --unused: 0; }
 .with-falling .falling { display: block; }
 .zones { display: grid; grid-template-columns: repeat(var(--count, 1), 1fr); gap: 6px; padding: 6px; min-height: 80px; }
+.zones:not([hidden]) { background: var(--stage); }
 .zones[hidden] { display: grid !important; visibility: hidden; }
 .with-falling .zones { position: absolute; z-index: 2; inset: auto 0 var(--keys); }
-.zone { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: 6px 10px; border: 0; border-radius: 10px 10px 4px 4px; background: var(--quiet-over); line-height: 1.25; transition: background-color 0.15s, transform 0.08s; }
-.zone:hover { background: color-mix(in srgb, var(--ink) 16%, var(--paper)); }
+.zone { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: 6px 10px; border: 0; border-radius: 10px; background: var(--stage-raised); color: #fff; line-height: 1.25; transition: background-color 0.15s, transform 0.08s; }
+.zone:hover { background: color-mix(in srgb, #fff 24%, var(--stage)); }
 /* It goes down with your key. */
-.zone.chosen, .zone:active { background: color-mix(in srgb, var(--ink) 24%, var(--paper)); transform: translateY(2px); }
-.zone.main { background: var(--ink); color: var(--paper); }
-.zone.main:is(:hover, .chosen) { background: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
+.zone.chosen, .zone:active { background: color-mix(in srgb, #fff 32%, var(--stage)); transform: translateY(2px); }
+.zone.main { background: #fff; color: #14171a; }
+.zone.main:is(:hover, .chosen) { background: #dfe3e8; }
 .zone b { font-size: clamp(1.0625rem, 1.65vw, 1.5rem); font-weight: 600; }
 .zone small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(0.8125rem, 1.1vw, 1rem); opacity: 0.8; }
 /* One button alone is no choice, so it stays quiet. */
-.zone:only-child { background: var(--quiet-ground); color: var(--ink); }
+.zone:only-child { background: none; color: #fff; }
 /* The strip behind the keys. */
-.keys { position: relative; height: var(--keys); border-top: 5px solid var(--brand-solid); background: #0c0e10; touch-action: none; user-select: none; }
+.keys { position: relative; height: var(--keys); border-top: 6px solid var(--stage); background: var(--paper); touch-action: none; user-select: none; }
 .key { position: absolute; top: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
-.white { height: 100%; padding-bottom: 8px; border: 1px solid var(--key-line); border-top: 0; border-left-width: 0; border-radius: 0 0 5px 5px; background: var(--white-key); color: #14171a; }
-.black { z-index: 1; height: 62%; padding-bottom: 7px; border: 1px solid #000; border-top: 0; border-radius: 0 0 4px 4px; background: var(--black-key); color: #fff; }
-.choosing .odd-zone.white { background: color-mix(in srgb, var(--white-key) 82%, #4b5563); }
+/* Flat pieces with gaps, like the teeth in the logo: a white key has a front edge, a black one is cut out of the white ones. */
+.white { height: calc(100% - 4px); padding-bottom: 11px; border-inline: 1px solid var(--paper); border-bottom: 5px solid var(--white-lip); border-radius: 0 0 6px 6px; background: var(--white-key) padding-box; color: #14171a; }
+.black { z-index: 1; height: 61%; padding-bottom: 7px; border-radius: 0 0 5px 5px; background: var(--black-key); box-shadow: 0 0 0 2px var(--paper); color: #fff; }
+.choosing .odd-zone.white { background: var(--white-lip); border-bottom-color: color-mix(in srgb, var(--white-lip) 84%, #14171a); }
 .letter { font-size: clamp(11px, 1.05vw, 20px); font-weight: 600; line-height: 1; color: #59616b; }
 .black .letter { color: #dfe3e8; font-size: 9px; }
 .middle-c.white .letter { color: #14171a; font-weight: 800; }
@@ -54,8 +56,8 @@
 .tag { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; font-size: clamp(14px, 1.3vw, 24px); font-weight: 700; line-height: 1; }
 .tag:empty { display: none; }
 .black .tag { min-width: 15px; height: 17px; font-size: 12px; }
-.lit.white { background: var(--lit); }
-.lit.black { background: #fff; border-color: #14171a; }
+.lit.white { background: var(--lit); border-bottom-color: var(--lit); }
+.lit.black { background: #fff; box-shadow: 0 0 0 2px var(--paper), inset 0 0 0 2px #14171a; }
 .lit.white :is(.letter, .tag) { color: #fff; }
 .lit.black :is(.letter, .tag) { color: #14171a; }
 /* A key to press turns around: white becomes black, black becomes white. Filled is for the right hand, a ring is for the left hand. The falling notes look the same. */
@@ -63,22 +65,21 @@
 .lit.left-hand.black { background: var(--black-key); box-shadow: inset 0 0 0 3px #fff; }
 .lit.left-hand.white :is(.letter, .tag) { color: var(--brand-solid); }
 .lit.left-hand.black :is(.letter, .tag) { color: #fff; }
-.key.down { transform: translateY(2px); filter: brightness(0.86); }
+.key.down { filter: brightness(0.86); } .white.down { height: 100%; border-bottom-width: 1px; } .black.down { height: 63%; }
 .black.down:not(.lit, .good, .wrong) { filter: brightness(1.9); }
 .lit.black.down { filter: brightness(0.8); }
 .lit.white.down { filter: brightness(2.2); }
 @media (prefers-color-scheme: dark) { .lit.white.down { filter: brightness(1.35); } }
-:is(.key, .big-key).good { background: var(--lit); }
+:is(.key, .big-key).good { background: var(--lit); } .white.good { border-bottom-color: var(--lit); }
 :is(.key, .big-key).good.black { background: #fff; }
 :is(.key, .big-key).good.white :is(.letter, .tag) { color: #fff; }
 .big-key.white.good .letter { color: #fff; }
 :is(.key, .big-key).good.black .letter { color: #14171a; }
-:is(.key, .big-key).wrong { background: #59616b; }
+:is(.key, .big-key).wrong { background: #59616b; } .white.wrong { border-bottom-color: #59616b; }
 :is(.key, .big-key).wrong .letter { color: #fff; }
 .big-key.wrong::before { content: "×"; margin-bottom: auto; padding-top: 24px; color: #fff; font-size: 64px; font-weight: 700; line-height: 1; }
 .big-key.lit .letter { color: #fff; } .big-key.lit.black .letter { color: #14171a; }
 .big-key.lit.left-hand.white .letter { color: #14171a; } .big-key.lit.left-hand.black .letter { color: #fff; }
-.white.lit + .black, .black:has(+ .white.lit) { box-shadow: 0 0 0 1.5px #fff; }
 .key.wrong .tag { display: grid; }
 .key.wrong::before { content: "×"; position: absolute; bottom: 34px; color: #fff; font-size: 24px; font-weight: 800; line-height: 1; }
 .has-menu .menu-key::before { content: ""; position: absolute; top: 12px; width: 12px; height: 9px; background: linear-gradient(#59616b 0 0) 0 0 / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 50% / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 100% / 100% 2px no-repeat; }

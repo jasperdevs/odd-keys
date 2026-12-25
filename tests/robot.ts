@@ -11,8 +11,8 @@ import { beginner, open, robot } from "./pretend.ts";
 const RATE = Number(process.env.RATE ?? 8);
 const QUICK = Math.max(RATE, 20);
 const PAGES = Number(process.env.PAGES ?? 12);
-/** Nothing takes longer than the Prelude: 2 minutes of music, a few times. */
-const LIMIT = Number(process.env.LIMIT ?? 200) * 1000;
+/** Real pieces take a beginner half an hour, which is 4 minutes here. */
+const LIMIT = Number(process.env.LIMIT ?? 400) * 1000;
 const only = process.argv.slice(2);
 const clumsy = Number(process.env.CLUMSY ?? 0);
 

@@ -83,9 +83,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .highlights { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 5vw, 72px) clamp(20px, 3vw, 40px); padding-block: clamp(72px, 7.8vw, 112px); }
 .highlights h2 { margin: 24px 0 8px; font-size: clamp(1.5rem, 2.4vw, 2rem); }
 .highlights p { max-width: 36em; }
-.picture { position: relative; overflow: hidden; border-radius: 16px; background: var(--brand-solid); aspect-ratio: 3 / 2; }
-.picture::before { content: ""; position: absolute; right: -14%; top: -26%; width: 62%; aspect-ratio: 1; background: var(--brand-light); mask: url("/assets/burst.svg") 50% / contain no-repeat; transform: rotate(14deg); }
-.picture img { position: absolute; inset: 9%; width: 82%; border-radius: 10px; box-shadow: 0 16px 48px rgb(0 0 0 / 0.35); }
+.picture { position: relative; overflow: hidden; border-radius: 16px; background: var(--quiet-over); aspect-ratio: 3 / 2; }
+.picture::before { content: ""; position: absolute; right: -14%; top: -26%; width: 62%; aspect-ratio: 1; background: color-mix(in srgb, var(--quiet-over) 60%, var(--paper)); mask: url("/assets/burst.svg") 50% / contain no-repeat; transform: rotate(14deg); }
+.picture img { position: absolute; inset: 9%; width: 82%; border-radius: 10px; }
 .section { padding-block: clamp(72px, 7.8vw, 112px); }
 .band { background: var(--band); }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 32px; }

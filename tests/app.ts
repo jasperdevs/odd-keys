@@ -233,7 +233,9 @@ const checks: Record<string, () => Promise<void>> = {
     page.setDefaultTimeout(8000);
     // A real file, in the folder that a browser gives each website. Only the window to choose it is pretended.
     await page.addInitScript(() => { const one = async () => (await navigator.storage.getDirectory()).getFileHandle("OddKeys.json", { create: true }); Object.assign(window, { showSaveFilePicker: one, showOpenFilePicker: async () => [await one()] }); });
-    const inFile = () => page.evaluate(async () => { const text = await (await (await (await navigator.storage.getDirectory()).getFileHandle("OddKeys.json", { create: true })).getFile()).text(); return text ? Object.keys(JSON.parse(text).progress.lessons).length : 0; });
+    const look = () => page.evaluate(async () => { const text = await (await (await (await navigator.storage.getDirectory()).getFileHandle("OddKeys.json", { create: true })).getFile()).text(); return text ? Object.keys(JSON.parse(text).progress.lessons).length : 0; });
+    // It can't be read in the moment when it is written.
+    const inFile = () => look().catch(async () => { await page.waitForTimeout(400); return look(); });
     const lessonsHere = () => page.evaluate(() => Object.keys((window as any).oddkeys.progress.lessons).length);
     await page.goto(address + "#course");
     // After 5 lessons it reminds you.

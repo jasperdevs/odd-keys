@@ -127,7 +127,7 @@ class Stage {
   fall(keys: number[], flat = false): boolean {
     if (!keys.length || !this.closeup.draw(keys, flat)) return false;
     this.falling.place = this.closeup.place;
-    this.falling.canvas.style.setProperty("--wide", `calc(min(130px, min(1040px, 100vw - 48px) / ${this.closeup.whites}) * ${this.closeup.whites})`);
+    this.falling.canvas.style.setProperty("--wide", `calc(min(150px, min(1080px, 100vw - 48px) / ${this.closeup.whites}) * ${this.closeup.whites})`);
     this.show("own", el("div", { class: "fall" }, this.falling.canvas, this.closeup.root));
     return true;
   }

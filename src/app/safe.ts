@@ -44,13 +44,17 @@ export const keepSafe = (here: Here): Promise<State> => inLine(async () => {
   if (!file) return { is: "off" };
   const { name } = file;
   if (file.queryPermission && await file.queryPermission({ mode: "readwrite" }) !== "granted") return { is: "asleep", name };
-  try {
-    const there = await (await file.getFile()).text();
-    // A file that is something else is never written over.
-    const text = there.trim() ? here.join(unpack(there)) : here.pack();
-    if (text !== there) { const out = await file.createWritable(); await out.write(text); await out.close(); }
-    return { is: "on", name };
-  } catch { return { is: "gone", name }; }
+  // A cloud drive may be replacing the file right now, so one more try comes before a warning.
+  for (let tries = 0; ; tries++) {
+    try {
+      const there = await (await file.getFile()).text();
+      // A file that is something else is never written over.
+      const text = there.trim() ? here.join(unpack(there)) : here.pack();
+      if (text !== there) { const out = await file.createWritable(); await out.write(text); await out.close(); }
+      return { is: "on", name };
+    } catch { if (tries) return { is: "gone", name }; }
+    await new Promise((done) => setTimeout(done, 1500));
+  }
 });
 
 /** These need a click, because the browser asks you. False if you closed the window. */

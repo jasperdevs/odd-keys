@@ -27,5 +27,11 @@ export const icons = {
   open: line('<path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
 };
 
+/** Large flat drawings that run off the edge of what they lie on. */
+export const art = {
+  note: () => svg('<svg class="art" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true"><path d="M78 26a10 10 0 0 1 8-9.800l82-16A10 10 0 0 1 180 10v128h-22V54L100 65v95H78z"/><ellipse cx="68" cy="162" rx="35" ry="26" transform="rotate(-18 68 162)"/><ellipse cx="148" cy="140" rx="35" ry="26" transform="rotate(-18 148 140)"/></svg>'),
+  again: () => svg('<svg class="art" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="30" stroke-linejoin="round" aria-hidden="true"><path d="M44 62a72 72 0 1 1-14 58"/><path d="M36 16v52h52" stroke-linecap="round"/></svg>'),
+};
+
 /** Somebody who doesn't want things to move. */
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

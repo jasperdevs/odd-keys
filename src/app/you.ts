@@ -81,8 +81,8 @@ export function you(more: { copy: () => void }): HTMLElement[] {
   const skills = ([["reading", "Reading"], ["timing", "Rhythm"], ["right", "Right hand"], ["left", "Left hand"]] as const).filter(([id]) => progress.skills[id] !== undefined);
   const gone = away();
   return [
-    el("div", { class: "head" }, el("h1", {}, "You"), el("p", {}, !done ? "Play your first lesson, and this page fills up." : gone > 1 && !progress.days.includes(today()) ? `You last played ${gone} days ago.` : "All of this stays in this browser.")),
-    el("div", { class: "tiles" }, tile(spoken(total), "played"), tile(String(progress.days.length), progress.days.length === 1 ? "day" : "days"), tile(`${done} of ${lessons.length}`, "lessons"), tile(`${played.length} of ${songs.length}`, "songs"), tile(progress.runs ? String(progress.rating) : "-", "rating"), tile(progress.rush ? String(progress.rush) : "-", "Note Rush")),
+    el("div", { class: "head" }, el("h1", {}, "You"), el("p", {}, !done ? "Play your first lesson, and this page fills up." : gone > 1 && !progress.days.includes(today()) ? `You last played ${gone} days ago.` : "All of this stays in this browser."),
+    el("div", { class: "tiles" }, tile(spoken(total), "played"), tile(String(progress.days.length), progress.days.length === 1 ? "day" : "days"), tile(`${done} of ${lessons.length}`, "lessons"), tile(`${played.length} of ${songs.length}`, "songs"), tile(progress.runs ? String(progress.rating) : "-", "rating"), tile(progress.rush ? String(progress.rush) : "-", "Note Rush"))),
     ...(weak.length || strong.length ? [section("What OddKeys noticed", "It learns from every key and picks your exercises by it.", el("div", { class: "both" }, list("Comes back more often", weak), list("Goes well", strong)), canMake() ? el("a", { class: "button", href: "#lesson/for-you" }, "Practice this") : "")] : []),
     ...(progress.ratings.length > 1 ? [section("Rating", "It moves with each piece that you play with the beat.", ratingLine(progress.ratings))] : []),
     section("Your days", "A missed day changes nothing. Sleep is when it settles.", calendar()),
