@@ -402,6 +402,18 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => (window as any).oddkeys.progress.ear.lines === 1, undefined, { timeout: 15000 });
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "choose");
   },
+  async "what goes well gets faster, and a try that was too fast costs nothing"() {
+    const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
+    const page = await start("#lesson/left-buns", { welcomed: true, lessons: before, open: { "left-buns": 3 } });
+    // Notes how fast every run was, and what the screen said after it.
+    await page.evaluate(() => { const w = window as any; w.runs = []; let last = ""; setInterval(() => { const now = [...document.querySelectorAll("button")].map((one) => one.textContent ?? "").filter((text) => /^(Again|Faster)\d+%/.test(text)).join(" "); if (now && now !== last) w.runs.push(now); last = now; }, 5); });
+    await page.evaluate(robot, { rate: 8, slips: 0 });
+    await page.waitForFunction(() => (window as any).runs.length >= 2, undefined, { timeout: 40000 });
+    const [first, second] = await page.evaluate(() => (window as any).runs.slice(0, 2) as string[]);
+    const speed = (text: string, label: string) => Number(new RegExp(label + "(\\d+)%").exec(text)?.[1]);
+    assert.equal(speed(first, "Faster"), speed(first, "Again") + 10);
+    assert.equal(speed(second, "Again"), speed(first, "Faster"), `${first}, then ${second}`);
+  },
   async "a beginner plays along with a real song, and the part grows"() {
     const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
     const page = await start("#songs", { welcomed: true, lessons: before });

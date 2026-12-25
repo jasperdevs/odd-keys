@@ -74,7 +74,7 @@ export type Step =
   /** Make something up, while OddKeys accompanies. */
   | (Said & { do: "jam"; music: Music; keys: string })
   /** Play it with the beat. */
-  | (Said & { do: "beat"; music: Music; hands?: Hands; bars?: [number, number]; speed?: number; help?: Help; anyKey?: boolean; names?: boolean; view?: "sheet" | "falling" | "both"; balance?: boolean; exact?: boolean; /** How often you did this one already. */ tries?: number; /** And how often it went well. */ goods?: number })
+  | (Said & { do: "beat"; music: Music; hands?: Hands; bars?: [number, number]; speed?: number; help?: Help; anyKey?: boolean; names?: boolean; view?: "sheet" | "falling" | "both"; balance?: boolean; exact?: boolean; /** This run is a try at a higher speed. If it goes wrong, it goes on from this speed, and nothing is lost. */ safe?: number; /** How often you did this one already. */ tries?: number; /** And how often it went well. */ goods?: number })
   /** A few bars again and again, faster as soon as they go well. */
   | (Said & { do: "fix"; music: Music; hands?: Hands; bars: [number, number]; speed: number; goal: number; view?: "sheet" | "falling" | "both" })
   /** Soft and loud. */
@@ -642,13 +642,16 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
     save();
   }
   const slower = Math.max(0.3, Math.round((speed - 0.15) * 20) / 20);
+  const faster = step.anyKey || speed >= 1 ? undefined : Math.min(1, Math.round((speed + 0.1) * 20) / 20);
   const result = count(levelOf(score, hands, handsOf(score), speed, lessonLevel) - (step.view === "falling" || step.help === "lit" ? 150 : 0), outcome.share, outcome.notes);
-  if (!step.anyKey) ran(outcome.share);
+  if (!step.anyKey && !(step.safe && !isGood(outcome))) ran(outcome.share);
+  // What goes well at a higher speed says that the next songs can start faster, too.
+  if (step.safe && isGood(outcome)) ran(1);
   learned("timing", outcome.rhythm);
   if (!step.anyKey && hands !== "b") learned(hands === "l" ? "left" : "right", outcome.share);
-  const next = await showResult(scope, { outcome, score, from, to, speed, slower, result, title, text, onlyBar: !step.anyKey, tries: step.tries, goods: step.goods, need: step.once ? 1 : runsNeeded(step), hear: step.anyKey ? undefined : () => hearBoth(scope, { score, hands, from, to, speed, fingers: true, view: step.view }, outcome.take!) });
+  const next = await showResult(scope, { outcome, score, from, to, speed, slower, faster, safe: step.safe, result, title, text, onlyBar: !step.anyKey, tries: step.tries, goods: step.goods, need: step.once ? 1 : runsNeeded(step), hear: step.anyKey ? undefined : () => hearBoth(scope, { score, hands, from, to, speed, fingers: true, view: step.view }, outcome.take!) });
   if (next === "on") return;
-  const again: Step = { ...step, exact: true, tries: (step.tries ?? 0) + 1, goods: isGood(outcome) ? (step.goods ?? 0) + 1 : 0, speed: next === "slower" ? slower : speed };
+  const again: Step = { ...step, exact: true, tries: (step.tries ?? 0) + 1, goods: isGood(outcome) ? (step.goods ?? 0) + 1 : step.safe ? step.goods : 0, speed: next === "slower" ? slower : next === "faster" ? faster : !isGood(outcome) && step.safe ? step.safe : speed, safe: next === "faster" ? speed : undefined };
   if (next !== "bar") return [again];
   const bar = barName(score, hardest(outcome)!);
   const at = hardest(outcome)! + 1;
