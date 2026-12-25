@@ -86,6 +86,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForTimeout(800);
     await press(page, 60);
     await title(page, "Thumb on middle C");
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.keys?.[0] === 60);
     for (const midi of [60, 62, 64, 65, 67, 65, 64, 62, 60]) { await press(page, midi); await page.waitForTimeout(120); }
     // What was played on top doesn't count for the second round, which has less help.
     await page.waitForFunction(() => /lights wait/.test(document.querySelector(".text")?.textContent ?? "") && (window as any).oddkeys.stage.wants.keys?.[0] === 60);
@@ -118,15 +119,15 @@ const checks: Record<string, () => Promise<void>> = {
   },
   async "a loop repeats by itself, and ends when nobody plays"() {
     const page = await start("#song/hot-cross-buns");
-    await page.evaluate(() => (window as any).oddkeys.setRate(8));
+    await page.evaluate(() => (window as any).oddkeys.setRate(6));
     await page.waitForTimeout(300);
     // The 6th of 7 buttons.
     await press(page, 90);
     await title(page, "60%");
     const play = async () => {
       await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
-      await page.evaluate(() => { const { stage, input, now } = (window as any).oddkeys; const wants = stage.wants; for (const note of wants.notes) { setTimeout(() => input.down(note.midi, 0.6, "piano"), (note.at - now()) / 8); setTimeout(() => input.up(note.midi, "piano"), (note.at + (note.until - note.at) * 0.85 - now()) / 8); } });
-      await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind !== "beat");
+      await page.evaluate(() => { const { stage, input, now } = (window as any).oddkeys; const wants = stage.wants; for (const note of wants.notes) { setTimeout(() => input.down(note.midi, 0.6, "piano"), (note.at - now()) / 6); setTimeout(() => input.up(note.midi, "piano"), (note.at + (note.until - note.at) * 0.85 - now()) / 6); } });
+      await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind !== "beat", undefined, { timeout: 20000 });
     };
     await play(); await play();
     await title(page, "65%");
@@ -155,10 +156,11 @@ const checks: Record<string, () => Promise<void>> = {
   async "right keys at the wrong time don't count as good"() {
     const run = async (late: number) => {
       const page = await start("#song/hot-cross-buns");
+      await page.evaluate(() => (window as any).oddkeys.setRate(4));
       await page.waitForTimeout(700);
       await press(page, 105);
       await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
-      await page.evaluate((away) => { const { stage, input, now } = (window as any).oddkeys; for (const [i, note] of stage.wants.notes.entries()) { const off = away * (i % 2 ? 1 : -1); setTimeout(() => input.down(note.midi, 0.6, "piano"), note.at + off - now()); setTimeout(() => input.up(note.midi, "piano"), note.at + off + (note.until - note.at) * 0.85 - now()); } }, late);
+      await page.evaluate((away) => { const { stage, input, now } = (window as any).oddkeys; for (const [i, note] of stage.wants.notes.entries()) { const off = away * (i % 2 ? 1 : -1); setTimeout(() => input.down(note.midi, 0.6, "piano"), (note.at + off - now()) / 4); setTimeout(() => input.up(note.midi, "piano"), (note.at + off + (note.until - note.at) * 0.85 - now()) / 4); } }, late);
       await page.waitForSelector(".accuracy strong", { timeout: 45000 });
       return Number.parseInt(await page.locator(".accuracy strong").textContent() ?? "");
     };
@@ -186,8 +188,9 @@ const checks: Record<string, () => Promise<void>> = {
     const page = await start("#lesson/mary");
     await page.evaluate(() => { const { progress } = (window as any).oddkeys; progress.open.mary = 4; });
     await page.goto(address + "#course"); await page.goto(address + "#lesson/mary");
+    await page.evaluate(() => (window as any).oddkeys.setRate(6));
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat", undefined, { timeout: 15000 });
-    for (let i = 0; i < 6; i++) { await page.waitForTimeout(700); await press(page, 60); }
+    for (let i = 0; i < 4; i++) { await page.waitForTimeout(150); await press(page, 60); }
     await page.waitForSelector(".result", { timeout: 60000 });
     const kind = () => page.evaluate(() => document.querySelectorAll(".result").length);
     for (let i = 0; i < 9 && await kind(); i++) { await press(page, 21 + 80); await page.waitForTimeout(500); }
@@ -242,6 +245,7 @@ const checks: Record<string, () => Promise<void>> = {
   },
   async "a run without a single key counts nothing"() {
     const page = await start("#song/hot-cross-buns");
+    await page.evaluate(() => (window as any).oddkeys.setRate(8));
     await page.waitForTimeout(700);
     await press(page, 105);
     await page.waitForFunction(() => /No key was pressed/.test(document.querySelector(".text")?.textContent ?? ""), undefined, { timeout: 60000 });
@@ -334,8 +338,16 @@ const checks: Record<string, () => Promise<void>> = {
 };
 
 let bad = 0;
-await Promise.all(Object.entries(checks).map(async ([name, check]) => {
-  try { await check(); console.log(`  ok  ${name}`); } catch (error) { bad++; console.log(` FAIL ${name}\n      ${(error as Error).message.split("\n")[0]}`); }
-}));
+const one = async ([name, check]: [string, () => Promise<void>]) => {
+  const from = Date.now();
+  try { await check(); console.log(`  ok  ${name}, ${Math.round((Date.now() - from) / 1000)} s`); } catch (error) { bad++; console.log(` FAIL ${name}\n      ${(error as Error).message.split("\n")[0]}`); }
+};
+/** These play in time, so nothing else may take the computer's attention. */
+const exact = /loop repeats|wrong time/;
+const all = Object.entries(checks).filter(([name]) => !process.argv[2] || name.includes(process.argv[2]));
+const queue = all.filter(([name]) => !exact.test(name));
+await Promise.all(Array.from({ length: 8 }, async () => { for (let next = queue.shift(); next; next = queue.shift()) await one(next); }));
+for (const context of browser.contexts()) await context.close();
+for (const check of all.filter(([name]) => exact.test(name))) await one(check);
 for (const problem of problems) console.log(problem);
 process.exit(bad || problems.length ? 1 : 0);
