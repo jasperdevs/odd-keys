@@ -38,9 +38,9 @@ export function drillFor(spot: string, has: (lesson: string) => boolean): Step |
   if (isLeft && !has("left-five")) return null;
   const keys = isLeft ? left : right;
   const side = isLeft ? "left" : "right";
-  const view = has("read-cg") && (!isLeft || has("bass-clef")) ? "sheet" : "falling";
+  const view = has("read-skips") && (!isLeft || has("bass-lines")) ? "sheet" : "falling";
   const play = (title: string, text: string, music: string): Step => ({ do: "play", music: { [side]: music }, view, title, text, once: true } as Step);
-  const beat = (title: string, text: string, music: string): Step => ({ do: "beat", music: { right: music, bpm: 70 }, speed: 0.8, exact: true, view: has("read-cg") ? "sheet" : "falling", title, text, once: true });
+  const beat = (title: string, text: string, music: string): Step => ({ do: "beat", music: { right: music, bpm: 70 }, speed: 0.8, exact: true, view: has("read-skips") ? "sheet" : "falling", title, text, once: true });
   switch (kind) {
     case "step": return play(`For you: steps, ${side} hand`, "Neighbors only. Let each finger wait on its key.", tune(keys, [1], quarters));
     case "skip": return play(`For you: skips, ${side} hand`, "One key is left out each time. Feel the gap before you press.", tune(keys, [2], quarters));

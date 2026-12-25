@@ -3,7 +3,7 @@ import { handsOf, learn } from "./learn.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
 import { FIRST, LAST, type Light } from "./keyboard.ts";
-import { barName, beatMode, brief, explain, jam, listen, review, waitMode, type Help, type Outcome } from "./practice.ts";
+import { barName, beatMode, brief, explain, explained, jam, listen, review, waitMode, type Help, type Outcome } from "./practice.ts";
 import { Deck, isSlow, learned, notice, paced, patience, ran, took } from "./adapt.ts";
 import { chance, neediest, outlook, speedFor, timesNeeded, twin } from "./mind.ts";
 import { after, now } from "./clock.ts";
@@ -14,22 +14,27 @@ import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { choicesAloud, stage } from "./stage.ts";
 import { runsNeeded, type Round } from "./rounds.ts";
+import { cardOf, lineOf, places, type Moves, type Sorting } from "./cards.ts";
 import { voice } from "./voice.ts";
 import { knew, progress, save, saveSettings, settings } from "./store.ts";
 
 /** Music can be a song's Score, or a few bars written down right in the lesson. */
 export type Music = Score | { right?: string | string[]; left?: string | string[]; time?: [number, number]; key?: string; bpm?: number; chords?: string; pedal?: boolean; dynamics?: string; phrases?: string };
 
-interface Said { title: string; text?: string; /** What the hands should do, said out loud the first time. */ heed?: string; /** Which time this is. */ round?: Round; /** Only a last look, so once is enough. */ once?: boolean }
+interface Said { title: string; text?: string; /** What the hands should do, said out loud the first time. */ heed?: string; /** Which time this is. */ round?: Round; /** Only a last look, so once is enough. */ once?: boolean; /** The question at the end of a lesson: do you know it now? The number says which try this is. */ check?: number; /** The lesson that this check is about, when it comes back on a later day. */ from?: string }
 /** Whether the step that just ended went well, without help. "instead" is the first wrong key. */
-export const went: { well: boolean; instead: number | null } = { well: true, instead: null };
+export const went: { well: boolean; instead: number | null; /** Cards that were wrong or needed help. */ missed: string[] } = { well: true, instead: null, missed: [] };
+/** A check is passed with 9 of 10 right. In a short one everything has to be right. */
+const passed = (asked: number) => went.missed.length <= Math.floor(asked / 10);
 /** Cards of one kind: what to ask, how often, and in which order depends on what you know. */
-function deckOf(kind: string, pool: string[], step: { once?: boolean; count: number }, most: number): Deck {
+function deckOf(kind: string, pool: string[], step: { once?: boolean; check?: number; count: number; times?: number }, most: number): Deck {
   const { mind } = progress;
   const name = (item: string) => `${kind}:${item}`;
   const sure = (item: string) => chance(mind, [kind], name(item));
-  return new Deck(neediest(mind, pool.map(name), () => [kind]).map((item) => item.slice(kind.length + 1)).slice(0, step.once ? Math.max(3, step.count) : undefined),
-    (item) => (step.once ? 1 : timesNeeded(mind, name(item), [kind])), step.once ? step.count + 2 : most, sure,
+  return new Deck(neediest(mind, pool.map(name), () => [kind]).map((item) => item.slice(kind.length + 1)).slice(0, step.once && !step.check ? Math.max(3, step.count) : undefined),
+    // What is new has to go well as often as the lesson says. What you know for sure needs less.
+    (item) => { const needed = timesNeeded(mind, name(item), [kind]); return step.check ? 2 : step.once ? 1 : step.times && needed > 1 ? Math.max(step.times, needed) : step.times ? 2 : needed; },
+    step.check ? pool.length * 3 : step.once ? step.count + 2 : most, sure,
     (item) => twin(mind, name(item))?.slice(kind.length + 1) ?? null);
 }
 export type Step =
@@ -44,7 +49,11 @@ export type Step =
   /** A letter is shown, you press it anywhere. */
   | (Said & { do: "letters"; pool: string; count: number; help?: boolean })
   /** A note on the sheet is shown, you press exactly that key. */
-  | (Said & { do: "notes"; pool: string; count: number; key?: string })
+  | (Said & { do: "notes"; pool: string; count: number; key?: string; /** How often each one has to be right. */ times?: number })
+  /** Two or three kinds, and you say which one it is. */
+  | (Said & { do: "sort"; kind: Sorting; answers: string[]; count: number })
+  /** Short lines that are new each time, so they are read and not remembered. */
+  | (Said & { do: "lines"; pool: string; moves: Moves; count: number; names?: "first"; hand?: Hand })
   /** A chord is named, you hold it, in any order of its keys. */
   | (Said & { do: "chords"; pool: string; count: number; help?: boolean; /** Which keys light up, if not the plain order: { F: "C3/5 F3/2 A3/1" }. */ shapes?: Record<string, string> })
   /** OddKeys plays a few notes, you play them back. */
@@ -144,6 +153,7 @@ function aloud(step: Exclude<Step, { do: "learn" }>): string {
   const full = [step.title, step.text].filter(Boolean).map((one) => (/[.?!]$/.test(one!) ? one : `${one}.`)).join(" ");
   // From memory means from memory: the letters are said once at the start, and then only if you are stuck.
   if (step.do === "press" && fromMemory(step)) { const all = lettersOf(step.keys); return `${step.title === "Before you go" ? "Before you go, from memory" : "From memory"}${all.length < 6 ? `: ${all.join(", ")}` : ""}.`; }
+  if (step.check) return step.check > 1 ? "Now the check again." : full;
   if (step.round) return step.do === "press" || step.do === "play" || step.do === "echo" ? "Again." : step.do === "find" && step.text?.includes("lights") ? "Again, without lights." : "Once more.";
   // The result before it already said what comes now, and then come the clicks.
   if (step.do === "beat" && step.tries) return "";
@@ -153,7 +163,8 @@ function aloud(step: Exclude<Step, { do: "learn" }>): string {
     case "find": return step.group ? `Groups of ${step.group}.` : `Find ${step.count} ${step.letter}s.`;
     // Low keys are the first answer, high keys the last one.
     case "ask": return `${full} ${choicesAloud(step.answers)}`;
-    case "say": case "ends": case "listen": case "jam": case "touch": case "force": case "pedal": case "echo": return full;
+    case "say": case "ends": case "listen": case "jam": case "touch": case "force": case "pedal": case "echo": case "lines": return full;
+    case "sort": return `${full} ${choicesAloud(step.answers)}`;
     default: return `${step.title}.`;
   }
 }
@@ -183,6 +194,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
   const step = input.listening ? byEar(given) : given;
   stage.clear();
   went.well = true;
+  went.missed = [];
   if (step.do === "learn") return learn(step.music, step);
   stage.say(step.title, step.text, aloud(step));
   stage.menuKey(true);
@@ -190,7 +202,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
   switch (step.do) {
     case "say": {
       if (step.light) { if (!step.sheet) stage.zoom(step.light.map(keyOf).map((one) => (typeof one === "number" ? one : one.midi))); stage.light(step.light.map(keyOf)); }
-      if (step.sheet) { stage.show("sheet"); const score = musicOf(step.sheet); stage.sheet.draw(score, { hands: handsOf(score), names: step.names }); stage.sheet.still(); }
+      if (step.sheet) { stage.show("sheet"); const score = musicOf(step.sheet); stage.sheet.draw(score, { hands: handsOf(score), names: step.names, ...explained() }); stage.sheet.still(); }
       if (step.play) {
         const score = musicOf(step.play);
         const life = scope.child();
@@ -262,14 +274,14 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       stage.show("sheet");
       stage.keyboard.names("c");
       const pool = words(step.pool);
-      const deck = deckOf("note", pool, step, Math.max(step.count, Math.min(24, pool.length * 3 + 3)));
+      const deck = deckOf("note", pool, step, Math.max(step.count, step.times ? pool.length * step.times * 2 : Math.min(24, pool.length * 3 + 3)));
       for (let name = deck.next(); name; name = deck.next()) {
         stage.count(deck.asked - 1, deck.asked + deck.left);
         const asked = now();
         const midi = midiOf(name);
         const hand: Hand = midi >= 60 && !(step.key === "bass" && midi === 60) ? "r" : "l";
         const score = read({ id: "note", title: "one note", by: "", bpm: 60, [hand === "r" ? "right" : "left"]: `${name}w` });
-        stage.sheet.draw(score, { hands: hand });
+        stage.sheet.draw(score, { hands: hand, time: false });
         stage.sheet.still();
         const well = await untilRight(scope, { ok: (played) => played === midi, light: () => [midi], robot: [midi], near: [midi], flat: /^[A-G]b/.test(name) });
         const ms = now() - asked;
@@ -279,9 +291,65 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         knew(name, well);
         notice(["note"], well, { item: `note:${name}`, instead: went.instead === null ? undefined : `note:${nameOf(went.instead)}`, slow: isSlow(ms) });
         stage.sheet.mark(0, "good");
-        stage.tell(`${yes()} ${pretty(name)}.`, "good");
+        // After a miss it says where the note sits, so that you know how to find it next time.
+        const where = !well && places[name];
+        if (!well) went.missed.push(name);
+        stage.tell(where ? `${pretty(name)} is ${where}.` : `${yes()} ${pretty(name)}.`, "good");
+        if (where) await scope.wait(900 * settings.pace);
         await breathe(scope, well);
       }
+      if (step.check) went.well = passed(deck.asked);
+      save();
+      return;
+    }
+    case "sort": {
+      stage.show("sheet");
+      let well = 0, asked = 0, row = 0, last = -1;
+      while (well < step.count && asked < step.count * 2) {
+        let card = cardOf(step.kind);
+        while (card.right === last && row >= 2) card = cardOf(step.kind);
+        row = card.right === last ? row + 1 : 1;
+        last = card.right;
+        asked++;
+        stage.count(well, step.count);
+        const score = musicOf(card.sheet);
+        stage.sheet.draw(score, { hands: handsOf(score), time: false });
+        stage.sheet.still();
+        let clean = true;
+        for (;;) {
+          stage.menuKey(false);
+          const answer = stage.choose(scope, step.answers.map((label) => ({ label })));
+          stage.wants = { kind: "choose", count: step.answers.length, main: card.right };
+          if (await answer === card.right) break;
+          clean = false;
+          stage.tell(card.why, "wrong", "Not that one.");
+        }
+        if (clean) well++; else went.missed.push(step.kind);
+        stage.tell(card.why, "good");
+        await breathe(scope, clean);
+      }
+      went.well = went.missed.length <= 1;
+      return;
+    }
+    case "lines": {
+      const seen = new Set<string>();
+      let well = 0, asked = 0;
+      while (well < step.count && asked < step.count * 2) {
+        const text = lineOf(words(step.pool), step.moves, seen);
+        asked++;
+        stage.count(well, step.count);
+        const life = scope.child();
+        let clean = false;
+        try {
+          const outcome = await waitMode(life, { score: musicOf({ [step.hand === "l" ? "left" : "right"]: text }), hands: step.hand ?? "r", help: "stuck", names: step.names, fingers: true, view: "sheet", plain: true });
+          clean = outcome.share >= 0.99 && !outcome.hints;
+        } finally { life.end(); }
+        stage.light([]);
+        if (clean) well++; else went.missed.push("line");
+        stage.tell(clean ? yes() : "Good. Here is another one.", "good");
+        await breathe(scope, clean);
+      }
+      went.well = went.missed.length <= 1;
       save();
       return;
     }
@@ -514,6 +582,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
       if (!input.waiting) return [step];
     }
   }
+  went.well = isGood(outcome);
   const said = review(outcome, score);
   const title = said.title;
   const text = step.balance ? balance(outcome).text : outcome.dynamics ?? said.text;

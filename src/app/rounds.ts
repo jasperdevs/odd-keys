@@ -23,6 +23,8 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
   // What you clearly can do doesn't need as many rounds, and what is hard for you gets one more.
   const sure = clean && chance > 0.92;
   const hard = chance < 0.55 ? 1 : 0;
+  // What comes after a check is decided at the end of the lesson.
+  if ("check" in step && step.check) return null;
   if ("once" in step && step.once) return clean || round.at >= 2 ? null : { ...step, round, text: "Once more." } as Step;
   switch (step.do) {
     case "press": {
@@ -55,19 +57,47 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
 /** What has to go well with the beat: twice in a row, long pieces once. */
 export const runsNeeded = (step: Extract<Step, { do: "beat" }>) => (barsOf(step) > 16 ? 1 : 2);
 
-/** The end of a lesson: what was new, once more and without help. */
+/** The end of a lesson: do you know it now? What was new, once more and without help. The lesson only counts when this goes well. */
 export function recap(steps: Step[], known: string[]): Step[] {
   if (steps.length < 3) return [];
   const out: Step[] = [];
+  const look = { once: true, check: 1, title: "Do you know it?" };
   const last = <K extends Step["do"]>(...kinds: K[]) => [...steps].reverse().find((step): step is Extract<Step, { do: K }> => (kinds as string[]).includes(step.do));
-  const keys = [...steps].reverse().find((step): step is Extract<Step, { do: "press" }> => step.do === "press" && !step.together && step.keys.trim().split(/\s+/).length >= 3);
-  if (keys) out.push({ ...keys, dark: true, once: true, title: "Before you go", text: `${keys.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), /[A-G]b/.test(keys.keys)))).join(", ")}. From memory.` });
+  const keys = [...steps].reverse().find((step): step is Extract<Step, { do: "press" }> => step.do === "press" && !step.together && new Set(step.keys.trim().split(/\s+/)).size >= 3);
+  if (keys) out.push({ ...keys, dark: true, ...look, text: `${keys.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), /[A-G]b/.test(keys.keys)))).join(", ")}. From memory.` });
   const cards = last("notes", "letters", "chords");
   if (cards) {
     const pool = cards.pool.trim().split(/\s+/);
     // Something from earlier comes along, so that it isn't always the same row.
     const old = cards.do === "notes" ? known.filter((name) => !pool.includes(name)).slice(0, 2) : [];
-    out.push({ ...cards, pool: [...pool, ...old].join(" "), count: Math.min(6, pool.length + old.length), once: true, help: false, title: "Before you go", text: "All mixed, once more." } as Step);
+    out.push({ ...cards, pool: [...pool, ...old].join(" "), count: (pool.length + old.length) * 2, help: false, ...look, text: "All mixed, without help." } as Step);
   }
+  const lines = last("lines");
+  if (lines) out.push({ ...lines, count: 3, names: undefined, ...look, text: "Three new lines, without letters." });
+  const sorted = last("sort");
+  if (sorted && !lines && !cards) out.push({ ...sorted, count: 6, ...look, text: "Once more, mixed." });
   return out;
+}
+
+const tries = 3;
+/** After a check that didn't go well: first only what was missed, with help, and then the check again. An empty list means that more of the same won't help today. */
+export function repair(step: Step, missed: string[]): Step[] {
+  if (!("check" in step) || !step.check || step.check >= tries) return [];
+  const again = { ...step, check: step.check + 1, text: "Now the check once more." } as Step;
+  const gaps = [...new Set(missed)].slice(0, 3);
+  const look = { once: true, title: "First, what was hard", text: "With help this time." };
+  switch (step.do) {
+    case "notes": {
+      const pool = step.pool.trim().split(/\s+/).sort((a, b) => midiOf(a) - midiOf(b));
+      // Each one beside its neighbor, because the difference is what helps you find it.
+      const bars = gaps.map((name) => { const at = pool.indexOf(name); const other = pool[at ? at - 1 : 1] ?? name; return `${name}q ${other} ${name} ${name}`; });
+      const left = midiOf(gaps[0] ?? "C4") < 60 || step.key === "bass";
+      const right = gaps.some((name) => midiOf(name) >= 60) && gaps.some((name) => midiOf(name) < 60);
+      return [...(bars.length && !right ? [{ do: "play", music: { [left ? "left" : "right"]: bars.join("|") }, help: "lit", names: true, view: "sheet", ...look, text: "With letters and lights." } as Step] : []), again];
+    }
+    case "letters": case "chords": return [...(gaps.length ? [{ ...step, check: undefined, pool: gaps.join(" "), count: gaps.length * 2, help: true, ...look } as Step] : []), again];
+    case "press": return [{ ...step, check: undefined, dark: false, ...look, text: "With the lights." }, again];
+    case "lines": return [{ ...step, check: undefined, names: "first", count: 2, ...look, text: "The first letter is there." }, again];
+    default: return [again];
+  }
 }

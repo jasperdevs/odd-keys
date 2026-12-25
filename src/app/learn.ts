@@ -30,9 +30,10 @@ export function learn(music: Score, { parts, speeds = [0.6, 0.8], intro }: { par
         ...(plays("l", bars) && !old.l ? [{ do: "play", once: sections.length > 1, title: `${named}: left hand`, text: plays("r", bars) ? "The same bars, now the left hand." : "Here only the left hand plays.", music, hands: "l", bars, view: "sheet" } as Step] : []),
         ...(plays("r", bars) && plays("l", bars) ? [{ do: "play", title: `${named}: both hands`, once: old.r && old.l, text: old.r && old.l ? "You know these bars from before." : "Notes above each other are pressed together.", music, bars, view: "sheet" } as Step] : []),
         // The beat comes in small pieces: first one hand while OddKeys plays the other, then both.
-        ...(speeds.length && sections.length > 1 && !(old.r && old.l) && plays("r", bars) && plays("l", bars) ? [
+        ...(speeds.length && !(old.r && old.l) && plays("r", bars) && plays("l", bars) ? [
           { do: "beat", title: `${named}: right hand with the beat`, text: "OddKeys plays the left hand for you.", music, hands: "r", bars, view: "sheet", speed: speeds[0], once: true },
-          { do: "beat", title: `${named}: both with the beat`, text: "Only these bars, slowly.", music, bars, view: "sheet", speed: speeds[0] }] as Step[] : []),
+          { do: "beat", title: `${named}: left hand with the beat`, text: "Now OddKeys plays the right hand.", music, hands: "l", bars, view: "sheet", speed: speeds[0], once: true },
+          ...(sections.length > 1 ? [          { do: "beat", title: `${named}: both with the beat`, text: "Only these bars, slowly.", music, bars, view: "sheet", speed: speeds[0] }] : [])] as Step[] : []),
       );
     } else steps.push({ do: "play", title: named, text: "Take your time. The next note waits for you.", music, bars, view: "sheet" });
   }

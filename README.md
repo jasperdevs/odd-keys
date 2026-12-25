@@ -7,7 +7,7 @@
   <br />
   A piano course in your browser. A teacher tells you what to play, listens, and says what went wrong.
   <br />
-  85 lessons and 33 songs, from the first key to Bach's Prelude in C.
+  117 lessons and 33 songs, from the first key to Bach's Prelude in C.
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
     <td width="50%" valign="top">
       <img src="public/assets/pictures/course-light.webp" alt="" width="100%" />
       <strong>From the first key to Bach</strong><br />
-      New things come several times, with less help each time, and again on later days.
+      New things come several times, with less help each time, and again on later days. Most lessons end with a short check, and what you learned is asked again on another day.
     </td>
     <td width="50%" valign="top">
       <img src="public/assets/pictures/songs-light.webp" alt="" width="100%" />
@@ -84,10 +84,10 @@ npm run dev
 |---|---|
 | `npm test` | Every bar adds up, every reach fits a hand, Bluetooth packets, MIDI files |
 | `npm run build && npm run test:app` | Connecting, the pause key, MIDI files, no internet |
-| `npm run test:course` | A robot plays all 85 lessons on a pretended piano, in about 3 minutes |
+| `npm run test:course` | A robot plays all 117 lessons on a pretended piano, in about 3 minutes |
 | `npm run pictures` | Takes the pictures above from the app |
 
-The lessons are in [`src/content/course.ts`](src/content/course.ts), the songs in [`src/content/songs.ts`](src/content/songs.ts). Both are plain text, so a new song is a few lines.
+The lessons are in [`src/content/course.ts`](src/content/course.ts), with sheet music in [`reading.ts`](src/content/reading.ts) and both hands in [`hands.ts`](src/content/hands.ts). The songs are in [`src/content/songs.ts`](src/content/songs.ts). All are plain text, so a new song is a few lines.
 
 ## Contributing
 

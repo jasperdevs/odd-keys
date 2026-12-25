@@ -3,7 +3,7 @@ import { Accidental, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveConne
 import { pretty, type Hands, type Score, type Sign } from "./score.ts";
 import { el } from "./dom.ts";
 
-export interface SheetLook { hands: Hands; from?: number; to?: number; names?: boolean; fingers?: boolean }
+export interface SheetLook { hands: Hands; from?: number; to?: number; names?: boolean | "first"; fingers?: boolean; /** Chord letters above the notes. */ chords?: boolean; /** The numbers that say how to count. */ time?: boolean }
 
 const lengths = { w: "w", h: "h", q: "q", e: "8", s: "16", t: "8" } as const;
 const low = 60;
@@ -63,6 +63,7 @@ export class Sheet {
     const ties: StaveTie[] = [];
     /** Where each hand lies. A finger number is only needed when the hand moves, or it would be read instead of the note. */
     const lies: Record<string, number> = {};
+    let named = false;
 
     bars.forEach((bar, number) => {
       const made: { sign: Sign; note: StaveNote }[] = [];
@@ -70,7 +71,7 @@ export class Sheet {
         const stave = new Stave(x, 40 + row * gap, 100, { fill_style: "currentColor", space_above_staff_ln: 0 });
         if (number === 0) {
           stave.addClef(hand === "r" ? "treble" : "bass").addKeySignature(score.key);
-          if (from === 0) stave.addTimeSignature(`${score.time[0]}/${score.time[1]}`);
+          if (from === 0 && look.time !== false) stave.addTimeSignature(`${score.time[0]}/${score.time[1]}`);
         }
         if (from + number === score.bars.length - 1) stave.setEndBarType(3);
         return stave;
@@ -154,7 +155,7 @@ export class Sheet {
         });
         const first = score.notes[sign.notes[0]];
         const begins = first.start === sign.start;
-        if (look.names && begins) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * (sign.hand === "r" ? 2 : 0)), text: sign.names.map(pretty).join(" "), kind: "name" });
+        if ((look.names === "first" ? !named : look.names) && begins && (named = true)) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * (sign.hand === "r" ? 2 : 0)), text: sign.names.map(pretty).join(" "), kind: "name" });
         if (look.fingers && begins) {
           const place = (id: number) => { const { midi, finger } = score.notes[id]; return finger ? Math.round((Math.floor(midi / 12) * 7 + [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6][midi % 12] - (sign.hand === "r" ? finger : -finger)) * 2) / 2 : null; };
           const here = sign.notes.length === 1 ? place(sign.notes[0]) : null;
@@ -179,7 +180,7 @@ export class Sheet {
       // A rest for the whole bar only says where to look when nothing else starts there.
       for (const rest of rests) if (!this.stops.some((stop) => stop.at === rest.at)) this.stops.push(rest);
       const spot = (at: number, or: number) => { const here = this.stops.filter((stop) => Math.abs(stop.at - at) < 1).map((stop) => stop.x); return here.length ? Math.min(...here) : or; };
-      bar.chords.forEach((chord, i) => texts.push({ x: spot(bar.start + (i * bar.ticks) / bar.chords.length, start + 14 + (i * room) / bar.chords.length), y: 40 - 30, text: pretty(chord), kind: "chord" }));
+      if (look.chords !== false) bar.chords.forEach((chord, i) => texts.push({ x: spot(bar.start + (i * bar.ticks) / bar.chords.length, start + 14 + (i * room) / bar.chords.length), y: 40 - 30, text: pretty(chord), kind: "chord" }));
       if (number > 0 || from > 0) texts.push({ x: x + 4, y: stavesHere[0].getYForLine(0) - 6, text: String(from + number + 1 - (score.pickup ? 1 : 0)), kind: "bar" });
       // Only the last bar needs an end. The others end where the next one starts.
       if (number === bars.length - 1) this.stops.push({ at: bar.start + bar.ticks, x: x + width });

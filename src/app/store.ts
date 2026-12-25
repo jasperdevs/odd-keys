@@ -41,6 +41,8 @@ export interface Progress {
   mind: Mind;
   /** When a lesson was finished last, and how often. */
   lessons: Record<string, { at: number; times: number }>;
+  /** How often the check at the end of a lesson didn't go well yet. */
+  tried: Record<string, number>;
   /** Where you stopped in a lesson. */
   open: Record<string, number>;
   /** When you stopped there. */
@@ -84,7 +86,7 @@ const load = <T extends object>(name: string, start: T): T => {
 export const hooks = { saved: () => {}, full: () => {} };
 const put = (name: string, text: string) => { try { localStorage.setItem(name, text); return true; } catch { hooks.full(); return false; } };
 
-export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, paused: {}, songs: {}, notes: {}, days: [], minutes: 0, xp: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
+export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, paused: {}, tried: {}, songs: {}, notes: {}, days: [], minutes: 0, xp: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
 export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, sound: "grand", tone: 0, click: true, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, voiceName: "", pace: 1.5, letters: true, falling: false, way: "", low: 21, high: 108, late: 0, cents: 0, speakers: false });
 export const settings = load<Settings>("oddkeys.settings", usual());
 if (!Object.hasOwn(kinds, settings.sound)) settings.sound = "grand";

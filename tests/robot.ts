@@ -51,9 +51,9 @@ await Promise.all(Array.from({ length: Math.min(PAGES, total) }, async () => {
       good++;
       console.log(`  ok  ${id}, ${Math.round((Date.now() - start) / 1000)} s, ${Math.round(((Date.now() - start) / 60000) * rate * 10) / 10} min${clumsy ? await told(page) : ""}`);
     } catch {
-      const at = await page.evaluate(() => ({ title: document.querySelector("h1")?.textContent, note: document.querySelector(".note")?.textContent, wants: (window as any).oddkeys.stage.wants }));
+      const at = await page.evaluate(() => ({ memory: Math.round(((performance as any).memory?.usedJSHeapSize ?? 0) / 1e6), title: document.querySelector("h1")?.textContent, note: document.querySelector(".note")?.textContent, wants: (window as any).oddkeys.stage.wants })).catch((error: Error) => error.message.split("\n")[0]);
       problems.push(`${id} stops at ${JSON.stringify(at)}`);
-      console.log(` FAIL ${id}${clumsy ? await told(page) : ""}`);
+      console.log(` FAIL ${id}${clumsy ? await told(page).catch(() => ", the page is gone") : ""}`);
     }
     await page.context().close();
   }

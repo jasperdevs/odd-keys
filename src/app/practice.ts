@@ -9,11 +9,11 @@ import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { voice } from "./voice.ts";
-import { knew, saveSettings, settings } from "./store.ts";
+import { knew, progress, saveSettings, settings } from "./store.ts";
 
 /** When the keys light up: always, only when you are stuck, or only when you are lost. */
 export type Help = "lit" | "stuck" | "lost";
-export interface Part { score: Score; hands: Hands; from?: number; to?: number; help?: Help; view?: "sheet" | "falling" | "both"; names?: boolean; fingers?: boolean; /** Only the tune and the letters stand there. The chords count in any order of their keys. */ lead?: boolean }
+export interface Part { score: Score; hands: Hands; from?: number; to?: number; help?: Help; view?: "sheet" | "falling" | "both"; names?: boolean | "first"; /** Chord letters above the notes. */ chords?: boolean; /** Only a few notes to read, without the numbers that say how to count. */ plain?: boolean; fingers?: boolean; /** Only the tune and the letters stand there. The chords count in any order of their keys. */ lead?: boolean }
 export interface Outcome { notes: number; right: number; wrong: number; late: number; early: number; loose: number; bars: Map<number, number>; share: number;
   /** Notes in each bar, and how early or late each hit was: -1 to 1, on time within "close". */
   total: Map<number, number>; offs: number[]; close: number;
@@ -53,6 +53,11 @@ export function brief(played: number, wanted: number[], known: boolean, flat = f
 /** The number of a bar as it stands on the sheet. An upbeat doesn't count. */
 export const barName = (score: Score, bar: number) => Math.max(1, bar + (score.pickup ? 0 : 1));
 
+/** Whether you are past a lesson, or inside of it. Somebody without any lessons only came to play, and sees everything. */
+const past = (...ids: string[]) => !Object.keys(progress.lessons).length || ids.some((id) => progress.lessons[id] || progress.open[id]);
+/** Signs that nobody has explained yet only confuse, so they stay away until their lesson. */
+export const explained = () => ({ chords: past("c-chord"), time: past("whole-notes", "clair-de-la-lune") });
+
 /** Puts the piece on the screen. */
 export function lay(part: Part, quiet: Note[] = []) {
   const { score, hands } = part;
@@ -64,7 +69,7 @@ export function lay(part: Part, quiet: Note[] = []) {
   stage.board.classList.toggle("with-falling", view !== "sheet");
   if (view !== "falling") {
     stage.show("sheet");
-    stage.sheet.draw(score, { hands: part.lead ? "r" : hands, from, to, names: part.names, fingers: part.fingers });
+    stage.sheet.draw(score, { hands: part.lead ? "r" : hands, from, to, names: part.names, fingers: part.fingers, ...explained(), ...(part.lead ? { chords: true } : {}), ...(part.plain ? { time: false } : {}) });
   }
   const wide = view === "falling" && score.written && stage.fall(pick(score, hands, from, to).map((note) => note.midi), flat);
   if (wide) stage.board.classList.remove("with-falling");
@@ -89,6 +94,9 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
   let timer = 0;
   scope.atEnd(() => clearTimeout(timer));
 
+  // Old keys that stay down are a habit that is hard to lose later, so it is said early, but only once.
+  let older: Note[] = [], last: Note[] = [];
+  let stuck = 0;
   for (const moment of all) {
     const chord = part.lead ? moment.notes.filter((note) => note.hand === "l") : [];
     const tune = Math.min(...moment.notes.filter((note) => note.hand === "r").map((note) => note.midi), 128);
@@ -128,6 +136,8 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
             stage.mark(played, true);
             for (const note of notes) { stage.falling.finish(note); stage.sheet.mark(note.id, "good"); }
             if (struck.size === wanted.length) {
+              if (!input.listening && older.some((note) => note.start + note.ticks < moment.start && input.held.has(note.midi) && ![...last, ...moment.notes].some((one) => one.midi === note.midi)) && ++stuck === 3) stage.tell("Let go of the old key when the next one sounds.", "wrong", "Let go of old keys.");
+              older = last; last = moment.notes;
               if (now() - begun > 700) {
                 outcome.loose++;
                 // Small hands roll what they can't reach, and that is right.

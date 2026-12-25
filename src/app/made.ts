@@ -10,7 +10,7 @@ import { progress } from "./store.ts";
 import { drillFor, noticed, tailored } from "./tailor.ts";
 
 export const canMake = (can: Has = has) => can("hot-cross-buns");
-const readable = (score: Score, can: Has) => can("read-cg") && (!score.notes.some((note) => note.hand === "l") || can("bass-clef"));
+const readable = (score: Score, can: Has) => can("read-skips") && (!score.notes.some((note) => note.hand === "l") || can("bass-lines"));
 /** "Jumps, left hand" as somebody would say it. */
 const said = (text: string) => { const pair = /^(.+) get mixed up$/.exec(text); return pair ? `telling ${pair[1]} apart` : (/^The dot|^The |^[A-Z][a-z]+ /.test(text) || text.includes(",") ? text[0].toLowerCase() + text.slice(1) : text).replace(", ", " in the "); };
 

@@ -97,6 +97,38 @@ const checks: Record<string, () => Promise<void>> = {
     }
     await title(page, "And back down");
   },
+  async "a lesson only counts when you know it, and nobody is locked in"() {
+    const page = await start("#lesson/read-d", { welcomed: true, lessons: { hello: { at: 1, times: 1 } }, open: { "read-d": 6 } });
+    // Every card goes wrong once, so help comes, and the check comes back.
+    await page.evaluate(() => {
+      const { stage, input, setRate } = (window as any).oddkeys;
+      setRate(12);
+      const seen = ((window as any).seen = new Set<string>());
+      let last: unknown, since = 0;
+      const id = setInterval(() => {
+        const name = document.querySelector("h1")!.textContent!;
+        seen.add(name);
+        if (name === "Nearly there") { clearInterval(id); return; }
+        const wants = stage.wants;
+        if (wants !== last) { last = wants; since = Date.now(); return; }
+        if (Date.now() - since < 60 || wants.kind !== "keys" || !wants.keys.length) return;
+        for (const key of [wants.keys[0] + 1, wants.keys[0]]) { input.down(key, 0.6, "piano"); input.up(key, "piano"); }
+      }, 20);
+    });
+    await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Nearly there", undefined, { timeout: 60000 });
+    assert.ok(await page.evaluate(() => (window as any).seen.has("Do you know it?") && (window as any).seen.has("First, what was hard")));
+    assert.equal(await page.evaluate(() => (window as any).oddkeys.progress.lessons["read-d"]), undefined);
+    await page.waitForTimeout(1500);
+    await press(page, 30); // Go on anyway
+    await title(page, "Lesson done");
+    assert.ok(await page.evaluate(() => (window as any).oddkeys.progress.lessons["read-d"]));
+  },
+  async "what you learned comes back on the next day, and has to go well at the first try"() {
+    const then = Date.now() - 2 * 86_400_000;
+    const page = await start("#lesson/warm-up", { welcomed: true, lessons: { "lines-spaces": { at: then, times: 1 }, "read-d": { at: then, times: 1 } }, notes: { C4: { level: 3, at: then }, D4: { level: 3, at: then }, G4: { level: 3, at: then } } });
+    await page.evaluate(robot, { rate: 10, slips: 0 });
+    await page.waitForFunction(() => { const { lessons } = (window as any).oddkeys.progress; return lessons["read-d"].times === 2 && lessons["lines-spaces"].times === 2; }, undefined, { timeout: 40000 });
+  },
   async "skipping in a repeat goes on, and doesn't start over"() {
     const page = await start("#lesson/fingers", { welcomed: true, open: { fingers: 1 } });
     await title(page, "Thumb on middle C");
@@ -489,7 +521,7 @@ const checks: Record<string, () => Promise<void>> = {
     const day = new Date().toLocaleDateString("sv");
     const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
     const text = await page.locator(".page").innerText();
-    for (const part of ["25 min", "1 of 85", "1 of 33", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    for (const part of ["25 min", "1 of 117", "1 of 33", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
     await page.waitForTimeout(500);
     await press(page, 64);
     await page.waitForFunction(() => location.hash === "#course");

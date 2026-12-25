@@ -1,6 +1,6 @@
 # OddKeys
 
-> OddKeys is a free, open-source piano course that runs in the browser. It listens to a digital piano over Bluetooth or USB (MIDI), or to any piano through the microphone, has a teacher who speaks, and waits for you. 85 lessons in 10 parts and 33 songs, from the first key to Bach's Prelude in C. There is no account, no ads, and nothing is uploaded.
+> OddKeys is a free, open-source piano course that runs in the browser. It listens to a digital piano over Bluetooth or USB (MIDI), or to any piano through the microphone, has a teacher who speaks, and waits for you. 117 lessons in 10 parts and 33 songs, from the first key to Bach's Prelude in C. There is no account, no ads, and nothing is uploaded.
 
 - [Website](https://jasperdevs.github.io/odd-keys/)
 - [Open OddKeys](https://jasperdevs.github.io/odd-keys/play/)
