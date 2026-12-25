@@ -2,44 +2,22 @@
 import type { Unit } from "./course.ts";
 import { song } from "./songs.ts";
 
-const leftC = "C3/5 D3/4 E3/3 F3/2 G3/1";
-const buns = "E3h/3 D3/4|C3w/5|E3h/3 D3/4|C3w/5|C3q/5 C3 C3 C3|D3/4 D3 D3 D3|E3h/3 D3/4|C3w/5";
 const holds = { right: "C4q/1 D4 E4 F4|G4w/5|G4q/5 F4 E4 D4|C4w/1", left: "C3w/5|G3/1|G3/1|C3/5" };
 const mirror = { right: "C4q/1 D4 E4 F4|G4 F4 E4 D4|C4w", left: "G3q/1 F3 E3 D3|C3 D3 E3 F3|G3w" };
 const gaps = { right: "C4q/1 r E4/3 r|G4q/5 G4 rh|F4q/4 r D4/2 r|C4h/1 rh", left: "rq C3/5 r C3/5|rh G3h/1|rq G3/1 r G3/1|rh C3h/5" };
 const turns = { right: "C4q/1 D4 E4 F4|G4h/5 rh|R|rh C4h/1", left: "R|rh G3h/1|F3q/2 E3 D3 E3|C3h/5 rh" };
 
 export const leftHand: Unit = {
-  id: "left-hand", title: "Your left hand", about: "The other half of the piano, and the other clef.",
+  id: "left-hand", title: "Read for the left hand", about: "The other clef, and songs for the left hand.",
   lessons: [
-    {
-      id: "left-five", title: "Five fingers on the left", about: "The thumb is 1 here too", minutes: 5,
-      steps: [
-        { do: "say", title: "The left hand is a mirror", text: "The thumb is still 1 and the little finger 5. So now 5 is on the left.", light: [{ midi: 48, finger: 5, hand: "l" }, { midi: 50, finger: 4, hand: "l" }, { midi: 52, finger: 3, hand: "l" }, { midi: 53, finger: 2, hand: "l" }, { midi: 55, finger: 1, hand: "l" }] },
-        { do: "press", keys: "C3/5 D3/4 E3/3", hand: "l", title: "Little finger on C", heed: "Left hand. Little finger on the C below middle C.", text: "The C just below middle C. Keys with a ring are for the left hand." },
-        { do: "press", keys: leftC, hand: "l", title: "All five", text: "From the little finger to the thumb." },
-        { do: "press", keys: "G3/1 F3/2 E3/3 D3/4 C3/5", hand: "l", title: "And back", text: "From the thumb to the little finger." },
-        { do: "press", keys: "C3/5 E3/3 G3/1 F3/2 D3/4 E3/3 C3/5", hand: "l", title: "Zigzag", text: "This hand is probably slower. That is normal." },
-      ],
-    },
-    {
-      id: "left-buns", title: "Hot Cross Buns, on the left", about: "A tune you know, in the other hand", minutes: 6,
-      steps: [
-        { do: "press", keys: "E3/3 D3/4 C3/5", hand: "l", title: "Three keys", text: "Middle finger on E." },
-        { do: "play", music: { left: buns }, bars: [1, 4], view: "falling", title: "The first half", text: "The left hand gets the tune now." },
-        { do: "play", music: { left: buns }, view: "falling", title: "All of it", text: "Take your time. The next note waits." },
-        { do: "beat", music: { left: buns, bpm: 100 }, view: "falling", speed: 0.6, title: "With the beat", text: "60% of full speed." },
-        { do: "beat", music: { left: buns, bpm: 100 }, view: "falling", speed: 0.8, title: "With the beat again", text: "80% now." },
-      ],
-    },
     {
       id: "bass-fg", title: "The bass clef", about: "Its own two notes to hold on to", minutes: 5,
       steps: [
         { do: "say", title: "Another clef, another place", text: "This one is for the lower half of the piano, mostly for your left hand. The lines look the same, but the notes on them have other names.", sheet: { left: "R" } },
-        { do: "say", title: "The two dots point at F", text: "One dot is above that line, and one is below it. A note on the line between them is F. Your finger 2 is on it.", sheet: { left: "F3w" }, names: true, light: ["F3"] },
+        { do: "say", title: "The two dots point at F", text: "Put your left little finger on the C below middle C, one finger on each key. A note on the line between the dots is F. Your finger 2 is on it.", sheet: { left: "F3w" }, names: true, light: ["F3"] },
         { do: "say", title: "G is right above it", text: "In the space above the F line. Your thumb is on it.", sheet: { left: "F3h G3" }, names: true, light: ["F3", "G3"] },
         { do: "play", music: { left: "F3q/2 F3 G3/1 G3|F3/2 G3/1 F3/2 G3/1" }, help: "lit", names: true, view: "sheet", title: "F and G, with letters", text: "On the line, then in the space." },
-        { do: "notes", pool: "F3 G3", key: "bass", count: 10, times: 5, title: "F or G?", text: "Between the dots, or right above?" },
+        { do: "notes", pool: "F3 G3", key: "bass", count: 6, times: 3, title: "F or G?", text: "Between the dots, or right above?" },
         { do: "play", music: { left: "G3q/1 G3 F3/2 F3|G3/1 F3/2 F3 G3/1" }, view: "sheet", title: "Without letters", text: "Only these two." },
       ],
     },
@@ -49,7 +27,7 @@ export const leftHand: Unit = {
         { do: "notes", pool: "F3 G3", key: "bass", count: 4, once: true, title: "First, F and G again", text: "Look for the dots." },
         { do: "say", title: "Count two spaces from the bottom", text: "C sits in the second space. Your little finger is on it.", sheet: { left: "C3w" }, names: true, light: ["C3"] },
         { do: "play", music: { left: "C3q/5 C3 F3/2 F3|C3/5 G3/1 C3/5 F3/2" }, help: "lit", names: true, view: "sheet", title: "C, F, and G, with letters", text: "C is low, F and G are high." },
-        { do: "notes", pool: "C3 F3", key: "bass", count: 8, times: 4, title: "C or F?", text: "Second space, or between the dots?" },
+        { do: "notes", pool: "C3 F3", key: "bass", count: 6, times: 3, title: "C or F?", text: "Second space, or between the dots?" },
         { do: "notes", pool: "C3 F3 G3", key: "bass", count: 9, times: 3, title: "All three", text: "Slowly." },
       ],
     },
@@ -58,9 +36,9 @@ export const leftHand: Unit = {
       steps: [
         { do: "notes", pool: "C3 F3 G3", key: "bass", count: 5, once: true, title: "First, the three you know", text: "C, F, and G." },
         { do: "say", title: "D is on the middle line", text: "One step above C. There are two lines above it and two below.", sheet: { left: "C3h D3" }, names: true, light: ["D3"] },
-        { do: "notes", pool: "C3 D3", key: "bass", count: 8, times: 4, title: "C or D?", text: "The middle line is D." },
+        { do: "notes", pool: "C3 D3", key: "bass", count: 6, times: 3, title: "C or D?", text: "The middle line is D." },
         { do: "say", title: "E is right under the F line", text: "In the space above the middle line. One step below F.", sheet: { left: "F3h E3" }, names: true, light: ["E3"] },
-        { do: "notes", pool: "E3 F3", key: "bass", count: 8, times: 4, title: "E or F?", text: "Between the dots is F. Right under it is E." },
+        { do: "notes", pool: "E3 F3", key: "bass", count: 6, times: 3, title: "E or F?", text: "Between the dots is F. Right under it is E." },
         { do: "play", music: { left: "C3q/5 D3/4 E3/3 F3/2|G3/1 F3/2 E3/3 D3/4" }, help: "lit", names: true, view: "sheet", title: "Walk up and down", text: "Say each letter when you press it." },
         { do: "notes", pool: "C3 D3 E3 F3 G3", key: "bass", count: 15, times: 3, title: "All five", text: "Not sure? Find F or C first, then count the steps." },
       ],
@@ -89,7 +67,7 @@ export const leftHand: Unit = {
     {
       id: "both-clefs", title: "Both clefs", about: "Which hand is it?", minutes: 6,
       steps: [
-        { do: "say", title: "The grand staff", text: "Piano music has both. The upper lines are for the right hand, the lower ones for the left. Middle C is between them.", sheet: { right: "C4q D4 E4 F4|G4w", left: "C3q D3 E3 F3|G3w" } },
+        { do: "say", title: "The grand staff", text: "Piano music has both. The upper staff is for higher notes, mostly the right hand. The lower staff is for lower notes, mostly the left. Middle C is between them.", sheet: { right: "C4q D4 E4 F4|G4w", left: "C3q D3 E3 F3|G3w" } },
         { do: "notes", pool: "C4 G4 F3 C3", count: 12, times: 3, title: "Four to hold on to", text: "First look at the clef. The curl is for the right hand, the dots are for the left." },
         { do: "notes", pool: "C3 D3 E3 F3 G3 C4 D4 E4 F4 G4", count: 20, times: 2, title: "All ten", text: "The clef first, then the note." },
         { do: "play", music: { right: "C4q/1 D4 E4h|R|G4q/5 F4 E4h|R", left: "R|C3q/5 D3 E3h|R|G3q/1 F3 E3h" }, view: "sheet", title: "One hand asks, the other answers", text: "Put both hands on their five keys before you start." },
@@ -100,10 +78,10 @@ export const leftHand: Unit = {
       steps: [
         { do: "say", title: "Look before you play", text: "Find the first note and every skip. Then play slowly and don't stop for mistakes.", sheet: { right: "E4q D4 E4 F4|G4h E4|F4q E4 D4 F4|E4h C4" } },
         { do: "lines", pool: "C4 D4 E4 F4 G4", moves: "mixed", count: 2, title: "Right hand, to warm up", text: "Two short lines." },
-        { do: "beat", music: { right: "E4q/3 D4 E4 F4|G4h E4|F4q E4 D4 F4|E4h C4", bpm: 54 }, speed: 1, view: "sheet", title: "Right hand", text: "It starts on E, with finger 3. Eyes on the page." },
+        { do: "beat", music: { right: "E4q D4 E4 F4|G4h E4|F4q E4 D4 F4|E4h C4", bpm: 54 }, speed: 1, view: "sheet", title: "Right hand", text: "Find the first note yourself. Eyes on the page." },
         { do: "lines", hand: "l", pool: "C3 D3 E3 F3 G3", moves: "mixed", count: 2, title: "Left hand, to warm up", text: "Two short lines." },
-        { do: "beat", music: { left: "C3q/5 E3 D3 F3|E3h G3|F3q D3 E3 D3|C3w", bpm: 54 }, speed: 1, view: "sheet", title: "Left hand", text: "It starts on C, with finger 5." },
-        { do: "beat", music: { right: "G4q/5 E4 F4 D4|E4h C4|R|R", left: "R|R|G3q/1 F3 E3 D3|C3w", bpm: 54 }, speed: 1, view: "sheet", title: "One after the other", text: "Look ahead to the left hand while the right one ends." },
+        { do: "beat", music: { left: "C3q E3 D3 F3|E3h G3|F3q D3 E3 D3|C3w", bpm: 54 }, speed: 1, view: "sheet", title: "Left hand", text: "Find the first note yourself." },
+        { do: "beat", music: { right: "G4q E4 F4 D4|E4h C4|R|R", left: "R|R|G3q F3 E3 D3|C3w", bpm: 54 }, speed: 1, view: "sheet", title: "One after the other", text: "Look ahead to the left hand while the right one ends." },
       ],
     },
   ],
@@ -136,7 +114,7 @@ export const bothHands: Unit = {
         { do: "press", keys: "C3/5 C4/1", together: true, title: "Two keys, one moment", text: "Left little finger and right thumb. Touch both keys first, then press them at the same moment." },
         { do: "press", keys: "G3/1 G4/5", together: true, title: "And these two", text: "Left thumb, right little finger." },
         { do: "play", music: { right: "C4w/1|G4/5|C4/1|G4/5", left: "C3w/5|G3/1|C3/5|G3/1" }, view: "sheet", title: "From one pair to the other", text: "On the page, notes right above each other are pressed together." },
-        { do: "play", music: { right: "C4h/1 D4/2|C4w/1|G4h/5 F4/4|G4w/5", left: "C3w/5|C3|G3/1|G3" }, view: "sheet", title: "The right hand moves once", text: "The left key stays down while the right hand plays its second note." },
+        { do: "play", music: { right: "C4h/1 D4/2|C4w/1|G4h/5 F4/4|G4w/5", left: "C3w/5|C3|G3/1|G3" }, view: "sheet", title: "The right hand moves once", text: "The left key stays down while the right hand plays its second note. OddKeys doesn't check that here, so listen for it." },
       ],
     },
     {
@@ -176,7 +154,7 @@ export const bothHands: Unit = {
     {
       id: "three-beats", title: "Three beats", about: "3/4, and a note for 3 beats", minutes: 5,
       steps: [
-        { do: "say", title: "3/4", text: "Now each bar has 3 beats. Count 1, 2, 3, and lean on the 1.", sheet: { right: "C4q E4 G4|C4q E4 G4", time: [3, 4] } },
+        { do: "say", title: "3/4", text: "The upper number is 3 now, so each bar has 3 beats. Count 1, 2, 3, and lean on the 1.", sheet: { right: "C4q E4 G4|C4q E4 G4", time: [3, 4] } },
         { do: "say", title: "A dot makes it 3", text: "A half note with a dot is 3 beats long. It fills the whole bar.", sheet: { right: "G4h.|G4h.", time: [3, 4] } },
         { do: "beat", anyKey: true, speed: 1, music: { right: "C4q C4 C4|C4 C4 C4|C4h.|C4h.", time: [3, 4], bpm: 80 }, view: "sheet", title: "Feel it first", text: "Any one key. One, two, three." },
         { do: "play", music: { right: "C4q/1 E4 G4|G4h./5|G4q/5 E4 C4|C4h./1", left: "C3h./5|G3/1|G3|C3/5", time: [3, 4] }, view: "sheet", title: "Both hands in three", text: "One long note on the left under three on the right." },
@@ -185,14 +163,22 @@ export const bothHands: Unit = {
     },
     {
       id: "first-waltz", title: "First Waltz", about: "Strong, light, light", minutes: 14, song: "first-waltz",
-      steps: [{ do: "learn", music: song("first-waltz"), parts: [[1, 4], [5, 8]], speeds: [0.6, 0.8], intro: "A small waltz. The left hand holds one note in each bar." }],
+      steps: [{ do: "learn", music: song("first-waltz"), parts: [[1, 8]], speeds: [0.6, 0.8], intro: "A small waltz. The left hand holds one note in each bar." }],
     },
     {
-      id: "saints", title: "When the Saints Go Marching In", about: "Both hands, a whole song", minutes: 28, song: "saints",
+      id: "saints", title: "When the Saints Go Marching In", about: "Both hands, the first half", minutes: 14, song: "saints",
       steps: [
         { do: "say", title: "It starts after the 1", text: "The first bar begins with a rest. So count 1, and come in on 2.", sheet: { right: "rq C4 E4 F4|G4w" } },
         { do: "beat", anyKey: true, music: { right: "rq C4 C4 C4|C4w|rq C4 C4 C4|C4w", bpm: 75 }, speed: 1, view: "sheet", title: "Come in on 2", text: "Any one key. Say 1, then play 2, 3, 4." },
-        { do: "learn", music: song("saints"), parts: [[1, 8], [9, 16]], speeds: [0.6, 0.75], intro: "Both hands, and a song everyone knows." },
+        { do: "learn", music: song("saints"), parts: [[1, 8]], speeds: [0.6], intro: "Both hands, and a song that many people know. Today the first half." },
+      ],
+    },
+    {
+      id: "saints-2", title: "The Saints, to the end", about: "The second half, then all of it", minutes: 14, song: "saints",
+      steps: [
+        { do: "learn", music: song("saints"), parts: [[9, 16]], speeds: [0.6], intro: "The second half. The left hand moves more often here." },
+        { do: "beat", music: song("saints"), speed: 0.6, once: true, view: "sheet", title: "The whole song", text: "60% of full speed." },
+        { do: "beat", music: song("saints"), speed: 0.75, view: "sheet", title: "And a little faster", text: "75% now." },
       ],
     },
   ],

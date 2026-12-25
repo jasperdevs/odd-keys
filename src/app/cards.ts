@@ -21,16 +21,16 @@ export function cardOf(kind: Sorting): Card {
     default: {
       const beats = some(kind === "length" ? [1, 2] : [1, 2, 4]);
       const name = nameAt(between(2, 5));
-      return { sheet: { right: `${name}${beats === 1 ? "q" : beats === 2 ? "h" : "w"}${beats === 1 ? " r rh" : beats === 2 ? " rh" : ""}` }, right: beats === 1 ? 0 : beats === 2 ? 1 : 2, why: beats === 1 ? "Black with a stem is 1 beat." : beats === 2 ? "Hollow with a stem is 2 beats." : "Hollow without a stem is 4 beats." };
+      return { sheet: { right: `${name}${beats === 1 ? "q" : beats === 2 ? "h" : "w"}`, time: [beats, 4] }, right: beats === 1 ? 0 : beats === 2 ? 1 : 2, why: beats === 1 ? "Black with a stem is 1 beat." : beats === 2 ? "Hollow with a stem is 2 beats." : "Hollow without a stem is 4 beats." };
     }
   }
 }
 
-/** Four notes from these keys. "mixed" has at least one skip. The first one shows its finger, because the hand never moves. */
-export function lineOf(pool: string[], moves: Moves, seen: Set<string>): string {
+/** Four notes from these keys. "mixed" has at least one skip. A finger number would give the note away, so it is only there as long as the letter is. */
+export function lineOf(pool: string[], moves: Moves, seen: Set<string>, fingers = true): string {
   const left = Number(pool[0].slice(-1)) < 4;
   const finger = (at: number) => (left ? pool.length - at : at + 1);
-  const known = pool.length === 5 || pool[0] === "C4";
+  const known = fingers && (pool.length === 5 || pool[0] === "C4");
   let text = "";
   for (let tries = 0; tries < 60; tries++) {
     let at = Math.floor(Math.random() * pool.length);
@@ -49,6 +49,8 @@ export function lineOf(pool: string[], moves: Moves, seen: Set<string>): string 
   return text;
 }
 
+/** The same three notes from the bass staff, where they are above the lines. */
+export const bassPlaces: Record<string, string> = { C4: "on the first short line above the staff", D4: "right above the first short line", E4: "on the second short line above the staff" };
 /** How to find a note on the page, starting from something you can see. */
 export const places: Record<string, string> = {
   C4: "on a short line of its own, below the staff", D4: "right under the lowest line", E4: "on the lowest line", F4: "in the space right under the G line", G4: "on the line inside the curl",

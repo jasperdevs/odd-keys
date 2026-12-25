@@ -73,7 +73,7 @@ export function lay(part: Part, quiet: Note[] = []) {
   }
   const wide = view === "falling" && score.written && stage.fall(pick(score, hands, from, to).map((note) => note.midi), flat);
   if (wide) stage.board.classList.remove("with-falling");
-  if (view !== "sheet") stage.falling.set(pick(score, hands, from, to), quiet, score.bars.map((bar) => bar.start), score.bars[from].start, true, flat);
+  if (view !== "sheet") stage.falling.set(pick(score, hands, from, to), quiet, score.bars.map((bar) => bar.start), score.bars[from].start, part.help === "lit" || !score.written, flat);
   // Letters on every key would make reading unnecessary.
   stage.keyboard.names(settings.letters && (part.help === "lit" || !score.written) ? "all" : "c", flat);
   return { from, to, flat };
@@ -425,7 +425,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   if (forces.f.length > 2 && forces.p.length > 2 && new Set([...forces.f, ...forces.p]).size > 2) {
     const middle = (all: number[]) => [...all].sort((a, b) => a - b)[Math.floor(all.length / 2)];
     const more = middle(forces.f) / middle(forces.p);
-    outcome.dynamics = more >= 1.25 ? "Loud and soft were clear." : more >= 1.08 ? "Loud and soft were close together. Make the soft bars softer." : "Loud and soft sounded the same. Bars with p want slower fingers.";
+    outcome.dynamics = more >= 1.25 ? "Loud and soft were clear." : more >= 1.08 ? "Loud and soft were close together. Make the soft bars softer." : "Loud and soft sounded the same. The soft bars want slower fingers.";
   }
   return outcome;
 }

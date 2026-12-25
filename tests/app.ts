@@ -43,9 +43,9 @@ const checks: Record<string, () => Promise<void>> = {
     const page = await start("", {});
     await page.getByRole("button", { name: /^No piano/ }).click();
     await page.getByRole("button", { name: /^Yes/ }).click();
-    await page.waitForFunction(() => location.hash === "#lesson/left-five");
+    await page.waitForFunction(() => location.hash === "#lesson/bass-fg");
     await page.goto(address + "#course");
-    assert.match(await page.locator(".hero").textContent() ?? "", /Five fingers on the left/);
+    assert.match(await page.locator(".hero").textContent() ?? "", /The bass clef/);
   },
   async "the teacher speaks, and says what went wrong"() {
     const page = await open(browser, { welcomed: true }, (problem) => problems.push(problem));
@@ -98,8 +98,8 @@ const checks: Record<string, () => Promise<void>> = {
     await title(page, "And back down");
   },
   async "somebody who was halfway through an older course gets the new lessons first"() {
-    const page = await start("#course", { welcomed: true, lessons: Object.fromEntries(["ode-first", "touch", "staff"].map((id) => [id, { at: Date.now(), times: 1 }])), open: { "read-cg": 1 } });
-    await page.waitForFunction(() => document.querySelector(".hero")?.getAttribute("href") === "#lesson/lines-spaces");
+    const page = await start("#course", { welcomed: true, lessons: Object.fromEntries(["hello", "black-keys", "staff"].map((id) => [id, { at: Date.now(), times: 1 }])), open: { "read-cg": 1 } });
+    await page.waitForFunction(() => document.querySelector(".hero")?.getAttribute("href") === "#lesson/sit");
   },
   async "a lesson only counts when you know it, and nobody is locked in"() {
     const page = await start("#lesson/read-d", { welcomed: true, lessons: { hello: { at: 1, times: 1 } }, open: { "read-d": 6 } });
@@ -170,7 +170,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => /You got to 60%/.test(document.querySelector(".text")?.textContent ?? ""), undefined, { timeout: 15000 });
   },
   async "free playing ends by itself, and can be done again"() {
-    const page = await start("#lesson/black-tune", { welcomed: true, open: { "black-tune": 3 } });
+    const page = await start("#lesson/black-tune", { welcomed: true, open: { "black-tune": 4 } });
     await page.evaluate(() => (window as any).oddkeys.setRate(8));
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
     await press(page, 66);
@@ -277,6 +277,8 @@ const checks: Record<string, () => Promise<void>> = {
     // After 5 lessons it reminds you.
     await page.getByRole("button", { name: "New file" }).click();
     await page.waitForFunction(() => !document.querySelector(".notice"));
+    // The reminder is already gone while the file is still being written.
+    for (let i = 0; i < 40 && await inFile() !== 5; i++) await page.waitForTimeout(100);
     assert.equal(await inFile(), 5);
     await page.evaluate(() => { const { progress } = (window as any).oddkeys; progress.lessons.fgab = { at: Date.now(), times: 1 }; localStorage["oddkeys.progress"] = JSON.stringify(progress); });
     await page.goto(address + "#songs"); await page.goto(address + "#course"); await page.reload();
@@ -298,7 +300,7 @@ const checks: Record<string, () => Promise<void>> = {
     assert.equal(await inFile(), 7);
   },
   async "a long piece stops after a part, and the next day begins with that part"() {
-    const page = await start("#lesson/saints", { welcomed: true });
+    const page = await start("#lesson/ode", { welcomed: true });
     const title = () => page.locator("h1").textContent();
     await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 9 * 60_000; });
     for (let i = 0; i < 9 && await title() !== "A good place to stop"; i++) { await page.evaluate(() => (window as any).oddkeys.stage.onMenu?.()); await page.locator(".zone", { hasText: "Skip this" }).click(); await page.waitForTimeout(250); }
@@ -307,8 +309,8 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => location.hash === "#course");
     // Home doesn't send you back to it on the same day.
     await page.waitForFunction(() => /goes on tomorrow/.test(document.querySelector(".hero")?.textContent ?? ""));
-    await page.evaluate(() => { const { progress, save } = (window as any).oddkeys; progress.paused.saints -= 2 * 86_400_000; save(); });
-    await page.goto(address + "#lesson/saints");
+    await page.evaluate(() => { const { progress, save } = (window as any).oddkeys; progress.paused.ode -= 2 * 86_400_000; save(); });
+    await page.goto(address + "#lesson/ode");
     await page.waitForFunction(() => document.querySelector("h1")?.textContent === "From last time");
   },
   async "a piano without a cable is heard by the microphone, wrong keys too"() {
@@ -525,7 +527,7 @@ const checks: Record<string, () => Promise<void>> = {
     const day = new Date().toLocaleDateString("sv");
     const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
     const text = await page.locator(".page").innerText();
-    for (const part of ["25 min", "1 of 117", "1 of 33", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    for (const part of ["25 min", "1 of 119", "1 of 33", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
     await page.waitForTimeout(500);
     await press(page, 64);
     await page.waitForFunction(() => location.hash === "#course");

@@ -14,7 +14,7 @@ import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { choicesAloud, stage } from "./stage.ts";
 import { runsNeeded, type Round } from "./rounds.ts";
-import { cardOf, lineOf, places, type Moves, type Sorting } from "./cards.ts";
+import { bassPlaces, cardOf, lineOf, places, type Moves, type Sorting } from "./cards.ts";
 import { voice } from "./voice.ts";
 import { knew, progress, save, saveSettings, settings } from "./store.ts";
 
@@ -279,7 +279,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         stage.count(deck.asked - 1, deck.asked + deck.left);
         const asked = now();
         const midi = midiOf(name);
-        const hand: Hand = midi >= 60 && !(step.key === "bass" && midi === 60) ? "r" : "l";
+        const hand: Hand = midi >= 60 && step.key !== "bass" ? "r" : "l";
         const score = read({ id: "note", title: "one note", by: "", bpm: 60, [hand === "r" ? "right" : "left"]: `${name}w` });
         stage.sheet.draw(score, { hands: hand, time: false });
         stage.sheet.still();
@@ -292,7 +292,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         notice(["note"], well, { item: `note:${name}`, instead: went.instead === null ? undefined : `note:${nameOf(went.instead)}`, slow: isSlow(ms) });
         stage.sheet.mark(0, "good");
         // After a miss it says where the note sits, so that you know how to find it next time.
-        const where = !well && places[name];
+        const where = !well && ((step.key === "bass" && bassPlaces[name]) || places[name]);
         if (!well) went.missed.push(name);
         stage.tell(where ? `${pretty(name)} is ${where}.` : `${yes()} ${pretty(name)}.`, "good");
         if (where) await scope.wait(900 * settings.pace);
@@ -335,7 +335,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       const seen = new Set<string>();
       let well = 0, asked = 0;
       while (well < step.count && asked < step.count * 2) {
-        const text = lineOf(words(step.pool), step.moves, seen);
+        const text = lineOf(words(step.pool), step.moves, seen, !!step.names);
         asked++;
         stage.count(well, step.count);
         const life = scope.child();

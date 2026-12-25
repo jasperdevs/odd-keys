@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lessons } from "../src/content/course.ts";
-import { cardOf, lineOf, places, type Sorting } from "../src/app/cards.ts";
+import { bassPlaces, cardOf, lineOf, places, type Sorting } from "../src/app/cards.ts";
 import { recap, repair } from "../src/app/rounds.ts";
 import { read, type SongText } from "../src/app/score.ts";
 import type { Step } from "../src/app/steps.ts";
@@ -13,7 +13,6 @@ test("sorting cards are right about what they show", () => {
     for (let i = 0; i < 300; i++) {
       const { sheet, right } = cardOf(kind);
       const score = read({ id: "x", title: "", by: "", bpm: 80, ...sheet } as SongText);
-      assert.equal(score.bars[0].ticks, 192);
       seen.add(right);
       const at = score.notes.map((note) => "CDEFGAB".indexOf(note.name[0]) + 7 * Number(note.name.slice(-1)));
       const away = (at[1] ?? at[0]) - at[0];
@@ -94,4 +93,13 @@ test("fingers only cross over the thumb, and where the whole hand moves on purpo
       assert.ok(fine || moves.has(lesson.id), `${lesson.id}, ${step.title}: ${step.keys}`);
     }
   }
+});
+test("notes above the bass staff are looked for above it", () => {
+  // Steps above the top line of the bass staff, A3. The first short line is 2 steps above it.
+  for (const [name, words] of Object.entries(bassPlaces)) {
+    const above = "CDEFGAB".indexOf(name[0]) + 7 * Number(name[1]) - ("CDEFGAB".indexOf("A") + 21);
+    assert.ok(words.includes(["", "", "on the first short line", "right above the first short line", "on the second short line"][above]), `${name} is not ${words}`);
+  }
+  // Every note above middle C that a lesson asks for in the bass clef needs these words.
+  for (const lesson of lessons) for (const step of lesson.steps) if (step.do === "notes" && step.key === "bass") for (const name of step.pool.split(" ")) if (/[4-8]$/.test(name)) assert.ok(bassPlaces[name], `${lesson.id}: ${name}`);
 });

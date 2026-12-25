@@ -5,7 +5,7 @@ import "./app.css";
 import { pack, unpack, type Copy } from "./backup.ts";
 import { merge, mergeFiles } from "./merge.ts";
 import { canKeep, chooseNew, chooseOld, fileName, keepSafe, unlink, wake } from "./safe.ts";
-import { lessonOf, lessons, unitOf, units, type Lesson } from "../content/course.ts";
+import { lessonOf, lessons, units, type Lesson } from "../content/course.ts";
 import { songs } from "../content/songs.ts";
 import { now, setRate } from "./clock.ts";
 import { art, calm, el, icons, svg } from "./dom.ts";
@@ -210,7 +210,7 @@ async function course(mine: Scope) {
   const add = (one: HTMLElement) => { rows.push(one); return one; };
   // What you began comes first. Only whoever learned with the older course, where "staff" was a lesson, first gets the new ones that prepare it.
   const begun = lessons.find((one) => progress.open[one.id]);
-  const missing = begun && progress.lessons.staff && unitOf(begun.id).lessons.find((one) => !progress.lessons[one.id]);
+  const missing = begun && progress.lessons.staff && units.slice(progress.from).flatMap((unit) => unit.lessons).find((one) => !progress.lessons[one.id]);
   const next = missing ?? begun ?? units.slice(progress.from).flatMap((unit) => unit.lessons).find((one) => !progress.lessons[one.id]) ?? lessons.find((one) => !progress.lessons[one.id]);
   const warm = warmUp();
   const status = (one: Lesson) => (progress.lessons[one.id] ? "done" : one === next ? "next" : "");
