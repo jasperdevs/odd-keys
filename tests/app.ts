@@ -35,13 +35,16 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => location.hash === "#lesson/hello");
   },
   async "Bluetooth connects, and its notes arrive"() {
-    const page = await start("", {});
-    await page.evaluate(() => {
+    const page = await open(browser, {}, (problem) => problems.push(problem));
+    page.setDefaultTimeout(8000);
+    // Before the page loads: a browser without Bluetooth has that button switched off.
+    await page.addInitScript(() => {
       const characteristic: any = Object.assign(new EventTarget(), { startNotifications: async () => characteristic, writeValueWithoutResponse: async () => {}, readValue: async () => new DataView(new ArrayBuffer(0)), properties: { writeWithoutResponse: true } });
       const device: any = Object.assign(new EventTarget(), { id: "1", name: "", gatt: { connected: true, connect: async () => ({ getPrimaryService: async () => ({ getCharacteristic: async () => characteristic }) }), disconnect() {} } });
       Object.defineProperty(navigator, "bluetooth", { configurable: true, value: { requestDevice: async () => device, getDevices: async () => [] } });
       (window as any).note = (...bytes: number[]) => { characteristic.value = new DataView(new Uint8Array(bytes).buffer); characteristic.dispatchEvent(new Event("characteristicvaluechanged")); };
     });
+    await page.goto(address);
     await page.getByRole("button", { name: /^Bluetooth/ }).click();
     await title(page, "Connected");
     await page.evaluate(() => (window as any).note(0x80, 0x80, 0x90, 62, 90, 0x81, 0x80, 62, 0));
