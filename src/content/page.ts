@@ -10,7 +10,7 @@ const lively = { right: "C4q'/1 C4' E4'/3 E4'|G4h>/5 E4>/3|F4q'/4 F4' D4'/2 D4'|
 const page = {
   right: "E4q/3 F4/4 G4/5 E4/3|D4q'/2 D4' D4h>|C4q/1 D4/2 E4/3 C4/1|D4w/2|C4w/1|G4q/5 F4/4 E4/3 D4/2|E4q/3 F4/4 G4h/5|G4q/5 F4/4 E4/3 D4/2|C4w^/1",
   left: "C3w/5|G3/1|C3/5|G3/1|C3/5|G3/1|C3/5|G3/1|C3/5",
-  marks: { 1: ["open", "Allegretto"], 4: ["1.", "close"], 5: ["2."], 8: ["rit."] }, order: "1-4 1-3 5-9", dynamics: "mf|mf|mf|mf|mf|p|<|f|f", bpm: 96,
+  marks: { 1: ["open", "Moderato"], 4: ["1.", "close"], 5: ["2."], 8: ["rit."] }, order: "1-4 1-3 5-9", dynamics: "mf|mf|mf|mf|mf|p|mp|f|f", bpm: 96,
 };
 
 export const signsOnPage: Unit = {
@@ -71,7 +71,7 @@ export const signsOnPage: Unit = {
         { do: "say", title: "Very high notes need many lines", text: "So the page writes them lower and adds 8va above. You play them one octave higher.", sheet: { right: "C5q D5 E5 C5", marks: { 1: ["8va"] } } },
         { do: "press", keys: "C5 C6", hand: "r", title: "From the page to the keys", text: "The page shows this C. With 8va above it, you play the next C to the right.", once: true },
         { do: "ask", title: "8vb stands under a low note. Where do you play it?", answers: ["One octave lower", "One octave higher"], right: 0, why: "va is up, vb is down." },
-        { do: "press", keys: "E6/1 G6/3 C7/5", hand: "r", once: true, title: "E, G, C with 8va", text: "They are written as E5, G5, and C6. Your hand goes one octave to the right." },
+        { do: "press", keys: "E6/1 G6/3 C7/5", hand: "r", once: true, ask: "Find the C two octaves above middle C. From there, play E, G, and the next C.", title: "E, G, C with 8va", text: "With 8va, your hand goes one octave to the right of the written notes." },
       ],
     },
     {

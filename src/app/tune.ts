@@ -12,7 +12,7 @@ export function micProblem(error: unknown): string {
 }
 /** Each way to connect has its own range and its own delay. */
 export function chooseWay(way: typeof settings.way) {
-  if ((way === "mic") !== (settings.way === "mic")) Object.assign(settings, way === "mic" ? HEARS : { low: 21, high: 108 }, { late: 0 });
+  if ((way === "mic") !== (settings.way === "mic")) Object.assign(settings, way === "mic" ? HEARS : { low: 21, high: 108 }, settings.device ? {} : { late: 0 });
   if (way !== "mic") microphone.stop();
   settings.way = way;
   saveSettings();

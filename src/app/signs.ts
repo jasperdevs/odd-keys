@@ -10,9 +10,10 @@ export const signs: { title: string; all: SignCard[] }[] = [
     { name: "Eighth notes", about: "Half a beat each. Two of them share a bar on top or below.", lesson: "eighths", sheet: { right: "C5e C5", time: [1, 4] } },
     { name: "Sixteenth notes", about: "Four in one beat, with two bars.", lesson: "sixteenths", sheet: { right: "C5s C5 C5 C5", time: [1, 4] } },
     { name: "Dot", about: "The note lasts half as long again. This one is 3 beats.", lesson: "three-beats", sheet: { right: "C5h.", time: [3, 4] } },
-    { name: "Tie", about: "Two equal notes with a curve. Press once and hold through both.", lesson: "upbeat", sheet: { right: "C5h~ C5h" } },
+    { name: "Tie", about: "Two equal notes with a curve. Press once and hold through both.", lesson: "early-notes", sheet: { right: "C5h~ C5h" } },
   ] },
   { title: "Silence", all: [
+    { name: "Eighth rest", about: "Half a beat of silence. It has one flag.", lesson: "early-notes", sheet: { right: "C5e re", time: [1, 4] } },
     { name: "Quarter rest", about: "1 beat of silence.", lesson: "first-rests", sheet: { right: "C5q rq", time: [2, 4] } },
     { name: "Half rest", about: "2 beats of silence. The block sits on a line.", lesson: "first-rests", sheet: { right: "C5h rh" } },
     { name: "Whole bar rest", about: "A whole bar of silence. The block hangs from a line.", lesson: "first-rests", sheet: { right: "R" } },

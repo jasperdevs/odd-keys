@@ -1,6 +1,7 @@
 /** The kinds of things a lesson is made of, and how each one runs. A step ends when it is done right, never by a mistake. */
 import { chordOf } from "./chords.ts";
 import { keepFirst } from "./firsts.ts";
+import { asGood } from "./stars.ts";
 import { handsOf, learn } from "./learn.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
@@ -45,7 +46,7 @@ export type Step =
   /** Something to know. Any key goes on. */
   | (Said & { do: "say"; light?: (number | string | Light)[]; sheet?: Music; names?: boolean; fingers?: boolean; /** Without the time signature. */ plain?: boolean; /** A drawing of the body or the hands. */ picture?: Picture; play?: Music; button?: string })
   /** Press these keys, one after the other, or all at once. */
-  | (Said & { do: "press"; keys: string; hand?: Hand; together?: boolean; dark?: boolean; velocity?: number })
+  | (Said & { do: "press"; keys: string; hand?: Hand; together?: boolean; dark?: boolean; velocity?: number; /** What to play from memory, in words. Without it the letters are listed, and here they would be the answer. */ ask?: string })
   /** Find every key with this letter, or groups of black keys. */
   | (Said & { do: "find"; letter?: string; group?: 2 | 3; count: number; help?: boolean })
   /** The lowest and the highest key. */
@@ -154,6 +155,7 @@ export type More = Step[] | void;
 function aloud(step: Exclude<Step, { do: "learn" }>): string {
   const full = [step.title, step.text].filter(Boolean).map((one) => (/[.?!]$/.test(one!) ? one : `${one}.`)).join(" ");
   // From memory means from memory: the letters are said once at the start, and then only if you are stuck.
+  if (step.do === "press" && step.ask && (step.check || fromMemory(step))) return step.ask;
   if (step.do === "press" && fromMemory(step)) { const all = lettersOf(step.keys); return `${step.title === "Before you go" ? "Before you go, from memory" : "From memory"}${all.length < 6 ? `: ${all.join(", ")}` : ""}.`; }
   if (step.check) return step.check > 1 ? "Now the check again." : full;
   if (step.round) return step.do === "press" || step.do === "play" || step.do === "echo" ? "Again." : step.do === "find" && step.text?.includes("lights") ? "Again, without lights." : "Once more.";
@@ -436,7 +438,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         const praise = right ? `${yes()} ${step.why}` : "";
         stage.tell(right ? praise : "Not that one. Try again.", right ? "good" : "wrong", "Not that one.");
         if (right) voice.say(praise, 120);
-        if (right) { if (step.quick) await scope.until(voice.ready()); else { await scope.wait(500); await stage.next(scope); } return; }
+        if (right) { if (step.quick) await Promise.all([scope.until(voice.ready()), scope.wait(1200 * settings.pace)]); else { await scope.wait(500); await stage.next(scope); } return; }
         await scope.until(voice.ready());
         await scope.wait(300);
         hear();
@@ -601,7 +603,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
     went.well = false;
     for (;;) {
       stage.clear();
-      stage.say(input.waiting ? "Your piano is gone" : "I heard nothing", input.waiting ? "Turn it on. OddKeys looks for it, and then you start again here." : "Is the piano on? Then press any key and start again.");
+      stage.say(input.cut ? "Your piano is gone" : "I heard nothing", input.waiting ? "Turn it on. OddKeys looks for it, and then you start again here." : input.cut ? "Check the cable. Then press any key and start again." : "Is the piano on? Then press any key and start again.");
       if (await stage.choose(scope, [{ label: "Skip this" }, { label: "Start again", main: true }], { calm: true }) === 0) return;
       if (!input.waiting) return [step];
     }
@@ -612,10 +614,10 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   const text = step.balance ? balance(outcome).text : outcome.dynamics ?? said.text;
   if (score.id !== "lesson" && hands === handsOf(score) && from === 0 && to === score.bars.length - 1) {
     const best = progress.songs[score.id];
-    if (score.id !== "made" && (!best || outcome.share * speed >= best.right * best.speed)) progress.songs[score.id] = { at: Date.now(), speed, right: outcome.share };
+    if (score.id !== "made" && asGood({ right: outcome.share, speed }, best)) progress.songs[score.id] = { at: Date.now(), speed, right: outcome.share };
+    if (score.id !== "made" && !best) keepFirst(score.id, outcome.take, speed);
     save();
   }
-  if (!["lesson", "made"].includes(score.id) && hands === handsOf(score) && from === 0 && to === score.bars.length - 1) keepFirst(score.id, outcome.take, speed);
   const slower = Math.max(0.3, Math.round((speed - 0.15) * 20) / 20);
   const result = count(levelOf(score, hands, handsOf(score), speed, lessonLevel) - (step.view === "falling" || step.help === "lit" ? 150 : 0), outcome.share, outcome.notes);
   if (!step.anyKey) ran(outcome.share);

@@ -76,7 +76,7 @@ const quarter = "C4q", half = "C4h", pair = "C4e C4e";
 export const beatLevels: BeatLevel[] = [
   { about: "One beat and two beats", needs: "note-lengths", own: [half], also: [quarter] },
   { about: "With rests", needs: "first-rests", own: ["rq"], also: [quarter, quarter, half] },
-  { about: "In three", needs: "three-beats", time: [3, 4], own: ["C4h."], also: [quarter, quarter, half] },
+  { about: "In three", needs: "three-beats", time: [3, 4], own: ["C4h C4q", "C4q C4h", "C4q C4q C4q"], also: [quarter, half, "C4h."] },
   { about: "Eighth notes", needs: "eighths", own: [pair], also: [quarter, half] },
   { about: "The dot", needs: "dots", own: ["C4q. C4e"], also: [quarter, half, pair] },
   { about: "Dots and rests", needs: "sight-2", own: ["C4q. C4e", "rq"], also: [quarter, pair] },

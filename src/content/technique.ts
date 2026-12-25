@@ -54,13 +54,19 @@ const both = (key: string, octaves: 1 | 2): Text => ({ right: run(key, "r", octa
 const relay = (key: string): Text => ({ right: `${run(key, "r", 2)}|R|R|R|R`, left: `R|R|R|R|${run(key, "l", 2)}`, key, bpm: 80 });
 const said = (key: string) => { const root = rootOf(key); return `${root[0]}${root[1] === "#" ? " sharp" : root[1] === "b" ? " flat" : ""} ${key.endsWith("m") ? "minor" : "major"}`; };
 
+/** Where a scale starts, in words. The letters would give a check away. */
+const from = (key: string, hand: Side) => {
+  const root = said(key).replace(/ (major|minor)$/, "");
+  return hand === "l" ? `Start on the second ${root} below middle C.` : root === "C" ? "Start on middle C." : `Start on the first ${root} ${startOf(key, hand) === 4 ? "above" : "below"} middle C.`;
+};
+
 /** The first look at a scale, one octave up. */
 function first(key: string, hand: Side, text: string): Step {
   const keys = scale(key, hand, startOf(key, hand));
   const title = `${said(key)}, ${hand === "r" ? "right" : "left"} hand`;
   // Where a flat and a sharp stand side by side, only the page can show both names.
   const mixed = keys.some((one) => one.includes("#")) && keys.some((one) => /[A-G]b/.test(one));
-  if (!mixed) return { do: "press", keys: keys.join(" "), hand, title, text };
+  if (!mixed) return { do: "press", keys: keys.join(" "), hand, ask: `${title}${key.endsWith("m") ? ", with the raised note" : ""}, one octave up. ${from(key, hand)}`, title, text };
   return { do: "play", music: { [hand === "r" ? "right" : "left"]: bars(keys, "q", "q", 4), key }, help: "lit", view: "sheet", title, text };
 }
 const inTurn = (key: string, text = "Two octaves, right hand first. Then the left hand does the same."): Step => ({ do: "play", music: relay(key), help: "lit", once: true, view: "sheet", title: `${said(key)}, one hand after the other`, text });
@@ -114,8 +120,8 @@ export function arpeggio(key: string, hand: Side, octave: number, octaves = 2): 
 const waves = (key: string, hand: Side) => bars(there(arpeggio(key, hand, startOf(key, hand))), "q", "h.", 3);
 const wavesInTurn = (key: string): Text => ({ right: `${waves(key, "r")}|R|R|R|R|R`, left: `R|R|R|R|R|${waves(key, "l")}`, key, time: [3, 4], bpm: 110 });
 const waveSteps = (key: string, text: string): Step[] => [
-  { do: "press", keys: arpeggio(key, "r", startOf(key, "r")).join(" "), hand: "r", title: `${said(key)}, right hand`, text },
-  { do: "press", keys: arpeggio(key, "l", startOf(key, "l")).join(" "), hand: "l", title: `${said(key)}, left hand`, text: "The same letters. Let the arm carry the hand along." },
+  { do: "press", keys: arpeggio(key, "r", startOf(key, "r")).join(" "), hand: "r", ask: `${said(key)} arpeggio, right hand, two octaves up. ${from(key, "r")}`, title: `${said(key)}, right hand`, text },
+  { do: "press", keys: arpeggio(key, "l", startOf(key, "l")).join(" "), hand: "l", ask: `${said(key)} arpeggio, left hand, two octaves up. ${from(key, "l")}`, title: `${said(key)}, left hand`, text: "The same letters. Let the arm carry the hand along." },
 ];
 const waveTurn = (key: string): Step => ({ do: "play", music: wavesInTurn(key), once: true, view: "sheet", title: `${said(key)}, up and down`, text: "Right hand first, then the left hand." });
 const waveBeat = (key: string): Step => ({ do: "beat", music: wavesInTurn(key), speed: 0.6, view: "sheet", title: `${said(key)}, with the beat`, text: "60% of full speed. Lean a little on the first note of each bar." });
@@ -178,16 +184,26 @@ export const technique: Unit = {
       ],
     },
     {
-      id: "scales-g-d", title: "G major and D major", about: "One sharp, two sharps, the same fingers", minutes: 14,
+      id: "scales-g-d", title: "G major with both hands", about: "One sharp, and the notes between the staffs", minutes: 13,
       steps: [
-        { do: "say", title: "The fingers stay the same", text: "G major has F sharp. D major has F sharp and C sharp. Both use the fingers of C major.", sheet: { right: bars(scale("D", "r", 4), "q", "q", 4), key: "D" } },
+        { do: "say", title: "The fingers stay the same", text: "G major has one sharp, F sharp. It uses the fingers of C major.", sheet: { right: bars(scale("G", "r", 4), "q", "q", 4), key: "G" } },
+        { do: "say", title: "Between the two staffs", text: "The right hand can go below middle C: B, A, G, and F. The left hand can go above it: D, E, F sharp, and G.", sheet: { right: "C4q B3 A3 G3|F3w", left: "rq D4 E4 F#4|G4w" }, light: ["F3", "G3", "A3", "B3", "D4", "E4", "F#4", "G4"] },
+        { do: "play", music: { right: "C4q/4 B3/3 A3/2 G3/1|A3/2 C4/4 B3/3 G3/1" }, view: "sheet", title: "Below middle C", text: "A sits on the second short line. G hangs under it." },
         inTurn("G"),
         together("G", "Finger 3 meets finger 3 on B and on E."),
+        { do: "play", music: both("G", 2), help: "stuck", view: "sheet", title: "G major, two octaves, both hands", text: "Without the beat first. Finger 3 meets finger 3 on every B and every E." },
+        withBeat("G"),
+        ...ending(song("G", "1q 2 3|4 5 6|5h 8q|7h.|6q 7 8|7 6 5|4 3 2|1h.", "1|4|1|5|4|5|5|1", 110, [3, 4]), "A waltz in G", "Three beats in each bar. Every F is F sharp."),
+      ],
+    },
+    {
+      id: "scales-d", title: "D major with both hands", about: "Two sharps, the same fingers", minutes: 12,
+      steps: [
+        { do: "say", title: "Two sharps", text: "D major has F sharp and C sharp. The fingers are the ones you know from C and G.", sheet: { right: bars(scale("D", "r", 4), "q", "q", 4), key: "D" } },
         first("D", "l", "Finger 3 is on F sharp, and later it climbs over the thumb to B."),
         inTurn("D"),
         together("D", "Finger 3 meets finger 3 on F sharp and on B."),
-        withBeat("G"),
-        ...ending(song("G", "1q 2 3|4 5 6|5h 8q|7h.|6q 7 8|7 6 5|4 3 2|1h.", "1|4|1|5|4|5|5|1", 110, [3, 4]), "A waltz in G", "Three beats in each bar. Every F is F sharp."),
+        withBeat("D"),
         ...ending(leftTune, "A tune in D for the left hand", "This time the left hand has the tune. The right hand holds long notes, softly."),
       ],
     },
@@ -245,6 +261,7 @@ export const technique: Unit = {
         first("E", "r", "The thumb plays E and A."),
         first("E", "l", "The long fingers lie on the black keys. Play a little further in."),
         inTurn("E"),
+        together("E", "Finger 3 meets finger 3 on G sharp and on C sharp."),
         withBeat("E"),
         ...ending(song("A", "1e 2 3 4 5q 5|6e 7 8 7 6q 5|4e 5 6 4 5q 4|3e 4 3 2 1h|8e 7 6 5 8q 5|6e 5 4 3 4q 5|6e 5 4 3 2q 2|1w", "1|4|4 5|1|1|4|4 5|1", 84), "A lively tune in A", "Many small steps, like the scale. Look for the sharps before you start.", 0.55),
         ...ending(song("E", "8q 7 6|5h.|6q 5 4|3h.|4q 3 2|1 2 3|4 3 2|1h.", "1|1|4|1|5|1|5|1", 100, [3, 4]), "A calm one in E", "It starts at the top and walks down."),
@@ -265,7 +282,7 @@ export const technique: Unit = {
     {
       id: "scales-f-bb", title: "F major and B flat major", about: "Where the fingers change", minutes: 14,
       steps: [
-        { do: "say", title: "The thumb wants a white key", text: "The thumb is short, so in scales it stays off the black keys. That is why the fingers change now.", light: ["Bb4"] },
+        { do: "say", title: "The thumb wants a white key", text: "The thumb is short, so in scales it stays off the black keys. That is why some scales have other fingers.", light: ["Bb4"] },
         first("F", "r", "The thumb goes under after finger 4. The top F gets finger 4."),
         first("F", "l", "The left hand keeps the fingers of C major."),
         inTurn("F"),
@@ -390,12 +407,12 @@ export const technique: Unit = {
       ],
     },
     {
-      id: "minor-scales-f-b", title: "F, B, F sharp, and C sharp minor", about: "Fingers from scales you know", minutes: 14,
+      id: "minor-scales-f-b", title: "F, B, F sharp, and C sharp minor", about: "Four more minor scales", minutes: 14,
       steps: [
         first("Fm", "r", "The same fingers as in F major."),
         first("Fm", "l", "The left hand has the fingers of C major."),
         first("Bm", "r", "The fingers of C major."),
-        first("Bm", "l", "Start with finger 4, as in B major."),
+        first("Bm", "l", "Start with finger 4. The thumb plays E and B."),
         { do: "say", title: "E sharp and B sharp", text: "F sharp minor raises E to E sharp. That is the white key you know as F. In the same way, B sharp is C.", sheet: { right: bars(scale("F#m", "r", 4), "q", "q", 4), key: "F#m" } },
         first("F#m", "r", "3 and 4 on black keys, then the thumb on A."),
         first("F#m", "l", "4, 3, 2, then the thumb on B."),
@@ -479,7 +496,7 @@ const lessons: Lesson[] = [
     id: "getting-louder", title: "Growing and fading", about: "Louder and softer, little by little", minutes: 7,
     steps: [
       { do: "say", title: "Not all at once", text: "You know soft and loud. Music also grows from one to the other. That is a crescendo. Getting softer is a diminuendo." },
-      { do: "say", title: "How it looks", text: "On the page it is a long wedge under the notes. It opens to get louder, and closes to get softer." },
+      { do: "say", title: "How it looks", text: "On the page it is a long wedge under the notes. It opens to get louder, and closes to get softer.", sheet: { right: "C4q D4 E4 F4|G4w|G4q F4 E4 D4|C4w", dynamics: "<|f|>|p" } },
       { do: "force", pattern: "p p m m f f", title: "Grow", text: "Two soft, two in between, two loud. Press a little faster each time." },
       { do: "force", pattern: "f f m m p p", title: "Fade", text: "This way is harder. Press more slowly each time, but all the way down." },
       { do: "play", music: growing, view: "sheet", title: "A tune that grows and fades", text: "Start soft. Grow until the long G, and then fade until the end." },
@@ -494,6 +511,7 @@ const lessons: Lesson[] = [
       { do: "press", keys: "E4/1 G4/2 C5/5", hand: "r", together: true, title: "E at the bottom", text: "First inversion. C moved from the bottom to the top. Fingers 1, 2, and 5." },
       { do: "press", keys: "G4/1 C5/3 E5/5", hand: "r", together: true, title: "G at the bottom", text: "Second inversion. Fingers 1, 3, and 5 again." },
       { do: "ask", title: "Which chord is this?", text: "The lowest note is E.", answers: ["C", "E minor", "G"], right: 0, why: "E, G, and C are the notes of C, in another order.", sheet: { right: "E4+G4+C5w" } },
+      { do: "ask", title: "And this one?", text: "The lowest note is A.", answers: ["A minor", "F", "C"], right: 1, why: "A, C, and F are the notes of F, in another order.", sheet: { right: "A4+C5+F5w" } },
       { do: "play", music: inverted, help: "stuck", view: "sheet", title: "Up through the shapes", text: "Always the C chord. Let go, move, and land together." },
       { do: "say", title: "Why it helps", text: "With inversions, the next chord is always close by. You did that on the left: C, then F with C at the bottom." },
       { do: "play", music: near, view: "sheet", title: "The shortest way", text: "C, F, G, and C, and the right hand hardly moves." },
@@ -558,7 +576,7 @@ const lessons: Lesson[] = [
       { do: "play", music: travel("F"), help: "stuck", view: "sheet", title: "In F", text: "Thumb on F. The fingers do the same as before. The chords are F and C." },
       { do: "ask", title: "And the chords in G?", text: "In C they were 1 and 5, C and G. What are they in G?", answers: ["G and C", "G and D", "G and E"], right: 1, why: "D is the fifth letter from G." },
       { do: "play", music: travel("G"), help: "stuck", view: "sheet", title: "In G", text: "Thumb on G. The left hand plays G and D." },
-      { do: "press", keys: "A4/5 A4/5 F#4/3 D4/1 G4/4 G4/4 E4/2", hand: "r", dark: true, title: "In D, without the page", text: "Thumb on D. Think in numbers: 5, 5, 3, 1, then 4, 4, 2." },
+      { do: "press", keys: "A4/5 A4/5 F#4/3 D4/1 G4/4 G4/4 E4/2", hand: "r", dark: true, ask: "The tune in D. Think 5, 5, 3, 1, then 4, 4, 2.", title: "In D, without the page", text: "Thumb on D. Think in numbers: 5, 5, 3, 1, then 4, 4, 2." },
       { do: "beat", music: travel("G"), speed: 0.7, view: "sheet", title: "In G, with the beat", text: "70% of full speed." },
     ],
   },
@@ -569,7 +587,7 @@ const lessons: Lesson[] = [
       { do: "listen", music: { right: "G4q/5 E4/3 E4h|F4q/4 D4/2 D4h|C4q/1 E4/3 G4/5 G4|C4w/1", bpm: 100 }, view: "falling", title: "Listen first", text: "Two parts that are nearly alike. Then up, and home." },
       { do: "press", keys: "G4/5 E4/3 E4/3 F4/4 D4/2 D4/2", hand: "r", title: "The first half", text: "G, E, E. Then the same one letter lower: F, D, D." },
       { do: "press", keys: "C4/1 E4/3 G4/5 G4/5 C4/1", hand: "r", title: "The second half", text: "Up through the C chord, and home." },
-      { do: "press", keys: "G4/5 E4/3 E4/3 F4/4 D4/2 D4/2 C4/1 E4/3 G4/5 G4/5 C4/1", hand: "r", dark: true, title: "All of it, from memory", text: "Hear the next notes before you play them." },
+      { do: "press", keys: "G4/5 E4/3 E4/3 F4/4 D4/2 D4/2 C4/1 E4/3 G4/5 G4/5 C4/1", hand: "r", dark: true, ask: "The whole tune, without letters. It starts on G.", title: "All of it, from memory", text: "Hear the next notes before you play them." },
       { do: "say", title: "Places to start again", text: "Learn to start at every new part, not only at the beginning. Then a slip costs you one bar, not the whole piece." },
       { do: "say", title: "Test it tomorrow", text: "Play it tomorrow before you look at the page. What is gone shows you what to learn again." },
     ],

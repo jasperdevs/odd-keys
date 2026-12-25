@@ -88,10 +88,14 @@ class Input {
     if (name !== this.piano) {
       if (!name) this.release();
       this.piano = name;
+      this.had ||= !!name;
       this.tell("change", undefined);
     }
   }
 
+  /** A piano was there, and now it isn't. */
+  get cut() { return this.waiting || (this.had && !this.piano); }
+  private had = false;
   private lost = () => { this.release(); this.waiting = true; this.tell("change", undefined); };
   private back = () => { this.waiting = false; this.tell("change", undefined); };
   private gone = () => { this.bluetooth = null; this.piano = ""; this.waiting = false; if (this.midi) this.look(); this.tell("change", undefined); };
@@ -101,6 +105,7 @@ class Input {
     this.bluetooth?.close();
     this.bluetooth = piano;
     this.piano = piano.name;
+    this.had = true;
     this.waiting = false;
     this.tell("change", undefined);
     return true;
@@ -117,6 +122,7 @@ class Input {
     this.waiting = false;
     if (on) { this.bluetooth?.close(); this.bluetooth = null; }
     this.piano = on ? "Microphone on" : "";
+    this.had = false;
     if (!on && this.midi) this.look();
     this.tell("change", undefined);
   }

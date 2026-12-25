@@ -1,5 +1,6 @@
 /** Two tabs, two computers, one learner. What was done in one place is never lost because of the other. */
 import type { Progress } from "./store.ts";
+import { asGood } from "./stars.ts";
 
 const latest = <T extends { at: number }>(a: Record<string, T>, b: Record<string, T>, better: (x: T, y: T) => T = (x, y) => (x.at >= y.at ? x : y)): Record<string, T> => {
   const out = { ...b };
@@ -18,7 +19,7 @@ export function merge(a: Progress, b: Progress): Progress {
     ...now, lessons, played,
     open: { ...Object.fromEntries(Object.entries(before.open).filter(([id]) => !lessons[id])), ...now.open },
     paused: { ...before.paused, ...now.paused },
-    songs: latest(now.songs, before.songs, (x, y) => (x.right * x.speed >= y.right * y.speed ? x : y)),
+    songs: latest(now.songs, before.songs, (x, y) => (asGood(x, y) ? x : y)),
     notes: latest(now.notes, before.notes),
     // How you play is learned step by step, so the side that saw more of it counts.
     mind: (before.mind?.seen ?? 0) > (now.mind?.seen ?? 0) ? before.mind : now.mind,

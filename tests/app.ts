@@ -272,6 +272,17 @@ const checks: Record<string, () => Promise<void>> = {
     assert.notEqual(await count(), before);
     assert.match((await page.locator(".zones").textContent())!, /Broken chords/);
   },
+  async "the lowest key only leaves the question in the song room, and not the room"() {
+    const page = await start("#song/ode");
+    await page.locator(".zone", { hasText: "Speed" }).click();
+    await page.locator(".zone", { hasText: "40%" }).waitFor();
+    await page.waitForTimeout(1000);
+    await press(page, 21);
+    await page.locator(".zone", { hasText: "At my pace" }).waitFor();
+    assert.equal(await page.evaluate(() => location.hash), "#song/ode");
+    await press(page, 21);
+    await page.waitForFunction(() => location.hash === "#songs");
+  },
   async "every sign has a picture and leads to its lesson"() {
     const page = await start("#signs");
     await page.waitForFunction(() => { const cards = [...document.querySelectorAll(".sign-card")]; return cards.length > 20 && cards.every((card) => card.querySelector(".sheet svg")?.getBoundingClientRect().width); });
@@ -637,7 +648,7 @@ const checks: Record<string, () => Promise<void>> = {
     const day = new Date().toLocaleDateString("sv");
     const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
     const text = await page.locator(".page").innerText();
-    for (const part of ["25 min", "1 of 168", "1 of 62", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    for (const part of ["25 min", "1 of 169", "1 of 62", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
     await page.waitForTimeout(500);
     await press(page, 64);
     await page.waitForFunction(() => location.hash === "#course");

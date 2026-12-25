@@ -505,6 +505,7 @@ export const units: Unit[] = [
           { do: "say", title: "The natural sign", text: "It cancels a sharp or a flat. The second note here is a plain F again.", sheet: { right: "F#4q F4 G4 r" } },
           { do: "letters", pool: "F# C# G#", count: 6, title: "Three sharps", text: "Find the letter, then go one to the right." },
           { do: "letters", pool: "Bb Eb Ab", count: 6, title: "Three flats", text: "Find the letter, then go one to the left." },
+          { do: "letters", pool: "F# C# G# Bb Eb Ab", count: 12, title: "All six, mixed", text: "A sharp is one key to the right. A flat is one key to the left." },
         ],
       },
       {
@@ -581,6 +582,7 @@ export const units: Unit[] = [
           { do: "chords", pool: "C G", count: 6, title: "The two letters", text: "With your left hand." },
           { do: "play", music: song("aunt-rhody-lead"), hands: "r", view: "sheet", title: "First the tune", text: "Say each chord letter when you pass it." },
           { do: "play", music: song("aunt-rhody-lead"), lead: true, view: "sheet", title: "Tune and letters", text: "Play the chord when its letter comes. Any order of its keys is right, anywhere below the tune." },
+          { do: "play", music: { right: "E4q/3 G4/5 E4h/3|F4q/4 G4/5 F4h/4|D4q/2 G4/5 D4h/2|E4w/3|C4q/1 E4/3 C4h/1|F4q/4 E4/3 F4h/4|D4q/2 E4/3 D4h/2|C4w/1", left: "C3+E3+G3w/531|C3+F3+A3/521|B2+D3+G3/531|C3+E3+G3/531|A2+C3+E3/531|C3+F3+A3/521|B2+D3+G3/531|C3+E3+G3/531", chords: "C|F|G|C|Am|F|G|C" }, lead: true, view: "sheet", title: "Now with four letters", text: "C, F, G, and Am. Look for the next letter while you hold a chord." },
           { do: "say", title: "Try another way", text: "Play it again on your own. Break each chord into single notes, or play only its lowest note." },
         ],
       },
@@ -597,7 +599,7 @@ export const units: Unit[] = [
       {
         id: "your-tune", title: "Your tune over three chords", about: "Make something up", minutes: 6,
         steps: [
-          { do: "press", keys: "B2/5 F3/2 G3/1", hand: "l", together: true, title: "G7", text: "Put an F into the G chord. It pulls you home even more. You will see it written as G7." },
+          { do: "press", keys: "B2/5 F3/2 G3/1", hand: "l", together: true, title: "G7", text: "Leave D out of the G chord and add F. It pulls you home even more. You will see it written as G7." },
           { do: "jam", keys: "C4 D4 E4 F4 G4 A4", music: { left: "C3+E3+G3w|C3+F3+A3|B2+D3+G3|C3+E3+G3|C3+E3+G3|C3+F3+A3|B2+F3+G3|C3+E3+G3", chords: "C|F|G|C|C|F|G7|C", bpm: 84 }, title: "Your tune over these chords", text: "OddKeys plays home, away, and home. You play what you like, and end on C." },
           { do: "ask", title: "In G, which chord is V?", text: "Count up from G: G, A, B, C ...", answers: ["C", "D", "E"], right: 1, why: "D is the fifth letter. In G, home is G, and D leads back to it." },
         ],
@@ -661,7 +663,7 @@ export const units: Unit[] = [
         steps: [
           { do: "say", title: "Every major scale has one recipe", text: "Whole, whole, half, whole, whole, whole, half. A whole is 2 keys further, a half is 1. From C you hit only white keys. From G you need F sharp." },
           { do: "press", keys: "G4/1 A4/2 B4/3 C5/1 D5/2 E5/3 F#5/4 G5/5", hand: "r", title: "G major", text: "The same fingers as in C." },
-          { do: "press", keys: "G2/5 A2/4 B2/3 C3/2 D3/1 E3/3 F#3/2 G3/1", hand: "l", title: "Left hand", text: "Also the same as in C." },
+          { do: "press", keys: "G2/5 A2/4 B2/3 C3/2 D3/1 E3/3 F#3/2 G3/1", hand: "l", ask: "G major with the left hand, one octave up from low G.", title: "Left hand", text: "Also the same as in C." },
           { do: "say", title: "The key signature", text: "The sharp stands once at the start of the line. From then on every F is an F sharp, without another sign.", sheet: { right: "G4q A4 B4 C5|D5 E5 F#5 G5", key: "G" } },
           { do: "play", music: { right: "D4h/1 G4/3|B4q/5 A4/4 G4h/3|D4h/1 F#4/3|G4w/4", key: "G" }, view: "sheet", title: "Four bars in G", text: "Which note is sharp? Find it before you start." },
           { do: "beat", music: { right: "D4h/1 G4/3|B4q/5 A4/4 G4h/3|D4h/1 F#4/3|G4w/4", key: "G", bpm: 80 }, speed: 0.7, view: "sheet", title: "With the beat", text: "70% of full speed." },
@@ -748,9 +750,9 @@ export const units: Unit[] = [
         steps: [
           { do: "play", music: { left: "C3+E3+G3h./531|C3q/5 E3/3 G3/1|C3/5 E3+G3/31 E3+G3|C3h./5", time: [3, 4] }, view: "sheet", title: "One chord, three ways", text: "All at once, one by one, then low and high. It is C all the time." },
           { do: "beat", music: { right: "E4h./3|D4/2|F4/4|E4/3", left: "C3q/5 E3+G3/31 E3+G3|B2/5 D3+G3/31 D3+G3|B2/5 D3+G3/31 D3+G3|C3h./5", time: [3, 4], bpm: 100 }, speed: 0.6, view: "sheet", title: "A waltz with chords", text: "Heavy, light, light." },
-          { do: "press", keys: "C3/5 E3/2 G3/1 C2/5", hand: "l", title: "One octave down", heed: "The arm carries the little finger down.", text: "The same letter, one octave lower. Look at the key before you go there." },
-          { do: "play", music: { left: "C2q/5 E3+G3h/21|C2q/5 E3+G3h/21|G2q/5 B3+D4h/21|C2q/5 E3+G3h/21", time: [3, 4] }, view: "sheet", title: "Now a real jump", text: "Look at the chord first, then move the whole arm. Move in a low arc, close to the keys." },
-          { do: "beat", music: { left: "C2q/5 E3+G3h/21|C2q/5 E3+G3h/21|G2q/5 B3+D4h/21|C2q/5 E3+G3h/21", time: [3, 4], bpm: 60 }, speed: 0.8, view: "sheet", title: "Jump in time", text: "Leave the low note early. Be above the chord before it sounds." },
+          { do: "press", keys: "C3/5 E3/2 G3/1 C2/5", hand: "l", ask: "C, E, G, and then the C one octave below the first one.", title: "One octave down", heed: "The arm carries the little finger down.", text: "The same letter, one octave lower. Look at the key before you go there." },
+          { do: "play", music: { left: "C2q/5 C3+E3h/21|C2q/5 C3+E3h/21|G2q/5 G3+B3h/21|C2q/5 C3+E3h/21", time: [3, 4] }, view: "sheet", title: "Now a real jump", text: "Look at the chord first, then move the whole arm. Move in a low arc, close to the keys." },
+          { do: "beat", music: { left: "C2q/5 C3+E3h/21|C2q/5 C3+E3h/21|G2q/5 G3+B3h/21|C2q/5 C3+E3h/21", time: [3, 4], bpm: 60 }, speed: 0.8, view: "sheet", title: "Jump in time", text: "Leave the low note early. Be above the chord before it sounds." },
         ],
       },
       {
@@ -766,7 +768,7 @@ export const units: Unit[] = [
         steps: [
           { do: "press", keys: "A3/1 B3/2 C4/3 D4/1 E4/2 F4/3 G4/4 A4/5", hand: "r", title: "A minor", text: "All white keys again, but from A to A. It sounds quite different." },
           { do: "press", keys: "A2/5 E3/2 A3/1", hand: "l", title: "An open left hand", text: "Bottom, middle, top. Neither major nor minor, that is up to the tune." },
-          { do: "press", keys: "A4/3 G#4/2 A4/3", hand: "r", title: "One black key", text: "Tunes in A minor often raise G to G sharp. It pulls you back to A." },
+          { do: "press", keys: "A4/3 G#4/2 A4/3", hand: "r", title: "One black key", text: "Tunes in A minor often raise G to G sharp. It pulls you back to A. This tune raises F to F sharp in a few bars, too." },
           { do: "learn", music: song("greensleeves"), parts: [[1, 9], [10, 17]], speeds: [0.5, 0.7], intro: "About 450 years old, and still around. Once the notes are easy, change the pedal on beat 1 of every bar." },
         ],
       },
@@ -798,12 +800,14 @@ export const units: Unit[] = [
           { do: "beat", anyKey: true, music: { right: "C4q C4e C4 C4s C4 C4 C4 C4q|C4s C4 C4 C4 C4e C4 C4s C4 C4 C4 C4q", bpm: 46 }, speed: 1, view: "sheet", title: "One, two, four", text: "On any key. The beat stays the same." },
           { do: "play", music: { right: "C4s/1 D4/2 E4/3 F4/4 G4q/5 G4s/5 F4/4 E4/3 D4/2 C4q/1|C4s/1 D4/2 E4/3 D4/2 C4e/1 E4/3 G4s/5 F4/4 E4/3 D4/2 C4q/1" }, view: "sheet", title: "On five keys", text: "Small, light fingers. If your arm gets tight, stop, drop your shoulders, and go slower." },
           { do: "beat", music: { right: "C4s/1 D4/2 E4/3 F4/4 G4q/5 G4s/5 F4/4 E4/3 D4/2 C4q/1|C4s/1 D4/2 E4/3 D4/2 C4e/1 E4/3 G4s/5 F4/4 E4/3 D4/2 C4q/1", bpm: 50 }, speed: 0.8, view: "sheet", title: "With the beat", text: "Every one as long as the others." },
+          { do: "say", title: "Long, then very short", text: "An eighth with a dot is as long as three sixteenths. One more sixteenth fills the beat.", sheet: { right: "C4e. C4s C4q C4e. C4s C4q" }, play: { right: "C4e. C4s C4q C4e. C4s C4q", bpm: 60 } },
+          { do: "beat", anyKey: true, speed: 1, music: { right: "C4s C4 C4 C4 C4q C4e. C4s C4q|C4e. C4s C4e. C4s C4h", bpm: 50 }, view: "sheet", title: "Just before the beat", text: "On any one key. First press on all of 1 e and a. At a dotted note, press only on the number and on a." },
         ],
       },
     ],
   },
   signsOnPage,
-  { ...technique, id: "scales", title: "First scales and arpeggios", about: "C, G, and D, evenly, the first broken chords, and every key in a row.", lessons: technique.lessons.slice(0, 6) },
+  { ...technique, id: "scales", title: "First scales and arpeggios", about: "C, G, and D, evenly, the first broken chords, and every key in a row.", lessons: technique.lessons.slice(0, 7) },
   { ...more, lessons: more.lessons.flatMap((one) => (one.id === "seventh-chords" ? [one, chordSigns] : one.id === "another-key" ? [one, chordsInKeys] : [one])) },
   {
     id: "pieces", title: "Real pieces", about: "What you wanted a piano for. Most people need many weeks here, and that is normal.",
@@ -818,7 +822,8 @@ export const units: Unit[] = [
       {
         id: "prelude-1", title: "Prelude in C, bars 1 to 11", about: "Bach. One pattern, all the way through", minutes: 20, song: "prelude",
         steps: [
-          { do: "say", title: "Short rests", text: "The low note comes first, then the second one on the left, then the right hand. The sign with one flag is an eighth rest. With two flags it is a sixteenth rest. You don't count them. You wait for the other hand.", sheet: { right: "re G4s C5 E5 G4 C5 E5 rh" } },
+          { do: "say", title: "Short rests", text: "One flag is an eighth rest. Two flags are a sixteenth rest. Don't count them. Wait for the other hand.", sheet: { right: "re G4s C5 E5 G4 C5 E5 rh", left: ["C4h/3 rh", "rs E4e.~/1 E4q rh"] } },
+          { do: "say", title: "Hold both keys", text: "The left hand plays C, then E. Keep both down while the right hand plays its six notes.", light: ["C4", "E4"] },
           { do: "notes", pool: "C4 D4 E4 A3 B3", key: "bass", count: 10, times: 2, title: "Above the bass staff", text: "The left hand goes past middle C here. D sits just above the first short line. E is on the second one." },
           { do: "press", keys: "C4/3 E4/1", hand: "l", title: "The left hand has two", text: "Fingers 3 and 1." },
           { do: "press", keys: "G4/1 C5/2 E5/4", hand: "r", title: "The right hand has three", text: "Fingers 1, 2, and 4." },
@@ -844,7 +849,7 @@ export const units: Unit[] = [
         ],
       },
       {
-        id: "minuet", title: "Minuet in G", about: "As it was written about 300 years ago", minutes: 33, song: "minuet",
+        id: "minuet", title: "Minuet in G", about: "The first half, without the ornaments. About 300 years old", minutes: 33, song: "minuet",
         steps: [
           { do: "play", music: { left: "G3h/5 A3q/4|B3h./3|C4/2|B3/3|A3/4|G3/5", time: [3, 4] }, view: "sheet", title: "A tune on the left", text: "The left hand sings here, too. Play it alone first." },
           { do: "press", keys: "D4/1 B3/2 G3/4", hand: "l", title: "Up to D", text: "This one sits above middle C, still for the left hand." },
@@ -880,6 +885,7 @@ export const units: Unit[] = [
           { do: "play", music: preludeChords(25, 32), view: "sheet", title: "First as chords", text: "All five notes at once, bars 25 to 32." },
           { do: "play", music: song("prelude"), once: true, bars: [25, 28], title: "Bars 25 to 28", text: "The left little finger stays on low G for a long time." },
           { do: "play", music: song("prelude"), once: true, bars: [29, 32], title: "Bars 29 to 32", text: "Nearly home." },
+          { do: "play", music: song("prelude"), hands: "r", once: true, bars: [33, 34], view: "sheet", title: "The new pattern, right hand", text: "Up the chord, then back down in small turns. Watch where the thumb lands." },
           { do: "play", music: song("prelude"), once: true, bars: [33, 35], title: "The last three bars", text: "Here the pattern breaks. Go slowly." },
           { do: "beat", music: song("prelude"), bars: [25, 35], speed: 0.45, title: "With the beat", text: "45% of full speed." },
           { do: "beat", music: song("prelude"), speed: 0.55, title: "All 35 bars", text: "Breathe out at every line. If your arm gets tired, stop and rest. You are playing Bach." },
@@ -896,11 +902,11 @@ export const units: Unit[] = [
         { do: "play", once: true, help: "lost", music: alone, view: "sheet", title: "Learn it your way", text: "One hand first, or both. Go back as often as you like, from the menu." },
         { do: "beat", music: alone, speed: 0.6, help: "lost", view: "sheet", title: "And now as a piece", text: "60% of full speed. Loud and soft are up to you." },
         { do: "say", title: "Any song you like", text: "Under Songs you can open a MIDI file. OddKeys splits it into parts and waits for you, as it did here." },
-        { do: "say", title: "You're all set!", text: "Come back for the warm-up now and then, so that nothing gets rusty." },
+        { do: "say", title: "You're all set!", text: "The lessons after this one are the other scales. Take one when a song needs it. And come back for the warm-up now and then." },
       ],
     },
   ] },
-  { ...technique, title: "The other keys", about: "One now and then, whenever a song needs it. None of the pieces before waits for them.", lessons: technique.lessons.slice(6).filter((one) => !prepared.includes(one)) },
+  { ...technique, title: "The other keys", about: "One now and then, whenever a song needs it. None of the pieces before waits for them.", lessons: technique.lessons.slice(7).filter((one) => !prepared.includes(one)) },
 ];
 
 export const lessons: Lesson[] = units.flatMap((unit) => unit.lessons);

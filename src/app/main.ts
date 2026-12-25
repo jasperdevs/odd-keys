@@ -16,8 +16,9 @@ import { room } from "./room.ts";
 import { read, type Score } from "./score.ts";
 import { Sheet } from "./sheet.ts";
 import { handsOf } from "./learn.ts";
-import { forgetFirsts } from "./firsts.ts";
-import { doneToday, nextStar, starsOf, type Goal } from "./goals.ts";
+import { forgetFirst, forgetFirsts } from "./firsts.ts";
+import { doneToday, type Goal } from "./goals.ts";
+import { nextStar, starsOf } from "./stars.ts";
 import { drill, drills, openIn, type Kind } from "./reader.ts";
 import { signs } from "./signs.ts";
 import { rush } from "./rush.ts";
@@ -272,7 +273,7 @@ async function course(mine: Scope) {
   const done = doneToday();
   const tune = songs.filter((one) => progress.songs[one.id] && starsOf(progress.songs[one.id]) < 3).sort((a, b) => progress.songs[a.id].at - progress.songs[b.id].at)[0];
   // Now and then a song that nobody asked for yet, as hard as the lessons are.
-  const ready = ["hot-cross-buns", "saints", "four-chords", "minuet"].findLastIndex((id) => progress.lessons[id]) + 1;
+  const ready = ["hot-cross-buns", "rolling-waltz", "sixteenths", "fur-elise"].findLastIndex((id) => progress.lessons[id]) + 1;
   const unplayed = songs.filter((one) => !progress.songs[one.id] && !lessons.some((lesson) => lesson.song === one.id));
   const another = unplayed.filter((one) => one.level === ready)[0] ?? unplayed.filter((one) => one.level < ready)[0];
   const swap = another && (!tune || new Date().getDate() % 2 === 0);
@@ -332,7 +333,10 @@ async function songList(mine: Scope) {
     if (!file) return;
     try {
       const saved = openMidi(await file.arrayBuffer(), file.name.replace(/\.midi?$/i, ""));
+      const old = files().find((one) => one.id === saved.id);
       keep([saved, ...files().filter((one) => one.id !== saved.id)]);
+      // Another file with the same name is another song.
+      if (old && JSON.stringify(old.notes) !== JSON.stringify(saved.notes)) { forgetFirst(saved.id); delete progress.songs[saved.id]; }
       progress.own[saved.id] = Date.now();
       save();
       go(`#song/${encodeURIComponent(saved.id)}`);
@@ -345,7 +349,7 @@ async function songList(mine: Scope) {
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, able ? `You can play ${able} ${able === 1 ? "song" : "songs"}, with ${stars} ${stars === 1 ? "star" : "stars"} so far. The first star is for ${nextStar(0)}.` : "Practice any of them: one hand or both, part by part, as slowly as you like."),
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a MIDI file"), chooser, problem, art.note()),
     el("section", {}, el("div", { class: "rows" }, add(row("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", [])))),
-    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); save(); void open(); } }, "Remove"))))) : "",
+    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title)), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );
   stage.page.ondragover = (event) => event.preventDefault();

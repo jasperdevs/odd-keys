@@ -43,8 +43,9 @@ await Promise.all((["light", "dark"] as const).map(async (colorScheme) => {
   await save(wait, `wait-${colorScheme}`);
   const zones = await begin("#lesson/hot-cross-buns");
   await zones.evaluate(robot, { rate: 6, slips: 0 });
-  await zones.waitForSelector(".result");
-  await zones.waitForTimeout(40);
+  // The robot must not press on, or the result is gone before the picture is taken.
+  await zones.waitForFunction(() => { if (!document.querySelector(".result")) return false; (window as any).piano.onmidimessage = null; return true; });
+  await zones.waitForTimeout(700);
   await save(zones, `zones-${colorScheme}`);
 }));
 

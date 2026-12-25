@@ -158,6 +158,8 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
         const help = helpFor(step, went.asked, bar, step.do === "beat" ? went.speed : 0);
         // Whoever has just seen the answer didn't remember it. So it doesn't count for this time, and comes back soon.
         if (!over && "check" in step && step.check === 1) {
+          // Skipping the help is not passing the check.
+          shaky.add(step.do);
           if (step.from && progress.lessons[step.from]) progress.lessons[step.from] = { at: Date.now(), times: 1 };
           help[help.length - 1] = { ...step, check: 2 };
         }
@@ -224,7 +226,9 @@ function rootOf(step: Step, lesson: Lesson): Lesson | null {
   const all = here < 0 ? lessons.filter((one) => progress.lessons[one.id]) : lessons.slice(0, here);
   const asked = went.asked;
   const same = "pool" in step && asked ? all.find((one) => one.steps.some((other) => other.do === step.do && "pool" in other && other.pool.split(" ").includes(asked))) : undefined;
-  return same ?? all.at(-1) ?? null;
+  const last = all.at(-1);
+  // The scales after it don't build on it.
+  return same ?? (last && last.id !== "on-your-own" ? last : null);
 }
 /** Lost twice in one place: maybe something from before is missing. */
 async function goBack(scope: Scope, { title }: Lesson): Promise<"there" | "help"> {

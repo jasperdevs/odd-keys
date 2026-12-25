@@ -2,7 +2,8 @@
 import { fixBars, named, pickBars } from "./fix.ts";
 import { barName, beatMode, hearBoth, lay, listen, replay, review, waitMode } from "./practice.ts";
 import { firstOf, keepFirst } from "./firsts.ts";
-import { did, nextStar, starsOf } from "./goals.ts";
+import { did } from "./goals.ts";
+import { asGood, nextStar, starsOf } from "./stars.ts";
 import { lefts, withLeft, type Left } from "./lefts.ts";
 import { pick, type Hands, type Score } from "./score.ts";
 import { Stop, type Scope } from "./scope.ts";
@@ -54,6 +55,9 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     const [from, to] = parts[part];
     const life = scope.child();
     let left = false;
+    /** Leaves only a question, not the room. */
+    let back = false;
+    const asking = () => { stage.onMenu = () => { back = true; life.end(); }; };
     stage.clear();
     stage.say(score.title, message || (score.written ? "Choose with the keys. The lowest key leaves." : "Your file has no sheet music, so the notes fall. The lowest key leaves."), message);
     lay({ score, hands: hands[hand], from, to, fingers: true, view: "sheet" });
@@ -73,6 +77,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
       message = "";
       if (chosen === 0) part = (part + 1) % parts.length;
       else if (chosen === 1 && styles.length > 1) {
+        asking();
         stage.say(score.title, "Which hand? The left one can also be easier or fuller, made from the chord letters.", "Which hand?");
         const which = await stage.choose(life, [{ label: "Left hand", main: hands[hand] === "l" }, { label: "Both hands", main: hands[hand] === "b" }, { label: "Right hand", main: hands[hand] === "r" }], { calm: true });
         hand = hands.indexOf((["l", "b", "r"] as const)[which]);
@@ -83,7 +88,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           score = one.score!;
         }
       } else if (chosen === 1) hand = (hand + 1) % hands.length;
-      else if (chosen === 2) { stage.say(score.title, "How fast? 100% is the full speed.", "How fast?"); speed = await stage.choose(life, speeds.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === speed })), { calm: true }); }
+      else if (chosen === 2) { asking(); stage.say(score.title, "How fast? 100% is the full speed.", "How fast?"); speed = await stage.choose(life, speeds.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === speed })), { calm: true }); }
       else if (!pick(score, hands[hand], from, to).length) message = `Your ${called[hands[hand]].toLowerCase()} has nothing to play in these bars.`;
       else {
         stage.clear();
@@ -93,9 +98,11 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           const first = firstOf(written.id);
           let mine = false;
           if (first) {
+            asking();
             stage.say(score.title, `You first played all of it on ${new Date(first.at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Hear how far you have come.`, "The song, or your first try?");
             mine = await stage.choose(life, [{ label: "My first try" }, { label: "The song", main: true }], { calm: true }) === 0;
           }
+          stage.onMenu = () => { left = true; life.end(); };
           stage.clear();
           if (mine) { stage.say("Your first try", "", "This was your first try."); await replay(life, { score: written, hands: all, fingers: true, view: "sheet", speed: first!.speed }, first!.take); }
           else await listen(life, { ...about, speed: speeds[speed] });
@@ -115,14 +122,15 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         }
         if (chosen === 6) {
           const outcome = await beatMode(life, { ...about, speed: speeds[speed] });
-          if (outcome.empty) { message = input.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : "No key was pressed, so nothing was counted."; continue; }
+          if (outcome.empty) { message = input.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : input.cut ? "The connection to your piano was lost. Check the cable." : "No key was pressed, so nothing was counted."; continue; }
           did("song");
           const { title, text } = review(outcome, score);
           const before = starsOf(progress.songs[score.id]);
           if (!part && hands[hand] === all && style === "written") {
             const best = progress.songs[score.id];
-            if (!best || outcome.share * speeds[speed] >= best.right * best.speed) progress.songs[score.id] = { at: Date.now(), speed: speeds[speed], right: outcome.share };
-            keepFirst(score.id, outcome.take, speeds[speed]);
+            if (asGood({ right: outcome.share, speed: speeds[speed] }, best)) progress.songs[score.id] = { at: Date.now(), speed: speeds[speed], right: outcome.share };
+            // Whoever played it before OddKeys kept first tries has none.
+            if (!best) keepFirst(score.id, outcome.take, speeds[speed]);
           }
           const stars = starsOf(progress.songs[score.id]);
           const result = count(levelOf(score, hands[hand], all, speeds[speed]), outcome.share, outcome.notes);
@@ -141,6 +149,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         save();
       }
     } catch (error) {
+      if (error instanceof Stop && !scope.ended && back) continue;
       if (!(error instanceof Stop) || scope.ended || !left) throw error;
       sound.quiet();
       return;

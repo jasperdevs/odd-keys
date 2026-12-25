@@ -86,7 +86,8 @@ export function lay(part: Part, quiet: Note[] = []) {
 const lightsFor = (notes: Note[]) => notes.map((note) => ({ midi: note.midi, hand: note.hand, finger: note.finger }));
 
 /** A small piano doesn't have every key, and nobody has to wait for one that isn't there. */
-const onPiano = ({ midi }: Note) => midi >= settings.low && midi <= settings.high;
+// With the microphone the range is what it can tell apart, not what the piano has.
+const onPiano = ({ midi }: Note) => input.listening || (midi >= settings.low && midi <= settings.high);
 
 /** Goes on only when the right keys are down. There is no hurry. */
 export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {

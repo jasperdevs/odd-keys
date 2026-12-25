@@ -1,5 +1,6 @@
 /** Practice without an end: new lines to read, tunes and chords for the ear, and rhythms. Always as hard as you can do right now. */
 import { el } from "./dom.ts";
+import { input } from "./input.ts";
 import { did } from "./goals.ts";
 import { beatMode, waitMode } from "./practice.ts";
 import { isGood } from "./result.ts";
@@ -92,7 +93,7 @@ export async function drill(scope: Scope, kind: Kind): Promise<void> {
       try {
         stage.clear();
         const well = await one(life, level, `Level ${level}: ${levels[level - 1].about}`, i > 0 && level === before);
-        if (well === null) { stage.clear(); stage.say("I heard nothing", "Is the piano on? Then go on."); if (await stage.choose(life, [{ label: "Stop" }, { label: "Go on", main: true }], { calm: true }) === 0) return; i--; continue; }
+        if (well === null) { stage.clear(); stage.say(input.cut ? "Your piano is gone" : "I heard nothing", input.cut ? "Check that it is on and connected. Then go on." : "Is the piano on? Then go on."); if (await stage.choose(life, [{ label: "Stop" }, { label: "Go on", main: true }], { calm: true }) === 0) return; i--; continue; }
         if (well) good++;
         progress[kind] = moveOn(progress[kind], well, open);
         save();

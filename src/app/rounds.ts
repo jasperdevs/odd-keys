@@ -31,7 +31,7 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
       if (round.dark ? until(2, 1, 3) : until(sure ? 2 : 3, sure ? 1 : 2, 5 + hard)) return null;
       const flat = /[A-G]b/.test(step.keys);
       const letters = step.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), flat)));
-      const what = letters.length > 1 ? `${letters.join(", ")}. ` : "";
+      const what = step.ask ? `${step.ask} ` : letters.length > 1 ? `${letters.join(", ")}. ` : "";
       return { ...step, round, dark: true, text: `${what}${round.at === 1 ? "Again, and the lights wait a little." : "Once more, from memory."}` };
     }
     case "find":
@@ -64,7 +64,7 @@ export function recap(steps: Step[], known: string[]): Step[] {
   const look = { once: true, check: 1, title: "Do you know it?" };
   const last = <K extends Step["do"]>(...kinds: K[]) => [...steps].reverse().find((step): step is Extract<Step, { do: K }> => (kinds as string[]).includes(step.do));
   const keys = [...steps].reverse().find((step): step is Extract<Step, { do: "press" }> => step.do === "press" && !step.together && new Set(step.keys.trim().split(/\s+/)).size >= 3);
-  if (keys) out.push({ ...keys, dark: true, ...look, text: `${keys.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), /[A-G]b/.test(keys.keys)))).join(", ")}. From memory.` });
+  if (keys) out.push({ ...keys, dark: true, ...look, text: keys.ask ?? `${keys.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), /[A-G]b/.test(keys.keys)))).join(", ")}. From memory.` });
   const cards = last("notes", "letters", "chords");
   if (cards) {
     const pool = cards.pool.trim().split(/\s+/);
@@ -85,7 +85,7 @@ const tries = 3;
 /** After a check that didn't go well: first only what was missed, with help, and then the check again. An empty list means that more of the same won't help today. */
 export function repair(step: Step, missed: string[]): Step[] {
   if (!("check" in step) || !step.check || step.check >= tries) return [];
-  const again = { ...step, check: step.check + 1, text: "Now the check once more." } as Step;
+  const again = { ...step, check: step.check + 1, text: step.do === "press" && step.ask ? step.ask : "Now the check once more." } as Step;
   const gaps = [...new Set(missed)].slice(0, 3);
   const look = { once: true, title: "First, what was hard", text: "With help this time." };
   switch (step.do) {

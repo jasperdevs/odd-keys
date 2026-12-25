@@ -49,3 +49,10 @@ test("every ear exercise can be heard, and its answer is among the answers", () 
     if (rights.size) assert.ok(rights.size > 1, level.about);
   }
 });
+
+test("no rhythm level runs out of new exercises", () => {
+  for (const [i, level] of beatLevels.entries()) {
+    const seen = new Set(Array.from({ length: 200 }, () => JSON.stringify(newBeat(i + 1))));
+    assert.ok(seen.size >= 8, `${level.about}: ${seen.size}`);
+  }
+});

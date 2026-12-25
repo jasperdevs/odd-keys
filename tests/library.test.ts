@@ -11,7 +11,7 @@ const chords = /^[A-G](#|b)?m?7?$/;
 test("the library has 23 songs of its own, from level 2 to 4", () => {
   assert.equal(library.length, 23);
   assert.equal(new Set(library.map(({ id }) => id)).size, 23);
-  assert.deepEqual([2, 3, 4].map((level) => library.filter((text) => text.level === level).length), [5, 13, 5]);
+  assert.deepEqual([2, 3, 4].map((level) => library.filter((text) => text.level === level).length), [5, 12, 6]);
   // songs.ts may take the library in one day, so only other songs with the same name count.
   for (const { id, title } of library) assert.ok(!songs.some((song) => song.id !== id && song.title === title), title);
 });

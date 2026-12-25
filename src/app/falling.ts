@@ -66,7 +66,8 @@ export class Falling {
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(0, 0, width, height);
     if (!this.notes.length) return;
-    const scale = height / (this.span * QUARTER);
+    // On a low screen fewer notes, but large enough to read.
+    const scale = height / (Math.min(this.span, Math.max(4, height / 26)) * QUARTER);
     pen.lineWidth = 1;
     pen.strokeStyle = lineColor;
     for (const line of this.barLines) {

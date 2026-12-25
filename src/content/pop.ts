@@ -21,7 +21,7 @@ export const early: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
   },
 ];
 
-const onBeat = "E4q/3 E4 D4/2 E4/3|D4h/2 C4/1", before = "E4q/3 E4e D4~/2 D4 E4q./3|D4e/2 D4 C4~/1 C4 C4h";
+const onBeat = "E4q/3 E4 D4/2 E4/3|D4h/2 C4/1", before = "E4q/3 E4e D4~/2 D4 E4q./3|D4q./2 C4e~/1 C4h";
 const roots = "C3w/1|G2/4";
 
 /** Off the beat. Comes after the four chords, because it needs a calm left hand. */
@@ -32,10 +32,12 @@ export const earlyNotes = (song: Get): Lesson => ({
     { do: "listen", music: { right: "E4e/3 E4 D4/2 C4~/1 C4 D4/2 D4 E4~/3|E4h. rq|C4w/1", left: "C3w/1|G2/4|C3/1", bpm: 90 }, view: "falling", title: "Now a little early", text: "Some notes come half a beat before you expect them. This is called syncopation." },
     { do: "ask", title: "On the beat, or before it?", text: "Listen, then choose.", answers: ["On the beat", "Before it"], right: 1, why: "The third note came early and was held over the beat.", play: { right: "C4q/1 E4e/3 G4~/5 G4 E4 C4q", left: "C3q/1 C3 C3 C3", bpm: 90 } },
     { do: "ask", title: "And this one?", text: "Listen, then choose.", answers: ["On the beat", "Before it"], right: 0, why: "Every note fell on a beat.", play: { right: "C4q/1 E4/3 G4/5 E4/3", left: "C3q/1 C3 C3 C3", bpm: 90 } },
-    { do: "say", title: "How it looks", text: "A tie holds the short note over the beat. You press before 3, and nothing on 3. Tap your foot on the 3.", sheet: { right: "C4q C4e C4~ C4 C4 C4q" } },
+    { do: "say", title: "How it looks", text: "The small curve is a tie. Press the first note and hold it through the second. You press before 3, and nothing on 3. Tap your foot on the 3.", sheet: { right: "C4q C4e C4~ C4 C4 C4q" } },
     { do: "beat", anyKey: true, speed: 1, music: { right: "C4e C4 C4 C4 C4 C4 C4 C4|C4e C4 C4 C4 C4 C4 C4 C4", bpm: 60 }, view: "sheet", title: "First, all eighths", text: "On any one key. Say 1 and 2 and 3 and 4 and." },
     { do: "beat", anyKey: true, speed: 1, music: { right: "C4q C4e C4~ C4 C4 C4q|C4q C4e C4~ C4 C4 C4q|C4q C4e C4~ C4h", bpm: 60 }, view: "sheet", title: "Held over the 3", text: "Press on the and after 2. Think the 3, but don't press." },
     { do: "beat", anyKey: true, speed: 1, music: { right: "C4q C4 C4 C4e C4~|C4q C4 C4 C4e C4~|C4w", bpm: 60 }, view: "sheet", title: "Held over the bar line", text: "Press on the last and. The next 1 is already there." },
+    { do: "say", title: "Silence on the beat", text: "The sign with one flag is an eighth rest: half a beat of silence. Stay silent on the beat, then press on the and.", sheet: { right: "C4q re C4e C4q C4q" } },
+    { do: "beat", anyKey: true, music: { right: "C4q re C4e C4q C4q|C4q re C4e C4q re C4e|C4w", bpm: 66 }, speed: 1, view: "sheet", title: "Rest, then press", text: "Any one key. Stay silent on the beat, and press on the and." },
     { do: "play", music: { right: before, left: roots, chords: "C|G" }, view: "sheet", title: "Over a calm left hand", text: "First only the keys. Every key is one that you know." },
     { do: "beat", music: { right: `${onBeat}|${onBeat}`, left: `${roots}|${roots}`, chords: "C|G|C|G", bpm: 72 }, speed: 0.8, view: "sheet", title: "On the beat first", text: "80% of full speed. The left hand is your clock." },
     { do: "beat", music: { right: `${before}|${before}`, left: `${roots}|${roots}`, chords: "C|G|C|G", bpm: 72 }, speed: 0.7, view: "sheet", title: "Now before the beat", text: "The left hand stays on 1. Only the right hand is early." },
@@ -45,7 +47,7 @@ export const earlyNotes = (song: Get): Lesson => ({
 
 const shapes = { Am7: "A2/5 C3/3 E3/2 G3/1", Dm7: "D3/5 F3/3 A3/2 C4/1", Cmaj7: "C3/5 E3/3 G3/2 B3/1", Gsus4: "G2/5 C3/2 D3/1" };
 const signsSheet: Music = {
-  right: "E4q/3 G4/5 E4/3 D4/2|D4h/2 G4/5|E4q/3 D4/2 C4h/1|A4h/5 G4q/4 F4/3|E4h/2 G4/4|F4h/3 E4q/2 D4/1|C4h/1 D4/2|C4w/1",
+  right: "E4q/3 G4/5 E4/3 D4/2|D4h/2 G4/5|E4q/3 D4/2 C4h/1|A4h/5 G4q/4 F4/3|E4h/2 G4/5|F4h/4 E4q/3 D4/2|C4h/1 D4/2|C4w/1",
   left: "C3+E3+G3+B3w/5321|B2+D3+G3/531|A2+C3+E3+G3/5321|F2+A2+C3/531|C3+E3+G3+B3/5321|D3+F3+A3+C4/5321|G2+C3+D3h/521 G2+B2+D3/531|C3+E3+G3w/531",
   chords: "Cmaj7|G/B|Am7|F|Cmaj7|Dm7|Gsus4 G|C", bpm: 76,
 };

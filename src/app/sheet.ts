@@ -125,7 +125,7 @@ export class Sheet {
           });
           // Three triplet notes share one 3. Without it they would look like usual eighths.
           const mine = signs.filter((sign) => sign.voice === voice);
-          for (let i = 0; i < mine.length; i++) if (mine[i].length === "t") { tuplets.push(new Tuplet(notes.slice(i, i + 3), { num_notes: 3, notes_occupied: 2, bracketed: false })); i += 2; }
+          for (let i = 0; i < mine.length; i++) if (mine[i].length === "t") { tuplets.push(new Tuplet(notes.slice(i, i + 3), { num_notes: 3, notes_occupied: 2, bracketed: false, y_offset: look.fingers ? -14 : 0 })); i += 2; }
           const line = new Voice({ num_beats: bar.ticks, beat_value: 192 }).setMode(Voice.Mode.SOFT).addTickables(notes);
           const eighth = score.time[1] === 8;
           beams.push(...Beam.generateBeams(notes, { groups: [eighth ? new Fraction(3, 8) : new Fraction(1, 4)], ...(direction ? { stem_direction: direction } : {}) }));
@@ -174,7 +174,7 @@ export class Sheet {
         });
         const first = score.notes[sign.notes[0]];
         const begins = first.start === sign.start;
-        if ((look.names === "first" ? !named : look.names) && begins && (named = true)) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * (sign.hand === "r" ? 2 : 0)), text: sign.names.map(pretty).join(" "), kind: "name" });
+        if ((look.names === "first" ? !named : look.names) && begins && (named = true)) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, sign.hand === "r" ? (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 2 : (40 - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3), text: sign.names.map(pretty).join(" "), kind: "name" });
         if (look.fingers && begins) {
           const place = (id: number) => { const { midi, finger } = score.notes[id]; return finger ? Math.round((Math.floor(midi / 12) * 7 + [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6][midi % 12] - (sign.hand === "r" ? finger : -finger)) * 2) / 2 : null; };
           const here = sign.notes.length === 1 ? place(sign.notes[0]) : null;
@@ -199,7 +199,7 @@ export class Sheet {
       // A rest for the whole bar only says where to look when nothing else starts there.
       for (const rest of rests) if (!this.stops.some((stop) => stop.at === rest.at)) this.stops.push(rest);
       const spot = (at: number, or: number) => { const here = this.stops.filter((stop) => Math.abs(stop.at - at) < 1).map((stop) => stop.x); return here.length ? Math.min(...here) : or; };
-      if (look.chords !== false) bar.chords.forEach((chord, i) => texts.push({ x: spot(bar.start + (i * bar.ticks) / bar.chords.length, start + 14 + (i * room) / bar.chords.length), y: 40 - 30, text: chord.replace(/#/g, "♯").replace(/([A-G])b/g, "$1♭"), kind: "chord" }));
+      if (look.chords !== false) bar.chords.forEach((chord, i) => chord !== bar.chords[i - 1] && texts.push({ x: spot(bar.start + (i * bar.ticks) / bar.chords.length, start + 14 + (i * room) / bar.chords.length), y: 40 - 30, text: chord.replace(/#/g, "♯").replace(/([A-G])b/g, "$1♭"), kind: "chord" }));
       if (look.bars !== false && (number > 0 || from > 0)) texts.push({ x: x + 4, y: stavesHere[0].getYForLine(0) - 6, text: String((bar.page ?? from + number) + 1 - (score.pickup ? 1 : 0)), kind: "bar" });
       const word = bar.marks?.filter((mark) => !/^(open|close|\d\.)$/.test(mark)).join(" ");
       if (word) texts.push(/^(Fine|D\.|rit)/.test(word) ? { x: x + width - 6, y: stavesHere[0].getYForLine(0) - 22, text: word, kind: "word end" } : { x: x + 4, y: stavesHere[0].getYForLine(0) - 22, text: word, kind: "word" });

@@ -37,9 +37,12 @@ export function withLeft(score: Score, style: Left): Score | null {
   const lines: string[] = [];
   for (const [at, bar] of score.bars.entries()) {
     if (!bar.chords.length) { lines.push(fill(bar.ticks).map((one) => `r${one}`).join(" ")); continue; }
-    const long = bar.ticks / bar.chords.length;
+    const part = bar.ticks / bar.chords.length;
     const tune = Math.min(...pick(score, "r", at, at).map(({ midi }) => midi), 128);
-    const out = bar.chords.map((chord) => {
+    // The same letter again only holds the chord for longer.
+    const out = bar.chords.map((chord, i) => {
+      if (chord === bar.chords[i - 1]) return null;
+      const next = bar.chords.findIndex((other, j) => j > i && other !== chord), long = part * ((next < 0 ? bar.chords.length : next) - i);
       const { bass, keys } = keysOf(chord);
       const parts = fill(long);
       if (!parts.length) return "";
@@ -52,7 +55,7 @@ export function withLeft(score: Score, style: Left): Score | null {
       if (!Number.isInteger(steps) || steps < 2) return held(bass);
       const order = three && steps % 3 === 0 ? [0, 1, 2] : [0, 2, 1, 2], fingers = [5, 3, 1];
       return Array.from({ length: steps }, (_, i) => { const key = order[i % order.length]; return `${i ? keys[key] : bass}${beat === 24 ? "e" : "q"}/${i || bass === keys[0] ? fingers[key] : 5}`; }).join(" ");
-    });
+    }).filter((one) => one !== null);
     if (out.some((one) => !one)) return null;
     lines.push(out.join(" "));
   }
