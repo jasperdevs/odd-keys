@@ -448,22 +448,31 @@ function openSettings() {
   const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget everything"; return; } void unlink(); forget(); dialog.close(); go("#course"); } }, "Start over");
   dialog.append(
     el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
+    el("div", { class: "scroll" },
+    el("h3", {}, "Sound"),
     line("Your own keys", "Who makes the sound when you play. If it is this computer, turn the piano's own volume to 0.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
     line("Examples", "Where OddKeys plays for you. If My piano stays silent, it can't do it.", choice("examples", [["computer", "This computer"], ["piano", "My piano"]])),
     line("Piano volume", "Of this computer's piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.volume, oninput: (event: Event) => { settings.volume = Number((event.target as HTMLInputElement).value); sound.volume(); saveSettings(); }, onchange: () => sound.note(60, 500) })),
+    line("Sounds", "High notes when something is done, a low one for a wrong key.", toggle("sounds")),
+    el("h3", {}, "Teacher"),
     line("Teacher's voice", voice.able ? "Reads out what is on the screen, and what went wrong." : "This browser has no English voice.", toggle("voice")),
     line("Teacher's volume", "Only the voice, not the piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.voiceVolume, oninput: (event: Event) => { settings.voiceVolume = Number((event.target as HTMLInputElement).value); saveSettings(); }, onchange: () => voice.say("This is how loud I am.") })),
     line("Voice speed", "Change it to hear how it sounds.", el("select", { onchange: (event: Event) => { settings.voiceSpeed = Number((event.target as HTMLSelectElement).value); saveSettings(); voice.say("This is how I talk now."); } }, ...([[0.8, "Slow"], [1, "Normal"], [1.25, "Quick"], [1.5, "Very quick"]] as [number, string][]).map(([value, label]) => el("option", { value, selected: settings.voiceSpeed === value }, label)))),
+    el("h3", {}, "While you play"),
     line("Click", "Keeps the beat while you play.", toggle("click")),
     line("Falling notes", "Under the sheet music. You learn to read without them.", toggle("falling")),
     line("Letters on the keys", "Turn them off when you know them.", toggle("letters")),
-    line("Sounds", "High notes when something is done, a low one for a wrong key.", toggle("sounds")),
-    el("div", { class: "line" }, el("span", {}, el("b", {}, "Your progress"), el("small", {}, "It is only saved in this browser. Keep a copy as a file, or take it to another browser.")), el("span", { class: "pair" }, el("button", { type: "button", class: "button", onclick: saveCopy }, "Save a copy"), el("button", { type: "button", class: "button", onclick: () => chooser.click() }, "Load a copy"), chooser)),
+    el("h3", {}, "Your progress"),
+    el("div", { class: "line" }, el("span", {}, el("b", {}, "A copy"), el("small", {}, "Everything is saved in this browser. A copy keeps it safe, or takes it to another browser.")), el("span", { class: "pair" }, el("button", { type: "button", class: "button", onclick: saveCopy }, "Save a copy"), el("button", { type: "button", class: "button", onclick: () => chooser.click() }, "Load a copy"), chooser)),
     canKeep() ? own : "",
     note,
     el("div", { class: "line" }, el("span", {}, el("b", {}, "Start over"), el("small", {}, "Deletes your progress here. Save a copy first if you want it back.")), reset),
+    ),
     el("div", { class: "end" }, el("button", { type: "button", class: "button main", onclick: () => dialog.close() }, "Done")),
   );
+  // The dark part of a slider ends at its knob.
+  const fill = (one: HTMLInputElement) => one.style.setProperty("--at", `${Number(one.value) * 100}%`);
+  for (const one of dialog.querySelectorAll<HTMLInputElement>('[type="range"]')) { fill(one); one.addEventListener("input", () => fill(one)); }
   dialog.addEventListener("close", () => dialog.remove());
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
   document.body.append(dialog);

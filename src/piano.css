@@ -1,7 +1,7 @@
 /* The piano, the falling notes, and the sheet music. The app and the website both show them. */
 *, ::before, ::after { box-sizing: border-box; }
-:root { --note: var(--brand-solid); --on-note: #fff; --quiet-ground: #f1f3f5; --quiet-over: #e4e8ec; --wrong: #ff5a4f; --white-key: #fff; --black-key: #1a1d21; --key-line: #c9cfd6; --keys: clamp(104px, 9.6vw, 21vh); }
-@media (prefers-color-scheme: dark) { :root { --note: var(--brand-soft); --on-note: var(--brand-on-soft); --quiet-ground: #1e2227; --quiet-over: #2a3037; --white-key: #e6e9ec; --black-key: #16191d; --key-line: #8e969f; } }
+:root { --lit: var(--brand-solid); --note: var(--brand-solid); --on-note: #fff; --quiet-ground: #f1f3f5; --quiet-over: #e4e8ec; --wrong: #ff5a4f; --white-key: #fff; --black-key: #1a1d21; --key-line: #c9cfd6; --keys: clamp(104px, 9.6vw, 21vh); }
+@media (prefers-color-scheme: dark) { :root { --lit: #4b5158; --note: var(--brand-soft); --on-note: var(--brand-on-soft); --quiet-ground: #1e2227; --quiet-over: #2a3037; --white-key: #e6e9ec; --black-key: #16191d; --key-line: #8e969f; } }
 
 .middle.sheet { display: block; }
 .middle > .sheet { width: 100%; height: 100%; overflow: hidden; }
@@ -28,12 +28,14 @@
 .zones { display: grid; grid-template-columns: repeat(var(--count, 1), 1fr); gap: 6px; padding: 6px; min-height: 80px; }
 .zones[hidden] { display: grid !important; visibility: hidden; }
 .with-falling .zones { position: absolute; z-index: 2; inset: auto 0 var(--keys); }
-.zone { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: 6px 10px; border: 0; border-radius: 10px 10px 4px 4px; background: var(--quiet-over); line-height: 1.25; transition: background-color 0.15s; }
-.zone:hover, .zone.chosen { background: var(--quiet-over); }
+.zone { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: 6px 10px; border: 0; border-radius: 10px 10px 4px 4px; background: var(--quiet-over); line-height: 1.25; transition: background-color 0.15s, transform 0.08s; }
+.zone:hover { background: color-mix(in srgb, var(--ink) 16%, var(--paper)); }
+/* It goes down with your key. */
+.zone.chosen, .zone:active { background: color-mix(in srgb, var(--ink) 24%, var(--paper)); transform: translateY(2px); }
 .zone.main { background: var(--ink); color: var(--paper); }
 .zone.main:is(:hover, .chosen) { background: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
 .zone b { font-size: clamp(1.0625rem, 1.65vw, 1.5rem); font-weight: 600; }
-.zone small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(0.875rem, 1.25vw, 1.125rem); }
+.zone small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(0.8125rem, 1.1vw, 1rem); opacity: 0.8; }
 /* One button alone is no choice, so it stays quiet. */
 .zone:only-child { background: var(--quiet-ground); color: var(--ink); }
 /* The strip behind the keys. */
@@ -52,7 +54,7 @@
 .tag { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; font-size: clamp(14px, 1.3vw, 24px); font-weight: 700; line-height: 1; }
 .tag:empty { display: none; }
 .black .tag { min-width: 15px; height: 17px; font-size: 12px; }
-.lit.white { background: var(--brand-solid); }
+.lit.white { background: var(--lit); }
 .lit.black { background: #fff; border-color: #14171a; }
 .lit.white :is(.letter, .tag) { color: #fff; }
 .lit.black :is(.letter, .tag) { color: #14171a; }
@@ -65,7 +67,8 @@
 .black.down:not(.lit, .good, .wrong) { filter: brightness(1.9); }
 .lit.black.down { filter: brightness(0.8); }
 .lit.white.down { filter: brightness(2.2); }
-:is(.key, .big-key).good { background: var(--brand-solid); }
+@media (prefers-color-scheme: dark) { .lit.white.down { filter: brightness(1.35); } }
+:is(.key, .big-key).good { background: var(--lit); }
 :is(.key, .big-key).good.black { background: #fff; }
 :is(.key, .big-key).good.white :is(.letter, .tag) { color: #fff; }
 .big-key.white.good .letter { color: #fff; }

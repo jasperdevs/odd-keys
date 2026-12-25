@@ -233,7 +233,7 @@ export class Sheet {
     if (!this.drawing) return;
     const { clientWidth: width, clientHeight: height } = this.root;
     if (!width || !height) return;
-    this.scale = Math.min(this.wide < 260 ? 2.6 : 1.9, height / this.box.height, Math.max(0.8, (width / this.wide) || 1) * 2.6);
+    this.scale = Math.min(this.wide < 260 ? Math.min(2.6, (width * 0.9 || 1) / this.wide) : width < 500 ? 1.5 : 1.9, height / this.box.height, Math.max(0.8, (width / this.wide) || 1) * 2.6);
     this.drawing.setAttribute("viewBox", `0 ${this.box.y} ${this.wide} ${this.box.height}`);
     this.drawing.setAttribute("width", String(this.wide * this.scale));
     this.drawing.setAttribute("height", String(this.box.height * this.scale));
@@ -251,7 +251,10 @@ export class Sheet {
     const x = b.at > a.at ? a.x + (b.x - a.x) * Math.min(1, Math.max(0, (at - a.at) / (b.at - a.at))) : a.x;
     const view = this.root.clientWidth;
     const total = this.wide * this.scale;
-    const shift = total <= view ? (view - total) / 2 : -Math.max(0, Math.min(total - view, x * this.scale - view * 0.32));
+    // On a phone the clef stays in view until you are in the middle, and then the music catches up.
+    const there = x * this.scale;
+    const ahead = view < 700 ? Math.min(there - view * 0.32, (there - view * 0.5) * 1.6) : there - view * 0.32;
+    const shift = total <= view ? (view - total) / 2 : -Math.max(0, Math.min(total - view, ahead));
     const time = glide ? "transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1)" : "none";
     this.drawing.style.transition = time;
     this.marker.style.transition = time;

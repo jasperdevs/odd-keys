@@ -32,7 +32,7 @@ await Promise.all((["light", "dark"] as const).map(async (colorScheme) => {
     await page.waitForTimeout(900);
     return page;
   };
-  const course = await begin("#course", { lessons: done, runs: 9, rating: 512, ratings: [400, 431, 455, 470, 498, 512], rush: 21, days: [2, 1, 0].map((n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv")), played: { [new Date().toLocaleDateString("sv")]: 430_000 } });
+  const course = await begin("#course", { lessons: done, runs: 9, copied: { at: Date.now(), lessons: 99, later: 0 }, rating: 512, ratings: [400, 431, 455, 470, 498, 512], rush: 21, days: [2, 1, 0].map((n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv")), played: { [new Date().toLocaleDateString("sv")]: 430_000 } });
   await save(course, `course-${colorScheme}`);
   await save(await begin("#song/ode"), `songs-${colorScheme}`);
   const wait = await begin("#song/minuet");
