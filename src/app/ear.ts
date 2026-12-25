@@ -68,6 +68,8 @@ export class Ear {
     this.bins = Math.ceil((5000 / rate) * SIZE);
     this.tune(cents);
   }
+  /** The microphone itself starts with a jump, so the first moment doesn't count. */
+  get awake() { return this.written > this.rate * 0.4; }
   /** Not every piano is at the usual pitch. */
   tune(cents: number) {
     const wide = (SIZE / this.long) * 2;
@@ -109,8 +111,7 @@ export class Ear {
     const time = this.written;
     const rises = sum > usual * 1.5 + 6 && sum >= this.lastFlux;
     this.lastFlux = sum;
-    // The microphone itself starts with a jump.
-    if (rises && time > this.rate * 0.4) {
+    if (rises && this.awake) {
       if (!this.first && time - this.done > this.rate * 0.05) this.first = this.last = time;
       else if (this.first && time - this.first < this.rate * 0.07) this.last = time;
     }

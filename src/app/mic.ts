@@ -28,15 +28,19 @@ class Microphone {
       await context.audioWorklet.addModule(`${import.meta.env.BASE_URL}assets/ear.js`);
       const node = new AudioWorkletNode(context, "ear", { numberOfOutputs: 0 });
       const ear = new Ear(context.sampleRate, settings.cents);
-      let first = -1;
+      let first = -1, ready = () => {};
+      const awake = new Promise<void>((done) => { ready = done; });
       node.port.onmessage = ({ data }: MessageEvent<{ block: Float32Array; end: number }>) => {
         if (first < 0) first = data.end - data.block.length;
+        if (ear.awake) ready();
         for (const found of ear.push(data.block, this.expected())) this.heard(found, now() - (context.currentTime - first / context.sampleRate - found.at) * 1000);
       };
       context.createMediaStreamSource(stream).connect(node);
       this.ear = ear;
+      void context.resume();
+      // Nobody should be asked to play before it listens. A browser that waits for a click doesn't hold up the rest.
+      await Promise.race([awake, new Promise((done) => setTimeout(done, 2000))]);
     } catch (error) { for (const track of stream.getTracks()) track.stop(); void context.close(); throw error; }
-    void context.resume();
     this.stream = stream;
     this.context = context;
     for (const track of stream.getTracks()) track.onended = () => this.stop();

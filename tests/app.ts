@@ -454,7 +454,7 @@ const checks: Record<string, () => Promise<void>> = {
 let bad = 0;
 const one = async ([name, check]: [string, () => Promise<void>]) => {
   const from = Date.now();
-  try { await check(); console.log(`  ok  ${name}, ${Math.round((Date.now() - from) / 1000)} s`); } catch (error) { bad++; console.log(` FAIL ${name}\n      ${(error as Error).message.split("\n")[0]}`); }
+  try { await check(); console.log(`  ok  ${name}, ${Math.round((Date.now() - from) / 1000)} s`); } catch (error) { bad++; console.log(` FAIL ${name}\n      ${(error as Error).message.split("\n").slice(0, 14).join("\n      ")}`); }
 };
 /** These play in time, so nothing else may take the computer's attention. */
 const exact = /loop repeats|wrong time/;
