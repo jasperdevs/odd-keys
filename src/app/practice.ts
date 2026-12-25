@@ -1,5 +1,6 @@
 /** Playing a piece, or a part of it: OddKeys plays it, waits for you, or keeps the beat. */
 import { isSlow, notice, patience, took } from "./adapt.ts";
+import { band, type Hit } from "./band.ts";
 import { lookAt } from "./mind.ts";
 import { after, now } from "./clock.ts";
 import { el } from "./dom.ts";
@@ -13,7 +14,7 @@ import { knew, progress, saveSettings, settings } from "./store.ts";
 
 /** When the keys light up: always, only when you are stuck, or only when you are lost. */
 export type Help = "lit" | "stuck" | "lost";
-export interface Part { score: Score; hands: Hands; from?: number; to?: number; help?: Help; view?: "sheet" | "falling" | "both"; names?: boolean | "first"; /** Chord letters above the notes. */ chords?: boolean; /** Only a few notes to read, without the numbers that say how to count. */ plain?: boolean; fingers?: boolean; /** Only the tune and the letters stand there. The chords count in any order of their keys. */ lead?: boolean }
+export interface Part { /** Drums and a bass play along. */ band?: boolean; score: Score; hands: Hands; from?: number; to?: number; help?: Help; view?: "sheet" | "falling" | "both"; names?: boolean | "first"; /** Chord letters above the notes. */ chords?: boolean; /** Only a few notes to read, without the numbers that say how to count. */ plain?: boolean; fingers?: boolean; /** Only the tune and the letters stand there. The chords count in any order of their keys. */ lead?: boolean }
 export interface Outcome { notes: number; right: number; wrong: number; late: number; early: number; loose: number; bars: Map<number, number>; share: number;
   /** Notes in each bar, and how early or late each hit was: -1 to 1, on time within "close". */
   total: Map<number, number>; offs: number[]; close: number;
@@ -23,6 +24,8 @@ export interface Outcome { notes: number; right: number; wrong: number; late: nu
   dynamics?: string;
   /** Nobody played, or the piano was gone. Then it says nothing about you. */
   empty?: boolean;
+  /** One clear reason that says more than "too fast". */
+  why?: { title: string; text: string; /** Slower wouldn't help here. */ place?: boolean };
   /** How hard the keys were pressed, by hand. */
   touch: Record<Hand, number[]>;
   /** What was really played, to hear it again. */
@@ -107,6 +110,7 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
   // Old keys that stay down are a habit that is hard to lose later, so it is said early, but only once.
   let older: Note[] = [], last: Note[] = [];
   let stuck = 0;
+  let ended = -Infinity;
   for (const moment of all) {
     const chord = part.lead ? moment.notes.filter((note) => note.hand === "l") : [];
     const tune = Math.min(...moment.notes.filter((note) => note.hand === "r").map((note) => note.midi), 128);
@@ -127,7 +131,8 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
     if (help !== "lit") timer = after((help === "stuck" ? patience() : 9000) + (voice.talking ? 2500 : 0) + held, () => { outcome.hints++; light(); voice.next(letters()); });
     const shown = now() + held;
     held = Math.min(4000, Math.max(...moment.notes.map((note) => note.ticks)) * (60000 / part.score.bpm / QUARTER));
-    let slips = 0;
+    let slips = 0, again = 0;
+    const played = all.filter((one) => one.bar === moment.bar && one.start < moment.start);
     let instead: number | null = null;
     const hintsBefore = outcome.hints;
     let begun = 0;
@@ -135,19 +140,24 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
     const life = scope.child();
     try {
       await life.promise<void>((done) => {
-        life.onDown(({ midi: played, velocity }) => {
+        life.onDown(({ midi: key, velocity, time }) => {
+          // A finger that brushes the neighbor in the same moment didn't mean the next note.
+          if (time - ended < 50) return;
           // Two keys can arrive in one message. The second one is no answer to what is already done.
           if (struck.size === wanted.length) return;
-          const midi = means(played);
+          const midi = means(key);
           const notes = moment.notes.filter((one) => one.midi === midi);
           if (notes.length) {
             if (struck.has(midi)) return;
             begun ||= now();
             struck.add(midi);
             outcome.touch[notes[0].hand].push(velocity);
-            stage.mark(played, true);
+            stage.mark(key, true);
             for (const note of notes) { stage.falling.finish(note); stage.sheet.mark(note.id, "good"); }
+            const stays = wanted.filter((key) => !struck.has(key) && input.held.has(key));
+            if (stays.length && struck.size + stays.length === wanted.length) stage.tell(`Let go of ${letters()}, then press it again.`, "wrong");
             if (struck.size === wanted.length) {
+              ended = time;
               if (!input.listening && older.some((note) => note.start + note.ticks < moment.start && input.held.has(note.midi) && ![...last, ...moment.notes].some((one) => one.midi === note.midi)) && ++stuck === 3) stage.tell("Let go of the old key when the next one sounds.", "wrong", "Let go of old keys.");
               older = last; last = moment.notes;
               if (now() - begun > 700) {
@@ -163,11 +173,13 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
           }
           // A neighbor key that is only brushed is not a mistake.
           if (velocity < 0.1) return;
+          // After a slip many people start the bar again. That is no mistake.
+          if (slips && played[again]?.notes.some((one) => one.midi === midi)) { light(); stage.tell("No need to start the bar again. Go on from the lit key.", again++ ? "" : "wrong", "Go on from the lit key."); return; }
           slips++;
           instead ??= midi;
           outcome.wrong++;
           bars.set(moment.bar, (bars.get(moment.bar) ?? 0) + 1);
-          stage.mark(played, false);
+          stage.mark(key, false);
           const open = wanted.filter((key) => !struck.has(key));
           stage.tell(explain(midi, open, flat), "wrong", slips === 2 || !settings.sounds ? brief(midi, open, true, flat) : "");
           if (slips > (help === "stuck" ? 1 : 2)) light();
@@ -199,10 +211,12 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
 }
 
 const LOOK_AHEAD = 90;
+/** A microphone would hear the band instead of you. */
+const bandFor = (part: Part, from: number, to: number) => (part.band && !input.listening ? band(part.score, from, to) : undefined);
 
-interface Beats { from: number; to: number; speed: number; clicks: boolean; countIn: boolean; onFrame: (ticks: number, ms: number) => void }
+interface Beats { from: number; to: number; speed: number; clicks: boolean; countIn: boolean; /** Plays instead of the clicks. */ band?: Hit[]; onFrame: (ticks: number, ms: number) => void }
 /** A steady beat: counts in, moves everything along, and ends after the last bar. */
-async function beats(scope: Scope, score: Score, { from, to, speed, clicks, countIn, onFrame }: Beats): Promise<void> {
+async function beats(scope: Scope, score: Score, { from, to, speed, clicks, countIn, band: hits, onFrame }: Beats): Promise<void> {
   const tick = 60000 / (score.bpm * speed) / QUARTER;
   const beat = beatTicks(score);
   const full = (score.time[0] * 192) / score.time[1];
@@ -217,6 +231,7 @@ async function beats(scope: Scope, score: Score, { from, to, speed, clicks, coun
   lamps.replaceChildren(...Array.from({ length: perBar }, (_, i) => el("i", {}, i + 1)));
   lamps.classList.add("beats");
   let next = -lead;
+  let played = 0;
   let shown = "";
   const big = el("div", { class: "count-in" });
   if (countIn) stage.middle.append(big);
@@ -226,11 +241,12 @@ async function beats(scope: Scope, score: Score, { from, to, speed, clicks, coun
       while (next * tick + zero - time < LOOK_AHEAD && next < end - start) {
         const inBar = Math.round(((next + missing + full * 4) % full) / beat) % perBar;
         const wait = Math.max(0, next * tick + zero - time);
-        if (clicks || next < 0) sound.click(inBar === 0, wait);
+        if ((clicks && !hits) || next < 0) sound.click(inBar === 0, wait);
         const counted = next < 0 ? String(inBar + 1) : "";
         after(wait, () => { [...lamps.children].forEach((lamp, i) => lamp.classList.toggle("now", i === inBar)); big.textContent = counted; });
         next += beat;
       }
+      while (hits && played < hits.length && (hits[played].start - start) * tick + zero - time < LOOK_AHEAD) { const one = hits[played++]; sound.hit(one, one.what === "bass" ? one.ticks * tick : 0, Math.max(0, (one.start - start) * tick + zero - time)); }
       if (at >= -beat / 2 && shown !== "gone") { shown = "gone"; after(200, () => big.remove()); }
       onFrame(start + at, time);
       if (at > end - start) done();
@@ -286,7 +302,7 @@ export async function listen(scope: Scope, part: Part & { speed?: number }): Pro
   try {
     await Promise.race([
       Promise.all([voice.ready(), sound.ready(notes.map((note) => note.midi))]).then(() => beats(life, score, {
-        from, to, speed, clicks: false, countIn: false,
+        from, to, speed, clicks: false, countIn: false, band: bandFor(part, from, to),
         onFrame(at) {
           while (next < notes.length && (notes[next].start - at) * tick < LOOK_AHEAD) {
             const note = notes[next++];
@@ -423,7 +439,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     if (loud && !loud.startsWith("m")) forces[loud.includes("f") ? "f" : "p"].push(velocity);
     // How long a short note is, or one that comes again right away, can't be heard well enough to count it.
     const { ticks, start: begins } = best.one.note;
-    if (ticks >= QUARTER && !input.pedalDown && !input.listening && !wanted.some(({ note }) => note.start === begins + ticks && (part.anyKey || note.midi === best.one.note.midi))) down.set(midi, { time, length: ticks * tick });
+    if (ticks >= QUARTER && !input.pedalDown && !input.listening && (ticks >= 2 * QUARTER || !wanted.some(({ note }) => note.start === begins + ticks && (part.anyKey || note.midi === best.one.note.midi)))) down.set(midi, { time, length: ticks * tick });
     offs.push(best.off + settings.late);
     outcome.offs.push(best.off / reach);
     if (best.off > close) { outcome.late++; if (part.talk) stage.tell("A little late"); } else if (best.off < -close) { outcome.early++; if (part.talk) stage.tell("A little early"); } else stage.tell("");
@@ -436,7 +452,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   await scope.until(voice.ready());
   const lost = scope.promise<"lost">((done) => scope.atEnd(input.on("change", () => { if (input.waiting || (device && !input.piano)) done("lost"); })));
   const ended = await Promise.race([lost, beats(scope, score, {
-    from, to, speed, clicks: settings.click, countIn: true,
+    from, to, speed, clicks: settings.click, countIn: true, band: bandFor(part, from, to),
     onFrame(at, time) {
       if (!begun) {
         begun = true;
@@ -498,6 +514,14 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   outcome.hit = Math.max(0, (outcome.right - Math.max(0, outcome.wrong - 1) * 0.5) / Math.max(1, outcome.notes));
   outcome.rhythm = outcome.offs.length ? outcome.offs.reduce((sum, off) => sum + Math.min(1, Math.max(0, 2 - Math.abs(off) / outcome.close)), 0) / outcome.offs.length : 0;
   outcome.held = lengths.length >= 3 ? lengths.filter(Boolean).length / lengths.length : null;
+  const hits = wanted.filter((one) => one.state === "hit"), last = wanted.findLastIndex((one) => one.state === "hit");
+  const moved = keys.flatMap((key) => wanted.filter((one) => one.state !== "hit" && Math.abs(key.time - one.at - settings.late) <= reach && Math.abs(key.midi - one.note.midi) === 12).map((one) => one.note.midi - key.midi));
+  const idle = (["r", "l"] as const).find((hand) => wanted.some(({ note }) => note.hand === hand) && !hits.some(({ note }) => note.hand === hand));
+  const rolled = hits.filter((one) => hits.some((other) => other.at === one.at && other.note.hand === one.note.hand && Math.abs(other.off - one.off) > 90)).length;
+  if (moved.length >= Math.max(3, wanted.length / 2)) outcome.why = { title: "Right letters, wrong place", text: `Move your hand 7 white keys to the ${moved[0] > 0 ? "right" : "left"}.`, place: true };
+  else if (part.hands === "b" && idle && hits.length > 3) outcome.why = { title: "Only one hand played", text: `The ${idle === "l" ? "left" : "right"} hand was missing. Go slower, and let it join in.` };
+  else if (last > 1 && wanted.length - last > 4 && hits.length > last * 0.8) outcome.why = { title: "The beat went on", text: `You were with it until bar ${barName(score, wanted[last].note.bar)}. If you stop, join in again at the next 1.` };
+  else if (rolled > hits.length / 2) outcome.why = { title: "Right keys, not together", text: "Let all keys of a chord go down at the same moment." };
   // The right keys alone are not music yet. Whoever hits few of them doesn't get points for hitting those in time.
   outcome.share = outcome.hit * (0.4 + 0.45 * outcome.rhythm + 0.15 * (outcome.held ?? outcome.rhythm));
   if (forces.f.length > 2 && forces.p.length > 2 && new Set([...forces.f, ...forces.p]).size > 2) {
@@ -511,6 +535,8 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
 /** One sentence about how it went, in beat mode. */
 export function review(outcome: Outcome, score: Score): { title: string; text: string } {
   const { right, notes, late, early, share, hit, rhythm, held } = outcome;
+  if (outcome.why) return outcome.why;
+  if (hit >= 0.9 && rhythm < 0.7 && late > notes * 0.8) return { title: "Right keys, a bit late", text: "Press together with the click, not after it." };
   if (hit >= 0.9 && rhythm < 0.7) return { title: "Right keys, uneven beat", text: `Count out loud and go again.${late > early * 2 ? " You were mostly late." : early > late * 2 ? " You were mostly early." : ""}` };
   if (hit >= 0.9 && held !== null && held < 0.6) return { title: "In time, but cut short", text: "Hold each key until the next note comes." };
   const off = late > early * 2 && late > notes * 0.2 ? " Many came late. Look a little ahead." : early > late * 2 && early > notes * 0.2 ? " Many came early. Wait for the click." : "";

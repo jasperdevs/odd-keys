@@ -46,7 +46,7 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
       if (step.extra || (same(step, after) && clean)) return null;
       if (barsOf(step) > 8 ? until(1, 1, 2) : sure && step.help !== "lit" ? until(1, 1, 4) : until(2, 2, 4 + hard)) return null;
       const less = step.help === "lit" ? "stuck" : "lost";
-      return { ...step, round, help: clean ? less : step.help === "lit" ? "lit" : "stuck", text: clean ? "Good. Once more, with less help." : "Once more, a little slower." };
+      return { ...step, round, help: clean ? less : step.help === "lit" ? "lit" : "stuck", text: clean ? "Good. Once more, with less help." : "Once more. Look at the next note before you move." };
     }
     case "touch": case "force": return until(2, 1, 3) ? null : { ...step, round, text: "Once more." };
     case "pedal": return until(2, 1, 2) ? null : { ...step, round, text: "Once more, all the way through." };

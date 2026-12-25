@@ -150,15 +150,94 @@ const checks: Record<string, () => Promise<void>> = {
     for (const midi of [40, 43, 48, 64]) await send(page, 0x90, midi, 80);
     await page.waitForFunction(() => { const { keys } = (window as any).oddkeys.stage.wants; return keys?.length === 1 && keys[0] === 64; });
     for (const midi of [40, 43, 48, 64]) await send(page, 0x80, midi, 0);
+    // A key in the same moment is only a brushed neighbor.
+    await page.waitForTimeout(80);
     await press(page, 41);
     await page.waitForFunction(() => document.querySelector(".note")?.className.includes("wrong"));
+  },
+  async "a pedal that comes up long before the new chord is noticed"() {
+    const page = await start("#lesson/pedal", { welcomed: true, open: { pedal: 1 } });
+    const chord = () => page.waitForFunction(() => (window as any).oddkeys.stage.wants.pedal).then(() => page.evaluate(() => (window as any).oddkeys.stage.wants.keys as number[]));
+    const first = await chord();
+    for (const midi of first) await send(page, 0x90, midi, 80);
+    await page.waitForTimeout(100);
+    await send(page, 0xb0, 64, 127);
+    await page.waitForTimeout(100);
+    for (const midi of first) await send(page, 0x80, midi, 0);
+    await page.waitForFunction((old) => { const { wants } = (window as any).oddkeys.stage; return wants.pedal && String(wants.keys) !== old; }, String(first));
+    await send(page, 0xb0, 64, 0);
+    await page.waitForTimeout(600);
+    for (const midi of await chord()) await send(page, 0x90, midi, 80);
+    await page.waitForFunction(() => document.querySelector(".note")?.textContent?.includes("too early"));
+  },
+  async "whoever starts the bar again after a slip isn't corrected note by note"() {
+    const page = await start("#lesson/hot-cross-buns", { welcomed: true, open: { "hot-cross-buns": 2 } });
+    const wants = (key: number) => page.waitForFunction((key) => (window as any).oddkeys.stage.wants.keys?.[0] === key, key);
+    // E, D, C, and then E again.
+    for (const key of [64, 62, 60, 64]) { await wants(key); await press(page, key); await page.waitForTimeout(80); }
+    await wants(62);
+    await press(page, 65);
+    await page.waitForTimeout(80);
+    await press(page, 64);
+    await page.waitForFunction(() => document.querySelector(".note")?.textContent?.includes("No need to start"));
+    await press(page, 62);
+    await wants(60);
+  },
+  async "sheet music from another program opens as a page, and stays"() {
+    const page = await start("#songs");
+    const bar = (inside: string) => `<measure>${inside}</measure>`, note = (step: string, octave: number, duration: number, staff: number, finger = "") => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${duration}</duration><voice>${staff}</voice><staff>${staff}</staff>${finger ? `<notations><technical><fingering>${finger}</fingering></technical></notations>` : ""}</note>`;
+    const text = `<?xml version="1.0"?><score-partwise><work><work-title>My song</work-title></work><part id="P1">${bar(`<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>${note("C", 4, 2, 1, "1")}${note("E", 4, 2, 1)}<backup><duration>4</duration></backup>${note("C", 3, 4, 2)}`)}${bar(note("G", 4, 4, 1) + "<backup><duration>4</duration></backup>" + note("G", 3, 4, 2))}</part></score-partwise>`;
+    await page.locator('input[type="file"]').setInputFiles({ name: "x.musicxml", mimeType: "text/xml", buffer: Buffer.from(text) });
+    await title(page, "My song");
+    await page.waitForFunction(() => document.querySelectorAll(".sheet .vf-stavenote").length === 5);
+    await page.goto(address + "#songs"); await page.reload();
+    await page.locator(".row", { hasText: "My song" }).waitFor();
+    await page.locator('input[type="file"]').setInputFiles({ name: "x.xml", mimeType: "text/xml", buffer: Buffer.from("Hello") });
+    await page.getByText("This is not a sheet music file.").waitFor();
+  },
+  async "the band plays instead of the clicks, and only when it is on"() {
+    const page = await start("#song/ode");
+    await page.evaluate(() => { const { sound } = (window as any).oddkeys; (window as any).heard = []; (window as any).clicks = 0; sound.hit = (one: { what: string }) => (window as any).heard.push(one.what); const click = sound.click.bind(sound); sound.click = (...all: unknown[]) => { (window as any).clicks++; click(...all); }; });
+    await page.locator(".zone", { hasText: "Band" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.settings.band && /Drums/.test(document.querySelector(".text")?.textContent ?? ""));
+    await page.evaluate(() => (window as any).oddkeys.setRate(5));
+    await page.locator(".zone", { hasText: "With the beat" }).click();
+    await page.waitForFunction(() => ["kick", "snare", "hat", "bass"].every((what) => (window as any).heard.includes(what)));
+    // Only the four that count in.
+    assert.equal(await page.evaluate(() => (window as any).clicks), 4);
+  },
+  async "you can film your hands and look at them, and nothing is kept"() {
+    const page = await start("#hands", {});
+    await page.evaluate(() => {
+      const paper = document.createElement("canvas"); paper.width = 320; paper.height = 180;
+      setInterval(() => { const pen = paper.getContext("2d")!; pen.fillStyle = `hsl(${performance.now() / 9} 60% 50%)`; pen.fillRect(0, 0, 320, 180); }, 40);
+      navigator.mediaDevices.getUserMedia = async () => ((window as any).filmed = paper.captureStream(20));
+    });
+    await page.locator(".zone", { hasText: "From the side" }).click();
+    await page.locator(".zone", { hasText: "Film" }).click();
+    await page.getByText(/Filming/).waitFor();
+    await page.waitForTimeout(600);
+    await page.evaluate(() => (window as any).oddkeys.setRate(6));
+    await title(page, "Is your wrist level?");
+    await page.waitForFunction(() => { const film = document.querySelector("video"); return !!film && film.currentTime > 0 && film.src.startsWith("blob:"); });
+    // The camera is off as soon as the filming is over.
+    assert.equal(await page.evaluate(() => (window as any).filmed.getTracks()[0].readyState), "ended");
+    await page.locator(".zone", { hasText: "Slow motion" }).click();
+    await page.waitForFunction(() => document.querySelector("video")?.playbackRate === 0.4);
+    await page.locator(".zone", { hasText: "Not yet" }).click();
+    await title(page, "Are your fingers round?"); await page.locator(".zone", { hasText: "Looks right" }).click();
+    await title(page, "Is your elbow"); await page.locator(".zone", { hasText: "Looks right" }).click();
+    await title(page, "One thing to work on");
+    await page.locator(".zone", { hasText: "Done" }).click();
+    await page.waitForFunction(() => location.hash === "#course" || location.hash === "#connect");
+    assert.equal(await page.evaluate(() => localStorage.getItem("oddkeys.hands")), "wrist");
   },
   async "a loop repeats by itself, gets faster, and ends when nobody plays"() {
     const page = await start("#song/hot-cross-buns");
     await page.evaluate(() => (window as any).oddkeys.setRate(6));
     await page.waitForTimeout(300);
-    // The 6th of 7 buttons.
-    await press(page, 90);
+    // The 7th of 8 buttons.
+    await press(page, 92);
     await title(page, "Bar");
     // Longer moves the end by one bar, and the highest keys start.
     const before = await page.locator("h1").textContent();
@@ -648,7 +727,7 @@ const checks: Record<string, () => Promise<void>> = {
     const day = new Date().toLocaleDateString("sv");
     const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
     const text = await page.locator(".page").innerText();
-    for (const part of ["25 min", "1 of 169", "1 of 62", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    for (const part of ["25 min", "1 of 170", "1 of 62", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
     await page.waitForTimeout(500);
     await press(page, 64);
     await page.waitForFunction(() => location.hash === "#course");
@@ -694,7 +773,7 @@ const checks: Record<string, () => Promise<void>> = {
   async "nothing is wider than a phone"() {
     const page = await start("#course");
     await page.setViewportSize({ width: 390, height: 780 });
-    for (const hash of ["#course", "#songs", "#you", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect", "#free", "#signs", "#read", "#ear", "#rhythm"]) {
+    for (const hash of ["#course", "#songs", "#you", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect", "#free", "#signs", "#read", "#ear", "#rhythm", "#hands"]) {
       await page.goto(address + hash); await page.waitForTimeout(500);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, hash);
     }

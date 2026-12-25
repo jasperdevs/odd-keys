@@ -1,7 +1,7 @@
 /** Opens a MIDI file, so that any song can be practiced. It knows which keys and when, but not how to write it down, so there is no sheet music. */
-import { letterOf, midiOf, nameOf, type Bar, type Hand, type Note, type Score } from "./score.ts";
+import { letterOf, midiOf, nameOf, read, type SongText, type Bar, type Hand, type Note, type Score } from "./score.ts";
 
-export type Saved = { id: string; title: string; time: [number, number]; bpm: number; notes: [number, number, number, 0 | 1][] };
+export type Saved = { id: string; title: string; time: [number, number]; bpm: number; notes: [number, number, number, 0 | 1][]; /** The page, if the file had one. */ page?: SongText };
 
 export function openMidi(data: ArrayBuffer, title: string): Saved {
   const view = new DataView(data);
@@ -63,6 +63,7 @@ export function openMidi(data: ArrayBuffer, title: string): Saved {
 }
 
 export function scoreOf(saved: Saved): Score {
+  if (saved.page) try { return read(saved.page); } catch { /* the notes are still there */ }
   const full = (saved.time[0] * 192) / saved.time[1];
   const end = Math.max(...saved.notes.map(([start, ticks]) => start + ticks));
   const bars: Bar[] = Array.from({ length: Math.max(1, Math.ceil(end / full - 0.02)) }, (_, i) => ({ start: i * full, ticks: full, signs: [], chords: [] }));

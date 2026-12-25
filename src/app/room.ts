@@ -14,7 +14,7 @@ import { party } from "./xp.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { handsOf } from "./learn.ts";
-import { playedToday, progress, save } from "./store.ts";
+import { playedToday, progress, save, saveSettings, settings } from "./store.ts";
 import type { Top } from "./player.ts";
 
 const speeds = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
@@ -63,18 +63,26 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     lay({ score, hands: hands[hand], from, to, fingers: true, view: "sheet" });
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };
-    const about = { score, hands: hands[hand], from, to, fingers: true };
+    const about = { score, hands: hands[hand], from, to, fingers: true, band: settings.band };
     try {
-      const chosen = await stage.choose(life, [
+      const picked = await stage.choose(life, [
         { label: part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "All of it", about: "Change" },
         { label: called[hands[hand]], about: hands.length < 2 ? "Only this one" : style !== "written" && hands[hand] !== "r" ? lefts.find((one) => one.id === style)!.label : "Change" },
         { label: `Speed ${Math.round(speeds[speed] * 100)}%`, about: "Change" },
+        { label: settings.band ? "Band on" : "Band off", about: "Change" },
         { label: "Listen", main: main === 3 },
         { label: "At my pace", main: main === 4 },
         { label: "Fix a bit", about: "Again and again" },
         { label: "With the beat", main: main === 6 },
       ], { calm: main === 6 });
       message = "";
+      if (picked === 3) {
+        settings.band = !settings.band;
+        saveSettings();
+        message = !settings.band ? "The band is off. The clicks are back." : input.listening ? "The band only plays with a cable or Bluetooth. A microphone would hear it, too." : "Drums and a bass play along when you listen, and with the beat.";
+        continue;
+      }
+      const chosen = picked > 3 ? picked - 1 : picked;
       if (chosen === 0) part = (part + 1) % parts.length;
       else if (chosen === 1 && styles.length > 1) {
         asking();

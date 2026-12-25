@@ -24,13 +24,13 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
   // Three times in a row is enough for one day. More of the same only makes hands tired.
   const enough = !done && (good ? tries >= 3 : tries - goods >= 2);
   const text = enough ? `${about} That was enough of this one for now. Go on, and come back to it tomorrow.` : !good && tries - goods >= 1 ? `${about} Slower, and let your hand go loose.` : good && !done ? `${about} Do it once more, so that it stays.` : about;
-  const tooFast = outcome.share < 0.55 || tries - goods === 1;
+  const tooFast = !outcome.why?.place && (outcome.share < 0.55 || tries - goods === 1);
   stage.clear();
   stage.menuKey(false);
   if (!seen) { if (good) sound.done(); else sound.over(); }
   const accuracy = Math.round(outcome.share * 100);
   // For the ear only what matters now: how well, one thing to change, and what comes next.
-  const change = outcome.hit < 0.8 ? "" : outcome.late > outcome.early * 2 && outcome.rhythm < 0.85 ? "A bit late." : outcome.early > outcome.late * 2 && outcome.rhythm < 0.85 ? "A bit early." : "";
+  const change = outcome.why ? outcome.why.text : outcome.held !== null && outcome.held < 0.6 && outcome.hit >= 0.9 && outcome.rhythm >= 0.7 ? "Hold each key longer." : outcome.hit < 0.8 ? "" : outcome.late > outcome.early * 2 && outcome.rhythm < 0.85 ? "A bit late." : outcome.early > outcome.late * 2 && outcome.rhythm < 0.85 ? "A bit early." : "";
   stage.say(title, text, seen ? "Did you hear the difference?" : `${accuracy} percent. ${change} ${done ? "Good." : good && !enough ? "Good. Once more." : enough ? "Enough for now." : tooFast ? "Slower." : "Again."}`);
   stage.teacher.mood(good ? "proud" : "");
   const onTime = outcome.offs.filter((off) => Math.abs(off) <= outcome.close).length;

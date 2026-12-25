@@ -1,6 +1,6 @@
 # OddKeys
 
-> OddKeys is a free, open-source piano course that runs in the browser. It listens to a digital piano over Bluetooth or USB (MIDI), or to any piano through the microphone, has a teacher who speaks, and waits for you. 169 lessons in 15 parts and 62 songs, from the first key to the beginning of the Moonlight Sonata. There is no account, no ads, and nothing is uploaded.
+> OddKeys is a free, open-source piano course that runs in the browser. It listens to a digital piano over Bluetooth or USB (MIDI), or to any piano through the microphone, has a teacher who speaks, and waits for you. 170 lessons in 15 parts and 62 songs, from the first key to the beginning of the Moonlight Sonata. There is no account, no ads, and nothing is uploaded.
 
 - [Website](https://jasperdevs.github.io/odd-keys/)
 - [Open OddKeys](https://jasperdevs.github.io/odd-keys/play/)
@@ -19,5 +19,5 @@
 - **Coming back**: Up to 3 small goals for each day, up to 3 stars for each song, and a recording of the first try. A missed day costs nothing.
 - **Browsers**: Chrome and Edge for Bluetooth. A cable needs Web MIDI, which Chrome, Edge, and Firefox have.
 - **Microphone**: For pianos without MIDI. Single notes are heard well, chords less exactly, and the pedal not at all. The sound stays in the browser.
-- **Your own songs**: Opens MIDI files. One hand or both, part by part, at any speed from 40% to 100%.
+- **Your own songs**: Opens MIDI files, and MusicXML files with their sheet music. One hand or both, part by part, at any speed from 40% to 100%.
 - **Without a piano**: The keys on the screen and the letters A to L also work.

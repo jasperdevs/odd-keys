@@ -6,6 +6,7 @@
       F#4e.      a dotted eighth. Without a length and a dot a note is as long as the one before it
       C3+E3+G3w  three keys at once
       G4h~       tied to the next G4
+      C4~+E4h    only the C is tied
       C4t E4 G4  a triplet: three notes in one quarter
       rq         a rest. R is a rest of a whole bar */
 
@@ -46,6 +47,8 @@ export interface SongText {
   phrases?: string;
   /** Meant to be played with the pedal. The lesson says when to change it. */
   pedal?: boolean;
+  /** From another program: its bars may be shorter or longer than the time signature says. */
+  loose?: boolean;
 }
 
 /** One sign on the sheet: a note, a chord, or a rest. */
@@ -62,6 +65,8 @@ export interface Sign {
   /** The rest fills its bar. */
   whole: boolean;
   tied: boolean;
+  /** Only these are tied, if it isn't all of them. */
+  ties?: string[];
   touch: Touch[];
   /** The number of the Note for each name. */
   notes: number[];
@@ -118,7 +123,7 @@ export const isBlack = (midi: number) => [1, 3, 6, 8, 10].includes(midi % 12);
 /** F♯ instead of F#, for people. */
 export const pretty = (name: string) => name.replace("#", "♯").replace(/([A-G])b/, "$1♭").replace(/\d/, "");
 
-const token = /^(R|r|[A-G](?:#|b)?\d(?:\+[A-G](?:#|b)?\d)*)([whqest])?(\.?)(~?)(['>_^]*)(?:\/([1-5]+))?$/;
+const token = /^(R|r|[A-G](?:#|b)?\d~?(?:\+[A-G](?:#|b)?\d~?)*)([whqest])?(\.?)(~?)(['>_^]*)(?:\/([1-5]+))?$/;
 
 export function read(text: SongText): Score {
   const time = text.time ?? [4, 4];
@@ -146,37 +151,40 @@ export function read(text: SongText): Score {
           const [, what, len, dot, tie, touch, fingers] = found;
           const whole = what === "R";
           if (len) { length = len as Length; dots = dot ? 1 : 0; }
-          const names = what === "R" || what === "r" ? [] : what.split("+");
+          const keys = what === "R" || what === "r" ? [] : what.split("+");
+          const names = keys.map((key) => key.replace("~", ""));
+          const goes = (i: number) => !!tie || keys[i].endsWith("~");
+          const some = names.filter((_, i) => goes(i));
           const long = whole ? (bars[bar]?.ticks ?? full) : ticks[length] * (dots ? 1.5 : 1);
           const stillOpen = new Map<string, Note>();
           const ids = names.map((name, i) => {
             const before = open.get(name);
             if (before) {
               before.ticks += long;
-              if (tie) stillOpen.set(name, before);
+              if (goes(i)) stillOpen.set(name, before);
               return before.id;
             }
             const note: Note = { id: notes.length, midi: midiOf(name), name, hand, bar, start: at, ticks: touch.includes("'") ? long / 2 : long };
             if (touch.includes(">")) note.strong = true;
             if (fingers) note.finger = Number(fingers[i]);
             notes.push(note);
-            if (tie) stillOpen.set(name, note);
+            if (goes(i)) stillOpen.set(name, note);
             return note.id;
           });
           if (fingers && fingers.length !== names.length) throw new Error(`${where(bar)}: ${names.length} keys but fingers ${fingers}`);
-          if (open.size && !names.some((name) => open.has(name))) throw new Error(`${where(bar)}: a tie leads nowhere`);
+          if (!text.loose && open.size && !names.some((name) => open.has(name))) throw new Error(`${where(bar)}: a tie leads nowhere`);
           open = stillOpen;
           bars[bar] ??= { start, ticks: 0, signs: [], chords: [] };
-          bars[bar].signs.push({ hand, voice, bar, start: at, ticks: long, length: whole ? "w" : length, dots: whole ? 0 : dots, names, whole, tied: !!tie, touch: [...touch] as Touch[], notes: ids });
+          bars[bar].signs.push({ hand, voice, bar, start: at, ticks: long, length: whole ? "w" : length, dots: whole ? 0 : dots, names, whole, tied: some.length > 0, ...(some.length && some.length < names.length ? { ties: some } : {}), touch: [...touch] as Touch[], notes: ids });
           at += long;
         }
         const sum = at - start;
         const right = bar === 0 && text.pickup ? sum < full : bar === (line.split("|").length - 1) && text.pickup ? sum <= full : sum === full;
-        if (!right) throw new Error(`${where(bar)}, ${hand === "r" ? "right" : "left"} hand: ${sum / QUARTER} beats instead of ${full / QUARTER}`);
+        if (!right && !text.loose) throw new Error(`${where(bar)}, ${hand === "r" ? "right" : "left"} hand: ${sum / QUARTER} beats instead of ${full / QUARTER}`);
         if (bars[bar].ticks && bars[bar].ticks !== sum) throw new Error(`${where(bar)}: the hands are not equally long`);
         bars[bar].ticks = sum;
       });
-      if (open.size) throw new Error(`${text.id}: ends with a tie`);
+      if (open.size && !text.loose) throw new Error(`${text.id}: ends with a tie`);
     });
   }
   text.dynamics?.split("|").forEach((loud, bar) => { const what = loud.trim(); if (!bars[bar] || !what) return; if (what === "<" || what === ">") bars[bar].swell = what; else bars[bar].loud = what as Loud; });

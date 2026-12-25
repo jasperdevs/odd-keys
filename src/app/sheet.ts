@@ -101,7 +101,8 @@ export class Sheet {
       const beams: Beam[] = [];
       const tuplets: Tuplet[] = [];
       const rows = staves.map((hand) => {
-        const signs = bar.signs.filter((sign) => sign.hand === hand);
+        // A second voice that has nothing to say in this bar stays invisible.
+        const signs = bar.signs.filter((sign) => sign.hand === hand && !(sign.voice && sign.whole));
         const count = new Set(signs.map((sign) => sign.voice)).size;
         const voices = [...new Set(signs.map((sign) => sign.voice))].map((voice) => {
           const direction = count > 1 ? (voice === 0 ? -1 : 1) : undefined;
@@ -170,11 +171,11 @@ export class Sheet {
             ties.push(new StaveTie({ first_note: open.note, last_note: note, first_indices: [open.index], last_indices: [i] }));
             lastTie.delete(sign.hand + name);
           }
-          if (sign.tied) lastTie.set(sign.hand + name, { note, index: i });
+          if (sign.tied && (!sign.ties || sign.ties.includes(name))) lastTie.set(sign.hand + name, { note, index: i });
         });
         const first = score.notes[sign.notes[0]];
         const begins = first.start === sign.start;
-        if ((look.names === "first" ? !named : look.names) && begins && (named = true)) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, sign.hand === "r" ? (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 2 : (40 - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3), text: sign.names.map(pretty).join(" "), kind: "name" });
+        if ((look.names === "first" ? !named : look.names) && begins && (named = true)) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, sign.hand === "r" ? (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3 : (40 - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3), text: sign.names.map(pretty).join(" "), kind: "name" });
         if (look.fingers && begins) {
           const place = (id: number) => { const { midi, finger } = score.notes[id]; return finger ? Math.round((Math.floor(midi / 12) * 7 + [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6][midi % 12] - (sign.hand === "r" ? finger : -finger)) * 2) / 2 : null; };
           const here = sign.notes.length === 1 ? place(sign.notes[0]) : null;

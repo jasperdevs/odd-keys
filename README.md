@@ -7,7 +7,7 @@
   <br />
   A piano course in your browser. A teacher tells you what to play, listens, and says what went wrong.
   <br />
-  169 lessons and 62 songs, from the first key to the beginning of the Moonlight Sonata.
+  170 lessons and 62 songs, from the first key to the beginning of the Moonlight Sonata.
 </p>
 
 <p align="center">
@@ -38,7 +38,7 @@
     <td width="50%" valign="top">
       <img src="public/assets/pictures/songs-light.webp" alt="" width="100%" />
       <strong>62 songs, and your own</strong><br />
-      Open a MIDI file and practice it one hand at a time.
+      Open a MIDI or MusicXML file and practice it one hand at a time. MusicXML also shows the sheet music.
     </td>
   </tr>
 </table>
@@ -54,6 +54,8 @@ A small model in your browser learns from every key which notes, moves, and rhyt
 - **Fix a bit** repeats the bars you choose. After two good runs it gets faster, after two weak ones slower.
 - **Read new music**, **Train your ear**, and **Train your rhythm** never run out. Each has levels that follow how you do.
 - **The left hand** of most songs can be one low note, whole chords, broken chords, or as written.
+- **The band** plays drums and a bass with any song, from its own chords.
+- **Watch your hands** films 15 seconds and shows you what to look for. The video never leaves your device, and OddKeys doesn't judge it.
 - **Look up a sign** shows every mark on the page and the lesson that explains it.
 
 ## Why you come back
@@ -95,9 +97,9 @@ npm run dev
 
 | | |
 |---|---|
-| `npm test` | Every bar adds up, every reach fits a hand, Bluetooth packets, MIDI files |
+| `npm test` | Every bar adds up, every reach fits a hand, Bluetooth packets, MIDI and MusicXML files, the band |
 | `npm run build && npm run test:app` | Connecting, the pause key, MIDI files, no internet |
-| `npm run test:course` | A robot plays all 169 lessons on a pretended piano, in about 6 minutes |
+| `npm run test:course` | A robot plays all 170 lessons on a pretended piano, in about 6 minutes |
 | `npm run pictures` | Takes the pictures above from the app |
 
 The lessons are in [`src/content/course.ts`](src/content/course.ts), with sheet music in [`reading.ts`](src/content/reading.ts) both hands in [`hands.ts`](src/content/hands.ts), scales and other kinds of music in [`technique.ts`](src/content/technique.ts), and harder pieces in [`pieces.ts`](src/content/pieces.ts). The songs are in [`src/content/songs.ts`](src/content/songs.ts). All are plain text, so a new song is a few lines.

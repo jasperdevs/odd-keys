@@ -32,6 +32,7 @@ export const icons = {
 export const art = {
   ear: () => svg('<svg class="art" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="square" aria-hidden="true"><path d="M44 84a56 56 0 1 1 100 34c-18 20-22 26-24 42a26 26 0 0 1-48 6M78 92a24 24 0 1 1 36 20"/></svg>'),
   beat: () => svg('<svg class="art" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true"><path d="M8 40h30v130H8zM58 92h30v78H58zM108 66h30v104h-30zM158 92h30v78h-30z"/></svg>'),
+  camera: () => svg('<svg class="art" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M64 34h72l14 26h34v112H16V60h34zM100 74a40 40 0 1 0 0 80 40 40 0 0 0 0-80zm0 24a16 16 0 1 1 0 32 16 16 0 0 1 0-32z"/></svg>'),
   sharp: () => svg('<svg class="art" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="24" aria-hidden="true"><path d="M74 22v164M126 14v164M34 82l132-24M34 142l132-24"/></svg>'),
   note: () => svg('<svg class="art" viewBox="0 0 200 200" fill="currentColor" aria-hidden="true"><path d="M78 26a10 10 0 0 1 8-9.800l82-16A10 10 0 0 1 180 10v128h-22V54L100 65v95H78z"/><ellipse cx="68" cy="162" rx="35" ry="26" transform="rotate(-18 68 162)"/><ellipse cx="148" cy="140" rx="35" ry="26" transform="rotate(-18 148 140)"/></svg>'),
   again: () => svg('<svg class="art" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="30" stroke-linejoin="round" aria-hidden="true"><path d="M44 62a72 72 0 1 1-14 58"/><path d="M36 16v52h52" stroke-linecap="round"/></svg>'),

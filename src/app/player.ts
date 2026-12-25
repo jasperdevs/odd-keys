@@ -281,9 +281,9 @@ export function warmUp(): Lesson | null {
   if (known.length >= 5) steps.push({ do: "notes", pool: neediest(progress.mind, known.map((name) => `note:${name}`), () => ["note"]).slice(0, 8).map((item) => item.slice(5)).join(" "), count: 8, once: true, title: "Notes you know least", text: weak === "reading" ? "Reading is what slows you down most right now." : "The ones you missed come first." });
   else steps.push({ do: "letters", pool: "C D E F G A B", count: 8, title: "Any letter", text: "Anywhere on the piano." });
   if (progress.lessons["f-and-g"]) steps.push({ do: "chords", pool: progress.lessons["four-chords"] ? "C F G Am Em Dm" : "C F G", count: 5, title: "Some chords", text: "In any order of their keys." });
-  // Touch, pedal, and finger patterns would never come back otherwise.
-  const skill = old.filter((lesson) => !lesson.song && !back.some((one) => one.lesson === lesson) && lesson.steps.some((step) => ["touch", "force", "pedal", "echo", "press"].includes(step.do))).sort((a, b) => progress.lessons[a.id].at - progress.lessons[b.id].at)[0];
-  const moves = skill && [...skill.steps].reverse().find((step) => ["touch", "force", "pedal", "echo", "press"].includes(step.do));
+  // Touch, pedal, rhythms, and finger patterns would never come back otherwise.
+  const skill = old.filter((lesson) => !lesson.song && !back.some((one) => one.lesson === lesson) && lesson.steps.some((step) => ["touch", "force", "pedal", "echo", "press", "beat"].includes(step.do))).sort((a, b) => progress.lessons[a.id].at - progress.lessons[b.id].at)[0];
+  const moves = skill && [...skill.steps].reverse().find((step) => ["touch", "force", "pedal", "echo", "press", "beat"].includes(step.do));
   if (moves && moves.do !== "learn") steps.push({ ...moves, once: true, ...(moves.do === "press" ? { dark: true } : {}), title: skill.title } as Step);
   const piece = old.filter((lesson) => lesson.song).sort((a, b) => progress.lessons[a.id].at - progress.lessons[b.id].at)[0];
   if (piece?.song) {
@@ -305,7 +305,7 @@ let wentWell = true;
 /** After a warm-up, what came back in it is known for longer. If it went badly, it comes back tomorrow. */
 export function refreshed(lesson: Lesson) {
   const practiced = new Set(lesson.steps.map((step) => step.do));
-  const covered = (one: Lesson) => (lesson.back?.includes(one.id) || (one.song ? one.song === lesson.song : one.steps.every((step) => step.do === "say" || step.do === "ask" || practiced.has(step.do))));
+  const covered = (one: Lesson) => (lesson.back?.includes(one.id) || (one.song ? one.song === lesson.song : one.steps.every((step) => step.do === "say" || step.do === "ask" || practiced.has(step.do)) && (!!checkOf(stepsOf(one)) || !one.steps.some((step) => step.do === "beat"))));
   for (const one of lessons) if (due(one.id) && covered(one)) progress.lessons[one.id] = { at: Date.now(), times: wentWell ? progress.lessons[one.id].times + 1 : 1 };
   save();
 }

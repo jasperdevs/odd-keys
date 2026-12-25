@@ -88,7 +88,7 @@ export const signsOnPage: Unit = {
       ],
     },
     {
-      id: "a-real-page", title: "A real page", about: "Everything from this part in one piece", minutes: 9,
+      id: "a-real-page", title: "A real page", about: "Everything from this part in one piece", minutes: 15,
       steps: [
         { do: "say", title: "Look before you play", text: "Which key? How many beats? Where does it jump back? Where is it loud? Take your time, nothing runs away.", sheet: { right: page.right, left: page.left, marks: page.marks, dynamics: page.dynamics } },
         { do: "ask", title: "How often do you play bar 2?", answers: ["Once", "Twice"], right: 1, why: "It lies between the repeat signs.", sheet: { right: page.right, left: page.left, marks: page.marks, dynamics: page.dynamics } },

@@ -211,12 +211,12 @@ export const library: Text[] = [
   {
     id: "turkish-march", title: "Turkish March, the beginning", by: "Wolfgang Amadeus Mozart", level: 4, about: "From the Sonata in A, K. 331, without the small ornaments", bpm: 112, time: [2, 4], key: "Am", pickup: true,
     chords: "|Am|Am|Am|Am|Em|Em|Em B|Em|C|G|C|G|Am|E|Am|E|Am|Am|Am|F|Am E|Am Dm|Am E|Am",
-    right: "B4s/2 A4/1 G#4/3 A4/1|C5e/2 r D5s/3 C5/2 B4/1 C5/2|E5e/3 r F5s/4 E5/3 D#5/2 E5/3|B5/5 A5/4 G#5/3 A5/4 B5/5 A5/4 G#5/3 A5/4|C6q/5 A5e/4 C6/5|B5/3 A5/2 G5/1 A5/2|B5/3 A5/2 G5/1 A5/2"
+    right: "B4s/2 A4/1 G#4/3 A4/1|C5e/2 r D5s/3 C5/2 B4/1 C5/2|E5e/3 r F5s/4 E5/3 D#5/2 E5/1|B5/5 A5/4 G#5/3 A5/4 B5/5 A5/4 G#5/3 A5/4|C6q/5 A5e/4 C6/5|B5/3 A5/2 G5/1 A5/2|B5/3 A5/2 G5/1 A5/2"
       + "|B5/3 A5/2 G5/1 F#5/3|E5q/2 E5e F5/3|G5/4 G5 A5s/5 G5/4 F5/3 E5/2|D5q/1 E5e/2 F5/3|G5/4 G5 A5s/5 G5/4 F5/2 E5/1|D5q/3 C5e/2 D5/3|E5/4 E5 F5s/5 E5/4 D5/3 C5/2|B4q/1 C5e/2 D5/3"
-      + "|E5/4 E5 F5s/5 E5/4 D5/3 C5/2|B4q/1 B4s A4/3 G#4/2 A4/3|C5e/4 r D5s/5 C5/4 B4/3 C5/1|E5e/3 r F5s/4 E5/3 D#5/2 E5/3|B5/5 A5/3 G#5/2 A5/3 B5/4 A5/3 G#5/2 A5/3|C6e/5 r A5/3 B5/4"
+      + "|E5/4 E5 F5s/5 E5/4 D5/3 C5/2|B4q/1 B4s A4/3 G#4/2 A4/3|C5e/4 r D5s/5 C5/4 B4/3 C5/1|E5e/3 r F5s/4 E5/3 D#5/2 E5/1|B5/5 A5/3 G#5/2 A5/3 B5/4 A5/3 G#5/2 A5/3|C6e/5 r A5/3 B5/4"
       + "|C6/5 B5/4 A5/3 G#5/2|A5/3 E5/1 F5/2 D5/1|C5q/3 B4/2|A4/1",
     left: "rq|A3e/5 C4+E4/31 C4+E4 C4+E4|A3e/5 C4+E4/31 C4+E4 C4+E4|A3/5 C4+E4/31 A3/5 C4+E4/31|A3/5 C4+E4/31 C4+E4 C4+E4|E3/5 B3+E4/21 B3+E4 B3+E4|E3/5 B3+E4/21 B3+E4 B3+E4|E3/5 B3+E4/21 B2/5 B3/1"
-      + "|E3q/3 r|C3e/5 C4/1 E3/4 E4/1|G3q/3 r|C3e/5 C4/1 E3/4 E4/1|G3q/3 r|A2e/5 A3/1 C3/4 C4/1|E3q/3 r|A2e/5 A3/1 C3/4 C4/1|E3q/3 r|A3e/5 C4+E4/31 C4+E4 C4+E4|A3e/5 C4+E4/31 C4+E4 C4+E4"
+      + "|E3q/3 r|C3e/5 C4/1 E3/5 E4/1|G3q/3 r|C3e/5 C4/1 E3/5 E4/1|G3q/3 r|A2e/5 A3/1 C3/5 C4/1|E3q/3 r|A2e/5 A3/1 C3/5 C4/1|E3q/3 r|A3e/5 C4+E4/31 C4+E4 C4+E4|A3e/5 C4+E4/31 C4+E4 C4+E4"
       + "|A3/5 C4+E4/31 A3/5 C4+E4/31|F3/5 A3+C4/31 A3+C4 A3+C4|A2/5 C3+E3/31 E3/5 G#3+B3/31|A2/5 C3+E3/31 D3/5 F3+A3/31|E3/5 A3+C4/21 E3/5 G#3+B3/31|A2+E3q/51",
   },
 ];

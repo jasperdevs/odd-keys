@@ -132,7 +132,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
   {
     id: "canon", title: "Canon in D", by: "Johann Pachelbel", level: 3, about: "8 chords, again and again. A shorter version", bpm: 90, key: "D", pedal: true,
     chords: "D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D",
-    right: "F#5h/5 E5/4|D5/3 C#5/2|B4/1 A4/2|B4/1 C#5/2|D5/3 C#5/2|B4/1 A4/4|G4/3 F#4/2|G4/3 E4/2|D4q/1 F#4/2 A4/4 G4/3|F#4/2 D4/1 F#4/4 E4/3|D4/2 B3/1 D4/2 A4/5|G4/4 B4/5 A4/4 G4/3|F#4/2 D4/1 E4/2 C#5/4|D5/1 F#5/3 A5/5 A4/1|B4/2 G4/1 A4/3 F#4/2|D4/1 D5/5 D5q. C#5e/4|D5w/5",
+    right: "F#5h/5 E5/4|D5/3 C#5/2|B4/1 A4/2|B4/1 C#5/2|D5/3 C#5/2|B4/1 A4/4|G4/3 F#4/2|G4/3 E4/2|D4q/1 F#4/2 A4/4 G4/3|F#4/2 D4/1 F#4/4 E4/3|D4/2 B3/1 D4/2 A4/5|G4/2 B4/4 A4/3 G4/1|F#4/3 D4/2 E4/1 C#5/4|D5/1 F#5/3 A5/5 A4/1|B4/2 G4/1 A4/3 F#4/2|D4/1 D5/5 D5q. C#5e/4|D5w/5",
     left: "D3h/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D2+D3w/51",
   },
   {

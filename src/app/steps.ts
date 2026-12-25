@@ -29,6 +29,8 @@ export type Music = Score | { right?: string | string[]; left?: string | string[
 interface Said { title: string; text?: string; /** What the hands should do, said out loud the first time. */ heed?: string; /** Which time this is. */ round?: Round; /** Only a last look, so once is enough. */ once?: boolean; /** The question at the end of a lesson: do you know it now? The number says which try this is. */ check?: number; /** The lesson that this check is about, when it comes back on a later day. */ from?: string }
 /** Whether the step that just ended went well, without help. "instead" is the first wrong key. */
 export const went: { well: boolean; instead: number | null; /** Cards that were wrong or needed help. */ missed: string[]; /** What is asked right now: a note, a letter, a chord, or a key. */ asked: string | null; /** How fast the last piece with the beat really was. */ speed: number } = { well: true, instead: null, missed: [], asked: null, speed: 0 };
+/** When the last right key went down. */
+let answered = -Infinity;
 /** A check is passed with 9 of 10 right. In a short one everything has to be right. */
 const passed = (asked: number) => went.missed.length <= Math.floor(asked / 10);
 /** Cards of one kind: what to ask, how often, and in which order depends on what you know. */
@@ -124,9 +126,11 @@ async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean;
   });
   stage.wants = { kind: "keys", keys: wanted.robot, together: false };
   try {
-    await life.promise<void>((done) => life.onDown(({ midi, velocity }) => {
+    await life.promise<void>((done) => life.onDown(({ midi, velocity, time }) => {
+      // A finger that brushes the neighbor in the same moment didn't mean the next key.
+      if (time - answered < 50) return;
       if (wanted.again) sound.quiet();
-      if (wanted.ok(midi)) { stage.mark(midi, true); done(); return; }
+      if (wanted.ok(midi)) { answered = time; stage.mark(midi, true); done(); return; }
       if (velocity < 0.1) return;
       if (wanted.again && midi === settings.high) { stage.tell(""); wanted.again(); return; }
       slips++;
@@ -611,7 +615,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   went.well = isGood(outcome);
   const said = review(outcome, score);
   const title = said.title;
-  const text = step.balance ? balance(outcome).text : outcome.dynamics ?? said.text;
+  const text = !isGood(outcome) ? said.text : step.balance ? balance(outcome).text : outcome.dynamics ?? said.text;
   if (score.id !== "lesson" && hands === handsOf(score) && from === 0 && to === score.bars.length - 1) {
     const best = progress.songs[score.id];
     if (score.id !== "made" && asGood({ right: outcome.share, speed }, best)) progress.songs[score.id] = { at: Date.now(), speed, right: outcome.share };
@@ -738,6 +742,8 @@ async function pedal(step: Extract<Step, { do: "pedal" }>, scope: Scope) {
     const life = scope.child();
     return life.promise<void>((done) => { const look = () => { if (ok()) done(); }; life.onDown(look); life.onUp(look); life.onPedal(look); }).finally(() => life.end());
   };
+  let lifted = 0;
+  scope.onPedal((down) => { if (!down) lifted = now(); });
   for (const [i, chord] of step.chords.entries()) {
     stage.count(i, step.chords.length);
     const lights = words(chord).map((name) => midiOf(name));
@@ -745,8 +751,11 @@ async function pedal(step: Extract<Step, { do: "pedal" }>, scope: Scope) {
     cue(i ? "Next chord" : "Press the chord", `${lettersOf(chord).join(", ")}.`);
     stage.wants = { kind: "keys", keys: lights, together: true, pedal: true };
     await until(() => lights.every((key) => input.held.has(key)));
+    // Up long before the new chord leaves a gap, and that is what most people do at first.
+    const early = i > 0 && !input.pedalDown && now() - lifted > 300;
+    if (early) { went.well = false; stage.tell("The pedal came up too early. First the new chord, then the foot.", "wrong", ""); }
     if (input.pedalDown) { cue("Pedal up"); await until(() => !input.pedalDown); }
-    cue("Pedal down");
+    cue("Pedal down", early ? "Too early. Play the chord first. Pedal down now." : undefined);
     await until(() => input.pedalDown);
     cue("Let go of the keys", "Let go.");
     stage.light([]);

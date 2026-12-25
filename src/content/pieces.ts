@@ -90,6 +90,7 @@ export const harderUnit = (song: (id: string) => Score): Unit => ({
       steps: [
         { do: "press", keys: "E5/3 D#5/2 C6/5 D#5/2 D#5/2 E5/3 G5/5 B4/1", hand: "r", title: "The highest point", text: "The jump up to C is the loudest place of the piece. Let the arm carry the hand." },
         { do: "say", title: "Below low C", text: "B hangs under the second short line. A is on the third. F is on the fourth, and E hangs under it.", sheet: { left: "C2q B1 A1 r|G1 F1 E1 r" }, names: true, light: ["B1", "A1", "F1", "E1"] },
+        { do: "play", music: { left: "C2h B1|A1 G1|F1 E1|B1 E1" }, view: "sheet", title: "Read them once", text: "Down from low C, one white key at a time. Then a jump back up." },
         { do: "play", music: { left: "B1+B2q/51 A3+C4+F#4+A4/5421 G3+B3+D#4+F#4/5321 G3+B3+E4/531|A3+C4+E4q/531 A2/5 E3+F#3+C4/541 B2+E3+B3/521", key: "Em", pedal: true }, view: "sheet", title: "From far below", text: "The pedal holds the low keys while your hand moves up. Look at the next chord before you go." },
         { do: "play", music: { right: "E3+F#3+B3+E4h/1245 D#3+F#3+B3+D#4/1245|E3+G3+B3+E4w/1235", left: "B1+B2h/51 B1+F#2+B2/521|E1+E2w/51", key: "Em" }, view: "sheet", title: "The last three chords", text: "The right hand goes far down here. Soft, and all keys at once." },
         { do: "learn", music: song("chopin-prelude"), parts: [[14, 17], [18, 20], [21, 26]], speeds: [0.6, 0.8], intro: "The second half. It grows until the high C, and then it fades. Three small ornaments of the original are left out." },
@@ -151,7 +152,7 @@ export const harderUnit = (song: (id: string) => Score): Unit => ({
         { do: "say", title: "Very low notes", text: "A is on the third short line. G sharp hangs under it, and F sharp is on the fourth.", sheet: { left: "A1h G#1|F#1w", key: "C#m" }, names: true, light: ["A1", "G#1", "F#1"] },
         { do: "play", music: { right: "G#3+C#4+E4w/135|A3+C#4+E4h/124 A3+D4+F#4/135|G#3+B#3+F#4q/125 G#3+C#4+E4/135 G#3+C#4+D#4/134 F#3+B#3+D#4/135|G#3+C#4+E4w/135", left: "C#2+C#3w/51|A1+A2h/51 F#1+F#2/51|G#1+G#2w/51|C#2+G#2+C#3w/521", key: "C#m", pedal: true }, view: "sheet", title: "First as chords", text: "The harmony of the first bars, all keys at once. Your hands learn where to go." },
         { do: "play", music: { right: ["G#4h./5 G#4e./5 G#4s/5|G#4h/5 A4/5", `${roll("G#3 D#4 F#4", "123", 4)}|${roll("G#3 C#4 E4", "123", 2)} ${roll("A3 C#4 F#4", "124", 2)}`], key: "C#m" }, view: "sheet", title: "Two voices in one hand", text: "Finger 5 sings the tune. The other fingers whisper under it." },
-        { do: "press", keys: "A3/1 B4/5", hand: "r", together: true, title: "A wide reach", text: "One white key more than an octave. If it is too far, roll it from the lower key. Never force your hand open." },
+        { do: "press", keys: "A3/1 B4/5", hand: "r", together: true, title: "A wide reach", text: "One white key more than an octave. It comes on the last beat of bar 8. If it is too far, roll it from the lower key. Then let go, and let the pedal hold it. Never force your hand open." },
         { do: "learn", music: song("moonlight"), parts: [[1, 4], [5, 9]], speeds: [0.6, 0.8], intro: "Published in 1802. The name Moonlight came later, and not from Beethoven. Press the pedal anew with each new low note." },
       ],
     },

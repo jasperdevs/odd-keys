@@ -320,7 +320,7 @@ export const technique: Unit = {
         inTurn("Ab"),
         together("Ab", "The first thumbs land together, on C."),
         ...ending(song("Eb", "1q 2 3 4|5h 3|4q 5 6 7|8w|8q 7 6 5|5 4 3 2|3h 2|1w", "1|1|4 5|1|4 1|5|1 5|1"), "A tune in E flat", "Look at the finger numbers. The thumb comes right after the start."),
-        ...ending(song("Ab", "1q 2 3|5h.|6q 7 8|7h.|6q 5 4|5h 3q|4 3 2|1h.", "1|1|4|5|4|1|5|1", 100, [3, 4]), "A slow waltz in A flat", "Softly. Let the hand lie flat on the black keys."),
+        ...ending(song("Ab", "1q 2 3|5h.|6q 7 8|7h.|6q 5 4|5h 3q|4 3 2|1h.", "1|1|4|5|4|1|5|1", 100, [3, 4]), "A slow waltz in A flat", "Softly. On black keys the fingers can be a little longer. Keep the wrist level."),
       ],
     },
     {
@@ -364,6 +364,7 @@ export const technique: Unit = {
       id: "minor-scales-a-e", title: "Minor scales with a raised note", about: "A minor and E minor", minutes: 13,
       steps: [
         { do: "say", title: "Harmonic minor", text: "You know that A minor tunes often raise G to G sharp. With that note, the scale is called harmonic minor.", play: { right: bars(scale("Am", "r", 3), "q", "q", 4), key: "Am" } },
+        { do: "say", title: "Same signs, two keys", text: "G major and E minor both have one sharp. Look at the last low note. It usually names the key." },
         { do: "press", keys: "E4/2 F4/3 G#4/4 A4/5", hand: "r", title: "A wider step", text: "From F to G sharp is 3 keys. Open the hand a little, and close it again." },
         first("Am", "r", "The fingers of C major."),
         first("Am", "l", "Also the fingers of C major."),
@@ -407,19 +408,24 @@ export const technique: Unit = {
       ],
     },
     {
-      id: "minor-scales-f-b", title: "F, B, F sharp, and C sharp minor", about: "Four more minor scales", minutes: 14,
+      id: "minor-scales-f-b", title: "F sharp and C sharp minor", about: "Two more minor scales", minutes: 8,
       steps: [
-        first("Fm", "r", "The same fingers as in F major."),
-        first("Fm", "l", "The left hand has the fingers of C major."),
-        first("Bm", "r", "The fingers of C major."),
-        first("Bm", "l", "Start with finger 4. The thumb plays E and B."),
         { do: "say", title: "E sharp and B sharp", text: "F sharp minor raises E to E sharp. That is the white key you know as F. In the same way, B sharp is C.", sheet: { right: bars(scale("F#m", "r", 4), "q", "q", 4), key: "F#m" } },
         first("F#m", "r", "3 and 4 on black keys, then the thumb on A."),
         first("F#m", "l", "4, 3, 2, then the thumb on B."),
         first("C#m", "r", "The same fingers as F sharp minor. The thumb plays E and A."),
         first("C#m", "l", "3, 2, then the thumb on E."),
+        ...ending(song("F#m", "1q 2 3 4|5h 4|3q 4 3 2|1w", "1|1 4|1 5|1", 80), "Four bars in F sharp minor", "The left hand has one E sharp, in the third bar."),
+      ],
+    },
+    {
+      id: "minor-scales-fm-bm", title: "F and B minor", about: "Fingers you know from other scales", minutes: 8,
+      steps: [
+        first("Fm", "r", "The same fingers as in F major."),
+        first("Fm", "l", "The left hand has the fingers of C major."),
+        first("Bm", "r", "The fingers of C major."),
+        first("Bm", "l", "Start with finger 4. The thumb plays E and B."),
         ...ending(song("Fm", "5q 6 5 4|3h 1|2q 3 4 2|3w|5q 6 7 6|5h 4|3q 4 2h|1w", "1|1|5|1|5|1 4|1 5|1", 84), "A tune in F minor", "Quiet, and not too slow."),
-        ...ending(song("F#m", "1q 2 3 4|5h 4|3q 4 3 2|1w", "1|1 4|1 5|1", 80), "And four bars in F sharp minor", "The left hand has one E sharp, in the third bar."),
       ],
     },
     {
@@ -550,7 +556,7 @@ const lessons: Lesson[] = [
       { do: "say", title: "The plan", text: "Blues often goes round in 12 bars: C7 for 4, F7 for 2, C7 for 2. Then G7, F7, and C7 for 2.", play: { left: twelve.map((name) => `${sevens[name as keyof typeof sevens].split(" ").map((one) => one.split("/")[0]).join("+")}w`).join("|"), bpm: 180 } },
       { do: "press", keys: "C3/5 G3/2", hand: "l", together: true, title: "Two keys at a time", text: "C and G, with fingers 5 and 2." },
       { do: "press", keys: "C3/5 A3/1", hand: "l", together: true, title: "Then the thumb", text: "Finger 5 stays on C. The thumb takes A." },
-      { do: "play", music: { left: `${rock("C7")}|${rock("C7")}`, chords: "C7|C7" }, view: "sheet", title: "It rocks", text: "G, A, G, A, over the same C." },
+      { do: "play", music: { left: `${rock("C7")}|${rock("C7")}`, chords: "C7|C7" }, view: "sheet", title: "It rocks", text: "G, A, G, A, over the same C. Let the forearm rock a little. If the arm gets tight, stop and let it hang." },
       { do: "play", music: { left: `${rock("F7")}|${rock("G7")}`, chords: "F7|G7" }, view: "sheet", title: "The same from F and from G", text: "The shape stays. Only the arm moves." },
       { do: "beat", music: blues, speed: 0.6, view: "sheet", title: "All 12 bars", text: "60% of full speed. Look ahead to the next chord letter." },
       { do: "play", music: bluesTune, hands: "r", view: "sheet", title: "A short tune for the right hand", text: "Two bars that repeat. Then an answer." },

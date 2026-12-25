@@ -11,6 +11,8 @@ import { now, setRate } from "./clock.ts";
 import { art, calm, el, icons, svg } from "./dom.ts";
 import { input } from "./input.ts";
 import { openMidi, scoreOf, type Saved } from "./midifile.ts";
+import { openSheet } from "./musicxml.ts";
+import { forgetLook, watchHands } from "./watch.ts";
 import { playLesson, refreshed, stepsOf, warmUp } from "./player.ts";
 import { room } from "./room.ts";
 import { read, type Score } from "./score.ts";
@@ -132,7 +134,9 @@ async function open() {
   const [page, about] = location.hash.replace("#", "").split("/");
   for (const link of tabs.children) link.toggleAttribute("aria-current", link.getAttribute("href") === `#${page || "course"}`);
   try {
-    if (page === "connect" || !progress.welcomed || forgotten()) await connect(mine);
+    // A phone can film without a piano.
+    if (page === "hands") await handCamera(mine);
+    else if (page === "connect" || !progress.welcomed || forgotten()) await connect(mine);
     else if (page === "lesson") await lesson(about, mine);
     else if (page === "rush") await noteRush(mine);
     else if (page === "read" || page === "ear" || page === "rhythm") await endless(page === "read" ? "reader" : page, mine);
@@ -160,6 +164,13 @@ async function lesson(id: string, mine: Scope) {
   if (after === "home" || after === "left") go("#course");
   else if (after === "again") void open();
   else go(`#lesson/${after.lesson}`);
+}
+
+async function handCamera(mine: Scope) {
+  layout("play");
+  top.name("Watch your hands", "");
+  await watchHands(mine);
+  go("#course");
 }
 
 async function noteRush(mine: Scope) {
@@ -273,7 +284,7 @@ async function course(mine: Scope) {
   const done = doneToday();
   const tune = songs.filter((one) => progress.songs[one.id] && starsOf(progress.songs[one.id]) < 3).sort((a, b) => progress.songs[a.id].at - progress.songs[b.id].at)[0];
   // Now and then a song that nobody asked for yet, as hard as the lessons are.
-  const ready = ["hot-cross-buns", "rolling-waltz", "sixteenths", "fur-elise"].findLastIndex((id) => progress.lessons[id]) + 1;
+  const ready = ["hot-cross-buns", "rolling-waltz", "canon", "fur-elise"].findLastIndex((id) => progress.lessons[id]) + 1;
   const unplayed = songs.filter((one) => !progress.songs[one.id] && !lessons.some((lesson) => lesson.song === one.id));
   const another = unplayed.filter((one) => one.level === ready)[0] ?? unplayed.filter((one) => one.level < ready)[0];
   const swap = another && (!tune || new Date().getDate() % 2 === 0);
@@ -302,6 +313,7 @@ async function course(mine: Scope) {
       openIn("ear") ? extra("#ear", "Train your ear", progress.ear.lines ? `Level ${progress.ear.level}. Something new each time.` : "Hear a tune or a chord, and find it.", art.ear()) : "",
       openIn("rhythm") ? extra("#rhythm", "Train your rhythm", progress.rhythm.lines ? `Level ${progress.rhythm.level}. A new one each time.` : "New rhythms to read, on any one key.", art.beat()) : "",
       extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note()),
+      extra("#hands", "Watch your hands", "Film 15 seconds, and see what your wrists and fingers do.", art.camera()),
       extra("#signs", "Look up a sign", "Every mark on the page, with a picture.", art.sharp())),
     ...units.map((unit, at) => {
       const all = unit.lessons.length, have = unit.lessons.filter((one) => progress.lessons[one.id]).length;
@@ -332,7 +344,8 @@ async function songList(mine: Scope) {
   const take = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const saved = openMidi(await file.arrayBuffer(), file.name.replace(/\.midi?$/i, ""));
+      const data = await file.arrayBuffer(), name = file.name.replace(/\.\w+$/, "");
+      const saved = /\.midi?$/i.test(file.name) ? openMidi(data, name) : await openSheet(data, name);
       const old = files().find((one) => one.id === saved.id);
       keep([saved, ...files().filter((one) => one.id !== saved.id)]);
       // Another file with the same name is another song.
@@ -340,16 +353,16 @@ async function songList(mine: Scope) {
       progress.own[saved.id] = Date.now();
       save();
       go(`#song/${encodeURIComponent(saved.id)}`);
-    } catch (error) { problem.textContent = error instanceof DOMException ? "There is no more room for songs in this browser. Remove one first." : error instanceof RangeError ? "This MIDI file ends too early. Download it again." : (error as Error).message; }
+    } catch (error) { problem.textContent = error instanceof DOMException ? "There is no more room for songs in this browser. Remove one first." : error instanceof RangeError ? "This file ends too early. Download it again." : (error as Error).message; }
   };
-  const chooser = el("input", { type: "file", accept: ".mid,.midi,audio/midi", hidden: true, onchange: (event: Event) => void take((event.target as HTMLInputElement).files?.[0]) });
+  const chooser = el("input", { type: "file", accept: ".mid,.midi,.musicxml,.mxl,.xml,audio/midi", hidden: true, onchange: (event: Event) => void take((event.target as HTMLInputElement).files?.[0]) });
   const own = files();
   const levels = ["One hand", "Both hands", "Chords and wider hands", "Real pieces"];
   stage.page.replaceChildren(
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, able ? `You can play ${able} ${able === 1 ? "song" : "songs"}, with ${stars} ${stars === 1 ? "star" : "stars"} so far. The first star is for ${nextStar(0)}.` : "Practice any of them: one hand or both, part by part, as slowly as you like."),
-      el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a MIDI file"), chooser, problem, art.note()),
+      el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a song file"), chooser, problem, art.note()),
     el("section", {}, el("div", { class: "rows" }, add(row("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", [])))),
-    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
+    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files fall as notes. MusicXML files also show sheet music. They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title)), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );
   stage.page.ondragover = (event) => event.preventDefault();
@@ -598,7 +611,7 @@ function openSettings() {
   };
   void paintOwn();
   const chooser = el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (event: Event) => { const from = event.target as HTMLInputElement; void loadCopy(from.files?.[0], note); from.value = ""; } });
-  const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget everything"; return; } void unlink(); forget(); forgetFirsts(); dialog.close(); go("#course"); } }, "Start over");
+  const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget everything"; return; } void unlink(); forget(); forgetFirsts(); forgetLook(); dialog.close(); go("#course"); } }, "Start over");
   dialog.append(
     el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
     el("div", { class: "scroll" },
@@ -639,7 +652,7 @@ function openSettings() {
 }
 
 // For the test that plays the whole course: what the screen waits for, and a faster clock.
-Object.assign(window, { oddkeys: { stage, input, setRate, now, lessons, songs, progress, save, settings, scoreOf } });
+Object.assign(window, { oddkeys: { sound, stage, input, setRate, now, lessons, songs, progress, save, settings, scoreOf } });
 
 void (async () => {
   if (progress.welcomed && settings.way !== "none") {

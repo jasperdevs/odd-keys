@@ -1,4 +1,5 @@
 /** The sound: a recorded grand piano, four other instruments, and a click for the beat. */
+import type { Hit } from "./band.ts";
 import { after, real } from "./clock.ts";
 import { input } from "./input.ts";
 import { loops } from "./loops.ts";
@@ -271,6 +272,42 @@ class Sound {
     source.start(at);
   }
   private knock: AudioBuffer | null = null;
+  /** One drum or bass note of the band. All of it is calculated, so there is nothing to load. */
+  hit(one: Hit, ms: number, wait = 0) {
+    if (!this.context || this.silent) return;
+    const context = this.context, at = context.currentTime + real(wait) / 1000;
+    const gain = new GainNode(context, { gain: 0 });
+    gain.connect(this.out);
+    const fall = (loud: number, seconds: number) => { gain.gain.setValueAtTime(loud, at); gain.gain.exponentialRampToValueAtTime(0.001, at + seconds); return at + seconds; };
+    const tone = (type: OscillatorType, from: number, to: number, seconds: number, end: number, into: AudioNode = gain) => {
+      const source = new OscillatorNode(context, { type, frequency: from });
+      source.frequency.setValueAtTime(from, at);
+      source.frequency.exponentialRampToValueAtTime(to, at + seconds);
+      source.connect(into);
+      source.start(at);
+      source.stop(end);
+    };
+    if (one.what === "bass") {
+      const pitch = 440 * 2 ** ((one.midi - 69) / 12), end = at + real(ms) / 1000;
+      const soft = new BiquadFilterNode(context, { type: "lowpass", frequency: pitch * 5, Q: 0.5 });
+      soft.connect(gain);
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(0.2, at + 0.008);
+      gain.gain.setTargetAtTime(0.11, at + 0.02, 0.25);
+      gain.gain.setTargetAtTime(0, end, 0.03);
+      tone("triangle", pitch, pitch, 0.01, end + 0.2, soft);
+      return;
+    }
+    if (one.what === "kick") return tone("sine", 130, 46, 0.09, fall(0.42 * one.loud, 0.26));
+    const hat = one.what === "hat", end = fall((hat ? 0.09 : 0.24) * one.loud, hat ? 0.05 : 0.16);
+    this.hiss ??= (() => { const noise = context.createBuffer(1, Math.round(context.sampleRate * 0.2), context.sampleRate), data = noise.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1; return noise; })();
+    const source = new AudioBufferSourceNode(context, { buffer: this.hiss });
+    source.connect(new BiquadFilterNode(context, hat ? { type: "highpass", frequency: 7000 } : { type: "bandpass", frequency: 1900, Q: 0.6 })).connect(gain);
+    source.start(at);
+    source.stop(end);
+    if (!hat) tone("triangle", 210, 160, 0.06, end);
+  }
+  private hiss: AudioBuffer | null = null;
   /** Signs for somebody who looks at the keys and not at the screen. They come from where the examples come from. */
   private sign(notes: [midi: number, wait: number][], loud: number, ms: number) {
     if (!settings.sounds) return;
