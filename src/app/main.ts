@@ -13,7 +13,12 @@ import { input } from "./input.ts";
 import { openMidi, scoreOf, type Saved } from "./midifile.ts";
 import { playLesson, refreshed, stepsOf, warmUp } from "./player.ts";
 import { room } from "./room.ts";
-import type { Score } from "./score.ts";
+import { read, type Score } from "./score.ts";
+import { Sheet } from "./sheet.ts";
+import { handsOf } from "./learn.ts";
+import { openLevels } from "./ladder.ts";
+import { reading } from "./reader.ts";
+import { signs } from "./signs.ts";
 import { rush } from "./rush.ts";
 import { microphone } from "./mic.ts";
 import { chooseWay, micProblem, tuneIn } from "./tune.ts";
@@ -118,7 +123,7 @@ async function open() {
   // What ran before cleans up after itself first, or it would clear the new page.
   await new Promise((done) => setTimeout(done));
   if (mine.ended) return;
-  stage.onMenu = null;
+  stage.onMenu = stage.onLost = null;
   stage.pedalGoesOn = true;
   stage.clear();
   document.querySelector("dialog[open]")?.remove();
@@ -128,6 +133,8 @@ async function open() {
     if (page === "connect" || !progress.welcomed || forgotten()) await connect(mine);
     else if (page === "lesson") await lesson(about, mine);
     else if (page === "rush") await noteRush(mine);
+    else if (page === "read") await readNew(mine);
+    else if (page === "signs") await lookUp(mine);
     else if (page === "free") await freePlay(mine);
     else if (page === "songs") await songList(mine);
     else if (page === "you") await aboutYou(mine);
@@ -136,7 +143,7 @@ async function open() {
   } catch (error) { if (!(error instanceof Stop)) throw error; }
 }
 window.addEventListener("hashchange", () => void open());
-window.addEventListener("keydown", (event) => { if (event.key === "Escape" && !document.querySelector("dialog[open]")) { if (stage.onMenu) stage.onMenu(); else if (app.dataset.page !== "list" && progress.welcomed) go("#course"); } });
+window.addEventListener("keydown", (event) => { if (event.key === "?" && !document.querySelector("dialog[open]")) stage.onLost?.(); if (event.key === "Escape" && !document.querySelector("dialog[open]")) { if (stage.onMenu) stage.onMenu(); else if (app.dataset.page !== "list" && progress.welcomed) go("#course"); } });
 
 async function lesson(id: string, mine: Scope) {
   const found = id === "warm-up" ? warmUp() : id === "for-you" ? (canMake() ? madeForYou() : null) : id === "catch-up" ? catchUp() : lessonOf(id);
@@ -163,6 +170,31 @@ async function noteRush(mine: Scope) {
     try { if (await rush(life) === "home") leave = true; } catch (error) { if (!(error instanceof Stop) || mine.ended) throw error; } finally { life.end(); }
   }
   go("#course");
+}
+
+async function readNew(mine: Scope) {
+  if (!openLevels()) return go("#course");
+  layout("play");
+  top.name("Read new music", "");
+  stage.onMenu = () => go("#course");
+  await reading(mine);
+  go("#course");
+}
+
+/** Every sign in one place. Each one leads to the lesson that explains it. */
+async function lookUp(mine: Scope) {
+  layout("list");
+  const rows: HTMLElement[] = [];
+  const sections = signs.map(({ title, all }) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title)), el("div", { class: "signs" }, ...all.map((one) => {
+    const sheet = new Sheet(), score = read({ id: "sign", title: one.name, by: "", bpm: 60, ...one.sheet });
+    const taught = lessons.find((each) => each.id === one.lesson)!;
+    const card = el("a", { href: `#lesson/${one.lesson}`, class: "sign-card", "data-title": taught.title }, sheet.root, el("b", {}, one.name), el("span", {}, one.about), el("small", {}, `Lesson: ${taught.title}`));
+    requestAnimationFrame(() => { sheet.draw(score, { hands: handsOf(score), time: !!one.time, fingers: !!one.fingers }); sheet.still(); });
+    rows.push(card);
+    return card;
+  }))));
+  stage.page.replaceChildren(el("div", { class: "head" }, el("h1", {}, "Signs"), el("p", {}, "What does that mark mean?"), art.note()), ...sections);
+  await browse(mine, rows, 0, "Lesson", [{ label: "Course", to: "#course" }]);
 }
 
 async function freePlay(mine: Scope) {
@@ -245,7 +277,9 @@ async function course(mine: Scope) {
     el("div", { class: "extras" },
       made ? extra("#lesson/for-you", "Made for you", "A new lesson each time, written from how you play.", face()) : "",
       catching ? extra("#lesson/catch-up", "Catch me up", "What you learned so far, in a few minutes.", art.again()) : "",
-      extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note())),
+      openLevels() ? extra("#read", "Read new music", progress.reader.lines ? `You read at level ${progress.reader.level}. Every line is new.` : "Short lines that nobody has seen before.", art.note()) : "",
+      extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note()),
+      extra("#signs", "Look up a sign", "Every mark on the page, with a picture.", art.sharp())),
     ...units.map((unit, at) => {
       const all = unit.lessons.length, have = unit.lessons.filter((one) => progress.lessons[one.id]).length;
       const wide = all > 7 ? Math.ceil(all / 2) : all;

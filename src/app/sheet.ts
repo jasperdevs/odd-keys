@@ -1,10 +1,12 @@
 /** Sheet music, drawn with VexFlow as one long line that moves along while you play. */
-import { Accidental, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Tuplet, Voice } from "vexflow/bravura";
+import { Accidental, Articulation, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Tuplet, Voice, Volta } from "vexflow/bravura";
 import { pretty, type Hands, type Score, type Sign } from "./score.ts";
 import { el } from "./dom.ts";
 
 export interface SheetLook { hands: Hands; from?: number; to?: number; names?: boolean | "first"; fingers?: boolean; /** Chord letters above the notes. */ chords?: boolean; /** The numbers that say how to count. */ time?: boolean }
 
+/** VexFlow's numbers for a repeat, its names for the signs, and its numbers for above and below. */
+const OPEN = 4, CLOSE = 5, codes = { "'": "a.", ">": "a>", _: "a-", "^": "a@a" } as const, ABOVE = 3, BELOW = 4;
 const lengths = { w: "w", h: "h", q: "q", e: "8", s: "16", t: "8" } as const;
 const low = 60;
 /** The name of a note some steps higher on the staff, as VexFlow writes it. */
@@ -24,6 +26,8 @@ export class Sheet {
   private stops: { at: number; x: number }[] = [];
   private wide = 0;
   private scale = 1;
+  /** Nobody follows it, so all of it has to be in view. */
+  private whole = false;
   private box = { y: 0, height: 0 };
   private last = 0;
 
@@ -38,15 +42,23 @@ export class Sheet {
 
   draw(score: Score, look: SheetLook) {
     this.clear();
+    this.whole = false;
     if (!score.written) return;
     const from = look.from ?? 0;
     const to = look.to ?? score.bars.length - 1;
-    const bars = score.bars.slice(from, to + 1);
+    const played = score.bars.slice(from, to + 1);
+    /** Bars that come again are only written once. */
+    const bars = played.filter((bar, i) => played.findIndex((one) => (one.page ?? one) === (bar.page ?? bar)) === i).sort((a, b) => (a.page ?? 0) - (b.page ?? 0));
+    const index = new Map(bars.map((bar) => [bar, score.bars.indexOf(bar)]));
+    /** Where each written bar ends. */
+    const edges = new Map<number, number>();
     const shown = score.notes.filter((note) => note.bar >= from && note.bar <= to);
     const staves: ("r" | "l")[] = look.hands === "b" ? ["r", "l"] : [look.hands];
     const lowest = Math.min(low, ...shown.filter((note) => note.hand === "r").map((note) => note.midi));
     const highest = Math.max(low, ...shown.filter((note) => note.hand === "l").map((note) => note.midi));
-    const gap = 92 + (low - lowest) * 3.4 + (highest - low) * 3.4 + (look.names ? 22 : 0);
+    const gap = 92 + (low - lowest) * 3.4 + (highest - low) * 3.4 + (look.names ? 22 : 0) + (staves.length === 2 && bars.some((bar) => bar.loud || bar.swell) ? 26 : 0);
+    /** Where f and p stand: between the staves, or below the only one. */
+    const under = staves.length === 2 ? 80 + (gap - 40) / 2 + 7 : 142;
 
     const holder = document.createElement("div");
     const renderer = new Renderer(holder, Renderer.Backends.SVG);
@@ -64,6 +76,7 @@ export class Sheet {
     /** Where each hand lies. A finger number is only needed when the hand moves, or it would be read instead of the note. */
     const lies: Record<string, number> = {};
     let named = false;
+    const lastPage = Math.max(...score.bars.map((bar, i) => bar.page ?? i));
 
     bars.forEach((bar, number) => {
       const made: { sign: Sign; note: StaveNote }[] = [];
@@ -73,7 +86,12 @@ export class Sheet {
           stave.addClef(hand === "r" ? "treble" : "bass").addKeySignature(score.key);
           if (from === 0 && look.time !== false) stave.addTimeSignature(`${score.time[0]}/${score.time[1]}`);
         }
-        if (from + number === score.bars.length - 1) stave.setEndBarType(3);
+        if ((bar.page ?? from + number) === lastPage) stave.setEndBarType(3);
+        const marks = bar.marks ?? [];
+        if (marks.includes("open")) stave.setBegBarType(OPEN);
+        if (marks.includes("close")) stave.setEndBarType(CLOSE);
+        const ending = marks.find((mark) => /^\d\.$/.test(mark));
+        if (ending && row === 0) stave.setVoltaType(Volta.type.BEGIN_END, ending, -6);
         return stave;
       });
       const start = Math.max(...stavesHere.map((stave) => stave.getNoteStartX()));
@@ -100,6 +118,7 @@ export class Sheet {
               align_center: sign.whole,
               ...(direction ? { stem_direction: direction } : { auto_stem: true }),
             });
+            for (const touch of sign.touch) note.addModifier(new Articulation(codes[touch]).setPosition(touch === "^" || note.getStemDirection() < 0 ? ABOVE : BELOW), 0);
             if (sign.dots) Dot.buildAndAttach([note], { all: true });
             made.push({ sign, note });
             return note;
@@ -126,7 +145,7 @@ export class Sheet {
       if (staves.length === 2) {
         const join = (type: (typeof StaveConnector.type)[keyof typeof StaveConnector.type]) => new StaveConnector(stavesHere[0], stavesHere[1]).setType(type).setContext(pen).draw();
         if (number === 0) { join(StaveConnector.type.BRACE); join(StaveConnector.type.SINGLE_LEFT); }
-        join(from + number === score.bars.length - 1 ? StaveConnector.type.BOLD_DOUBLE_RIGHT : StaveConnector.type.SINGLE_RIGHT);
+        join((bar.page ?? from + number) === lastPage ? StaveConnector.type.BOLD_DOUBLE_RIGHT : StaveConnector.type.SINGLE_RIGHT);
       }
       rows.forEach((voices, row) => voices.forEach((voice) => voice.draw(pen, stavesHere[row])));
       beams.forEach((beam) => beam.setContext(pen).draw());
@@ -141,7 +160,7 @@ export class Sheet {
         else rests.push({ at: sign.start, x: start + 8 });
         if (!sign.names.length) { element?.classList.add("rest"); continue; }
         const row = staves.indexOf(sign.hand);
-        if (row === 0) spots.push({ bar: from + number, x: middle });
+        if (row === 0) spots.push({ bar: index.get(bar)!, x: middle });
         const box = note.getBoundingBox();
         sign.names.forEach((name, i) => {
           const id = sign.notes[i];
@@ -181,17 +200,45 @@ export class Sheet {
       for (const rest of rests) if (!this.stops.some((stop) => stop.at === rest.at)) this.stops.push(rest);
       const spot = (at: number, or: number) => { const here = this.stops.filter((stop) => Math.abs(stop.at - at) < 1).map((stop) => stop.x); return here.length ? Math.min(...here) : or; };
       if (look.chords !== false) bar.chords.forEach((chord, i) => texts.push({ x: spot(bar.start + (i * bar.ticks) / bar.chords.length, start + 14 + (i * room) / bar.chords.length), y: 40 - 30, text: pretty(chord), kind: "chord" }));
-      if (number > 0 || from > 0) texts.push({ x: x + 4, y: stavesHere[0].getYForLine(0) - 6, text: String(from + number + 1 - (score.pickup ? 1 : 0)), kind: "bar" });
+      if (number > 0 || from > 0) texts.push({ x: x + 4, y: stavesHere[0].getYForLine(0) - 6, text: String((bar.page ?? from + number) + 1 - (score.pickup ? 1 : 0)), kind: "bar" });
+      const word = bar.marks?.filter((mark) => !/^(open|close|\d\.)$/.test(mark)).join(" ");
+      if (word) texts.push(/^(Fine|D\.|rit)/.test(word) ? { x: x + width - 6, y: stavesHere[0].getYForLine(0) - 22, text: word, kind: "word end" } : { x: x + 4, y: stavesHere[0].getYForLine(0) - 22, text: word, kind: "word" });
+      edges.set(bar.page ?? from + number, x + width);
       // Only the last bar needs an end. The others end where the next one starts.
-      if (number === bars.length - 1) this.stops.push({ at: bar.start + bar.ticks, x: x + width });
+      if (number === bars.length - 1 && bar.page === undefined) this.stops.push({ at: bar.start + bar.ticks, x: x + width });
       x += width;
     });
     ties.forEach((tie) => tie.setContext(pen).draw());
 
+    // When a bar is played again, the line jumps back to it.
+    if (bars[0].page !== undefined) {
+      const first = [...this.stops];
+      played.forEach((bar, i) => {
+        const twin = bars.find((one) => one.page === bar.page)!;
+        if (twin !== bar) {
+          for (const stop of first) if (stop.at >= twin.start && stop.at < twin.start + twin.ticks) this.stops.push({ at: stop.at - twin.start + bar.start, x: stop.x });
+          bar.signs.forEach((sign, j) => sign.notes.forEach((id, k) => { const same = this.elements.get(twin.signs[j].notes[k]); if (same) this.elements.set(id, same); }));
+        }
+        if (played[i + 1]?.page !== bar.page! + 1) this.stops.push({ at: bar.start + bar.ticks - 0.01, x: edges.get(bar.page!)! });
+      });
+    }
+
     // A curve over the notes of one breath, and f and p below them.
+    let lately = "";
     for (const [number, bar] of bars.entries()) {
-      const of = (at: number, last: boolean) => { const here = spots.filter((spot) => spot.bar === from + at); return last ? here[here.length - 1] : here[0]; };
-      if (bar.loud && (number === 0 || bars[number - 1].loud !== bar.loud)) { const spot = of(number, false); if (spot) texts.push({ x: spot.x, y: 40 + 40 + 62, text: bar.loud, kind: "loud" }); }
+      const of = (at: number, last: boolean) => { const here = spots.filter((spot) => spot.bar === index.get(bars[at])); return last ? here[here.length - 1] : here[0]; };
+      if (bar.swell && bars[number - 1]?.swell !== bar.swell) {
+        let end = number;
+        while (bars[end + 1]?.swell === bar.swell) end++;
+        const [one, two] = [of(number, false), of(end, true)];
+        if (one && two) {
+          const wedge = document.createElementNS("http://www.w3.org/2000/svg", "path"), [near, far] = bar.swell === "<" ? [0, 6] : [6, 0], y = under - 5;
+          wedge.setAttribute("d", `M${one.x} ${y - near}L${two.x + 10} ${y - far}M${one.x} ${y + near}L${two.x + 10} ${y + far}`);
+          wedge.setAttribute("class", "wedge");
+          drawing.append(wedge);
+        }
+      }
+      if (bar.loud && bar.loud !== lately) { lately = bar.loud; const spot = of(number, false); if (spot) texts.push({ x: spot.x, y: under, text: bar.loud, kind: "loud" }); }
       if (bar.phrase === undefined) continue;
       const [one, two] = [of(number, false), of(Math.min(bar.phrase - from, bars.length - 1), true)];
       if (!one || !two) continue;
@@ -240,6 +287,7 @@ export class Sheet {
     const { clientWidth: width, clientHeight: height } = this.root;
     if (!width || !height) return;
     this.scale = Math.min(this.wide < 260 ? Math.min(2.6, (width * 0.9 || 1) / this.wide) : width < 500 ? 1.5 : 1.9, height / this.box.height, Math.max(0.8, (width / this.wide) || 1) * 2.6);
+    if (this.whole) this.scale = Math.min(this.scale, Math.max(0.42, (width - 24) / this.wide));
     this.drawing.setAttribute("viewBox", `0 ${this.box.y} ${this.wide} ${this.box.height}`);
     this.drawing.setAttribute("width", String(this.wide * this.scale));
     this.drawing.setAttribute("height", String(this.box.height * this.scale));
@@ -271,5 +319,5 @@ export class Sheet {
     for (const element of this.elements.get(id) ?? []) { element.classList.remove("good", "missed"); if (state) element.classList.add(state); }
   }
   /** Hides the marker, for a picture that nobody has to follow. */
-  still() { this.marker?.setAttribute("visibility", "hidden"); }
+  still() { this.marker?.setAttribute("visibility", "hidden"); this.whole = true; this.fit(); this.go(this.last, false); }
 }

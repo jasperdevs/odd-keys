@@ -17,6 +17,7 @@
 .sheet .name { height: auto; font-size: 14px; font-weight: 700; fill: var(--main); }
 .sheet .chord { font-size: 15px; font-weight: 700; text-anchor: middle; }
 .sheet .loud { font: italic 700 22px Georgia, serif; }
+.sheet .word { font: italic 600 15px var(--font-text); text-anchor: start; } .sheet .end { text-anchor: end; } .sheet .wedge { fill: none; stroke: currentColor; stroke-width: 1.6; }
 .sheet .bar { font-size: 10px; fill: var(--quiet); text-anchor: start; }
 
 

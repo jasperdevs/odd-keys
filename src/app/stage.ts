@@ -31,7 +31,7 @@ export type Wants =
 /** Where the answers lie on the piano, for somebody who doesn't look at the screen. A long list would only be noise. */
 export const choicesAloud = (labels: string[]) => {
   const all = labels.map((label) => label.replace(/[.?!]$/, ""));
-  return all.length < 2 ? "" : all.length === 2 ? `Low keys: ${all[0]}. High keys: ${all[1]}.` : all.length === 3 ? `Low keys: ${all[0]}. Middle: ${all[1]}. High keys: ${all[2]}.` : "";
+  return all.length < 2 ? "" : all.length === 2 ? `Low keys: ${all[0]}. High keys: ${all[1]}.` : all.length === 3 ? `Low keys: ${all[0]}. Middle: ${all[1]}. High keys: ${all[2]}.` : all.length === 4 ? `From low to high: ${all.join(". ")}.` : "";
 };
 
 class Stage {
@@ -45,8 +45,13 @@ class Stage {
   readonly dots = el("div", { class: "dots", "aria-hidden": "true" });
   readonly page = el("div", { class: "page" });
   readonly teacher = new Teacher();
+  readonly lost = el("button", { type: "button", class: "lost", hidden: true, title: "Explain it another way (?)", onclick: (event: Event) => { (event.currentTarget as HTMLElement).blur(); this.onLost?.(); } }, "I'm lost");
+  private lostWhat: (() => void) | null = null;
+  /** Explains the step another way. The button is only there while a step runs. */
+  get onLost() { return this.lostWhat; }
+  set onLost(what) { this.lostWhat = what; this.lost.hidden = !what; }
   readonly closeup = new Closeup();
-  readonly scene = el("div", { class: "scene" }, el("div", { class: "lesson-head" }, el("button", { type: "button", class: "face", "aria-label": "Say it again", title: "Say it again", onclick: () => voice.say(this.said) }, this.teacher.root), el("div", { class: "words" }, this.title, this.text, this.note)), this.middle, this.dots);
+  readonly scene = el("div", { class: "scene" }, el("div", { class: "lesson-head" }, el("button", { type: "button", class: "face", "aria-label": "Say it again", title: "Say it again", onclick: () => voice.say(this.said) }, this.teacher.root), el("div", { class: "words" }, this.title, this.text, this.note), this.lost), this.middle, this.dots);
   /** What the teacher said last on this screen. */
   private said = "";
   readonly board = el("div", { class: "board" }, el("div", { class: "board-inner" }, this.falling.canvas, this.keyboard.root));
@@ -175,7 +180,7 @@ class Stage {
           if (down && this.pedalGoesOn && now() >= open && input.held.size === 0) pick(main);
         });
         // Whoever knows the way has chosen by now. The others hear it.
-        if (choices.length > 1) void voice.ready().then(() => { if (!life.ended) { const hear = after(2200, () => { if (!this.said.includes("Low keys")) voice.next(choicesAloud(choices.map(({ label }) => label))); }); life.atEnd(() => clearTimeout(hear)); } });
+        if (choices.length > 1) void voice.ready().then(() => { if (!life.ended) { const hear = after(2200, () => { if (!/Low keys|From low/.test(this.said)) voice.next(choicesAloud(choices.map(({ label }) => label))); }); life.atEnd(() => clearTimeout(hear)); } });
         const reminder = after(900, () => { if (!free && input.pedalDown) this.tell("Lift the pedal first."); });
         life.atEnd(() => clearTimeout(reminder));
         const keys = (event: KeyboardEvent) => {

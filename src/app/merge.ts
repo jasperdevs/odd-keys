@@ -21,6 +21,8 @@ export function merge(a: Progress, b: Progress): Progress {
     notes: latest(now.notes, before.notes),
     // How you play is learned step by step, so the side that saw more of it counts.
     mind: (before.mind?.seen ?? 0) > (now.mind?.seen ?? 0) ? before.mind : now.mind,
+    // The side that read more knows the level better.
+    reader: { ...((before.reader?.lines ?? 0) > (now.reader?.lines ?? 0) ? before.reader : now.reader), best: Math.max(a.reader?.best ?? 0, b.reader?.best ?? 0) },
     days: [...new Set([...before.days, ...now.days])].sort(),
     minutes: Math.max(a.minutes, b.minutes), xp: Math.max(a.xp ?? 0, b.xp ?? 0), runs: Math.max(a.runs, b.runs), rush: Math.max(a.rush, b.rush), welcomed: a.welcomed || b.welcomed,
     own: Object.fromEntries([...new Set([...Object.keys(a.own), ...Object.keys(b.own)])].map((id) => [id, Math.abs(a.own[id] ?? 0) >= Math.abs(b.own[id] ?? 0) ? a.own[id] : b.own[id]])),

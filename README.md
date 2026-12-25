@@ -7,7 +7,7 @@
   <br />
   A piano course in your browser. A teacher tells you what to play, listens, and says what went wrong.
   <br />
-  119 lessons and 33 songs, from the first key to Bach's Prelude in C.
+  162 lessons and 37 songs, from the first key to the beginning of the Moonlight Sonata.
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
     </td>
     <td width="50%" valign="top">
       <img src="public/assets/pictures/songs-light.webp" alt="" width="100%" />
-      <strong>33 songs, and your own</strong><br />
+      <strong>37 songs, and your own</strong><br />
       Open a MIDI file and practice it one hand at a time.
     </td>
   </tr>
@@ -46,6 +46,14 @@
 ## It learns how you play
 
 A small model in your browser learns from every key which notes, moves, and rhythms are hard for you. It chooses what comes next, how often, and how fast, and it writes short exercises from your own mistakes. **Made for you** is a new lesson each time, with a piece composed for what you can do. **Catch me up** brings back what you learned, after a break or whenever you like. **You** shows your time, your rating, and which notes you can read. Nothing leaves your computer. The code is in [`src/app/mind.ts`](src/app/mind.ts).
+
+## When it gets hard
+
+- **I'm lost** explains the same thing another way, shows it, and makes it smaller. It is on the screen and in the menu on the lowest key.
+- **Hear yourself** plays back what you just played, and then how it is written.
+- **Fix a bit** repeats the bars you choose. After two good runs it gets faster, after two weak ones slower.
+- **Read new music** writes a new line each time, as hard as you can read right now.
+- **Look up a sign** shows every mark on the page and the lesson that explains it.
 
 ## Connect your piano
 
@@ -84,10 +92,10 @@ npm run dev
 |---|---|
 | `npm test` | Every bar adds up, every reach fits a hand, Bluetooth packets, MIDI files |
 | `npm run build && npm run test:app` | Connecting, the pause key, MIDI files, no internet |
-| `npm run test:course` | A robot plays all 119 lessons on a pretended piano, in about 3 minutes |
+| `npm run test:course` | A robot plays all 162 lessons on a pretended piano, in about 6 minutes |
 | `npm run pictures` | Takes the pictures above from the app |
 
-The lessons are in [`src/content/course.ts`](src/content/course.ts), with sheet music in [`reading.ts`](src/content/reading.ts) and both hands in [`hands.ts`](src/content/hands.ts). The songs are in [`src/content/songs.ts`](src/content/songs.ts). All are plain text, so a new song is a few lines.
+The lessons are in [`src/content/course.ts`](src/content/course.ts), with sheet music in [`reading.ts`](src/content/reading.ts) both hands in [`hands.ts`](src/content/hands.ts), scales and other kinds of music in [`technique.ts`](src/content/technique.ts), and harder pieces in [`pieces.ts`](src/content/pieces.ts). The songs are in [`src/content/songs.ts`](src/content/songs.ts). All are plain text, so a new song is a few lines.
 
 ## Contributing
 

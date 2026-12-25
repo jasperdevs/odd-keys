@@ -11,6 +11,9 @@
 
 export type Hand = "r" | "l";
 export type Hands = Hand | "b";
+/** Written behind a note: ' is short, > is strong, _ is held, and ^ is a fermata. */
+export type Touch = "'" | ">" | "_" | "^";
+export type Loud = "pp" | "p" | "mp" | "mf" | "f" | "ff";
 export type Length = "w" | "h" | "q" | "e" | "s" | "t";
 
 export const QUARTER = 48;
@@ -33,8 +36,12 @@ export interface SongText {
   left?: string | string[];
   /** Chord names above the bars, "C F|G C". */
   chords?: string;
-  /** Loud or soft, bar by bar: \"f|p\". */
+  /** Loud or soft, bar by bar: "f|p". Also pp, mp, mf, and ff, and < or > for bars that grow or fade. */
   dynamics?: string;
+  /** What else stands above a bar, counted from 1: "open" and "close" for a repeat, "1." and "2." for its endings, and words such as "Andante" or "Fine". */
+  marks?: Record<number, string[]>;
+  /** The bars in the order they are played, if that isn't how they are written: "1-4 1-3 5". */
+  order?: string;
   /** Bars that belong to one breath: \"1-2 3-4\". */
   phrases?: string;
   /** Meant to be played with the pedal. The lesson says when to change it. */
@@ -55,6 +62,7 @@ export interface Sign {
   /** The rest fills its bar. */
   whole: boolean;
   tied: boolean;
+  touch: Touch[];
   /** The number of the Note for each name. */
   notes: number[];
 }
@@ -69,9 +77,11 @@ export interface Note {
   start: number;
   ticks: number;
   finger?: number;
+  /** It has an accent. */
+  strong?: boolean;
 }
 
-export interface Bar { loud?: "f" | "p"; /** The last bar of the phrase that starts here. */ phrase?: number;
+export interface Bar { loud?: Loud; /** It grows or fades. */ swell?: "<" | ">"; marks?: string[]; /** Which written bar this is, if the piece repeats some. */ page?: number; /** The last bar of the phrase that starts here. */ phrase?: number;
   start: number;
   ticks: number;
   signs: Sign[];
@@ -108,7 +118,7 @@ export const isBlack = (midi: number) => [1, 3, 6, 8, 10].includes(midi % 12);
 /** F♯ instead of F#, for people. */
 export const pretty = (name: string) => name.replace("#", "♯").replace(/([A-G])b/, "$1♭").replace(/\d/, "");
 
-const token = /^(R|r|[A-G](?:#|b)?\d(?:\+[A-G](?:#|b)?\d)*)([whqest])?(\.?)(~?)(?:\/([1-5]+))?$/;
+const token = /^(R|r|[A-G](?:#|b)?\d(?:\+[A-G](?:#|b)?\d)*)([whqest])?(\.?)(~?)(['>_^]*)(?:\/([1-5]+))?$/;
 
 export function read(text: SongText): Score {
   const time = text.time ?? [4, 4];
@@ -133,7 +143,7 @@ export function read(text: SongText): Score {
         for (const word of words) {
           const found = token.exec(word);
           if (!found) throw new Error(`${where(bar)}: can't read "${word}"`);
-          const [, what, len, dot, tie, fingers] = found;
+          const [, what, len, dot, tie, touch, fingers] = found;
           const whole = what === "R";
           if (len) { length = len as Length; dots = dot ? 1 : 0; }
           const names = what === "R" || what === "r" ? [] : what.split("+");
@@ -146,7 +156,8 @@ export function read(text: SongText): Score {
               if (tie) stillOpen.set(name, before);
               return before.id;
             }
-            const note: Note = { id: notes.length, midi: midiOf(name), name, hand, bar, start: at, ticks: long };
+            const note: Note = { id: notes.length, midi: midiOf(name), name, hand, bar, start: at, ticks: touch.includes("'") ? long / 2 : long };
+            if (touch.includes(">")) note.strong = true;
             if (fingers) note.finger = Number(fingers[i]);
             notes.push(note);
             if (tie) stillOpen.set(name, note);
@@ -156,7 +167,7 @@ export function read(text: SongText): Score {
           if (open.size && !names.some((name) => open.has(name))) throw new Error(`${where(bar)}: a tie leads nowhere`);
           open = stillOpen;
           bars[bar] ??= { start, ticks: 0, signs: [], chords: [] };
-          bars[bar].signs.push({ hand, voice, bar, start: at, ticks: long, length: whole ? "w" : length, dots: whole ? 0 : dots, names, whole, tied: !!tie, notes: ids });
+          bars[bar].signs.push({ hand, voice, bar, start: at, ticks: long, length: whole ? "w" : length, dots: whole ? 0 : dots, names, whole, tied: !!tie, touch: [...touch] as Touch[], notes: ids });
           at += long;
         }
         const sum = at - start;
@@ -168,14 +179,46 @@ export function read(text: SongText): Score {
       if (open.size) throw new Error(`${text.id}: ends with a tie`);
     });
   }
-  text.dynamics?.split("|").forEach((loud, bar) => { if (bars[bar] && loud.trim()) bars[bar].loud = loud.trim() as "f" | "p"; });
+  text.dynamics?.split("|").forEach((loud, bar) => { const what = loud.trim(); if (!bars[bar] || !what) return; if (what === "<" || what === ">") bars[bar].swell = what; else bars[bar].loud = what as Loud; });
+  for (const [bar, marks] of Object.entries(text.marks ?? {})) bars[Number(bar) - 1].marks = marks;
   text.phrases?.split(" ").forEach((phrase) => { const [first, final] = phrase.split("-").map(Number); if (bars[first - 1]) bars[first - 1].phrase = final - 1; });
   text.chords?.split("|").forEach((part, bar) => { if (bars[bar]) bars[bar].chords = part.trim().split(/\s+/).filter(Boolean); });
+  if (text.order) unfold(bars, notes, text.order);
   const last = bars[bars.length - 1];
   return {
     id: text.id, title: text.title, by: text.by, key: text.key ?? "C", time, bpm: text.bpm, pickup: !!text.pickup, pedal: !!text.pedal,
     bars, notes, ticks: last.start + last.ticks, written: true,
   };
+}
+
+/** Puts the bars in the order in which they are played. Repeated ones come again, with notes of their own. */
+function unfold(bars: Bar[], notes: Note[], order: string): void {
+  const written = bars.splice(0), all = notes.splice(0);
+  const pages = order.trim().split(/\s+/).flatMap((part) => { const [from, to = from] = part.split("-").map(Number); return Array.from({ length: to - from + 1 }, (_, i) => from - 1 + i); });
+  let start = 0;
+  for (const page of pages) {
+    const bar = written[page], at = bars.length, away = start - bar.start;
+    const mine = new Map(all.filter((note) => note.bar === page).map((note) => { const copy = { ...note, id: notes.length, bar: at, start: note.start + away }; notes.push(copy); return [note.id, copy.id]; }));
+    bars.push({ ...bar, page, start, signs: bar.signs.map((sign) => ({ ...sign, bar: at, start: sign.start + away, notes: sign.notes.map((id) => mine.get(id) ?? id) })) });
+    start += bar.ticks;
+  }
+}
+const levels: Record<Loud, number> = { pp: 0.24, p: 0.36, mp: 0.48, mf: 0.6, f: 0.74, ff: 0.86 };
+/** How hard a note is played, from 0 to 1, as the marks say. The left hand stays below the tune. */
+export function strength(score: Score, { bar, start, hand, strong }: Note): number {
+  const { bars } = score;
+  const before = (at: number) => { for (let i = at; i >= 0; i--) if (bars[i].loud) return levels[bars[i].loud!]; return 0.6; };
+  let level = before(bar);
+  const { swell } = bars[bar];
+  if (swell) {
+    let from = bar, to = bar;
+    while (bars[from - 1]?.swell === swell) from--;
+    while (bars[to + 1]?.swell === swell) to++;
+    const goal = bars[to + 1]?.loud ? levels[bars[to + 1].loud!] : level + (swell === "<" ? 0.24 : -0.24);
+    const begins = bars[from].start, ends = bars[to].start + bars[to].ticks;
+    level += (goal - level) * ((start - begins) / (ends - begins));
+  }
+  return Math.min(1, Math.max(0.12, level * (hand === "l" ? 0.7 : 1) + (strong ? 0.16 : 0)));
 }
 
 /** The keys that are pressed at the same time. */

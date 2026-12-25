@@ -3,11 +3,13 @@ import { handsOf, learn } from "./learn.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
 import { FIRST, LAST, type Light } from "./keyboard.ts";
-import { barName, beatMode, brief, explain, explained, jam, listen, review, waitMode, type Help, type Outcome } from "./practice.ts";
+import { barName, beatMode, brief, explain, explained, hearBoth, jam, listen, review, waitMode, type Help, type Outcome } from "./practice.ts";
 import { Deck, isSlow, learned, notice, paced, patience, ran, took } from "./adapt.ts";
 import { chance, neediest, outlook, speedFor, timesNeeded, twin } from "./mind.ts";
 import { after, now } from "./clock.ts";
 import { count, levelOf } from "./rating.ts";
+import { fixBars } from "./fix.ts";
+import { pictureOf, type Picture } from "./pictures.ts";
 import { hardest, isGood, showResult } from "./result.ts";
 import { isBlack, letterOf, midiOf, nameOf, pick, pretty, read, type Hand, type Hands, type Score } from "./score.ts";
 import type { Scope } from "./scope.ts";
@@ -19,11 +21,11 @@ import { voice } from "./voice.ts";
 import { knew, progress, save, saveSettings, settings } from "./store.ts";
 
 /** Music can be a song's Score, or a few bars written down right in the lesson. */
-export type Music = Score | { right?: string | string[]; left?: string | string[]; time?: [number, number]; key?: string; bpm?: number; chords?: string; pedal?: boolean; dynamics?: string; phrases?: string };
+export type Music = Score | { right?: string | string[]; left?: string | string[]; time?: [number, number]; key?: string; bpm?: number; chords?: string; pedal?: boolean; dynamics?: string; phrases?: string; marks?: Record<number, string[]>; order?: string };
 
 interface Said { title: string; text?: string; /** What the hands should do, said out loud the first time. */ heed?: string; /** Which time this is. */ round?: Round; /** Only a last look, so once is enough. */ once?: boolean; /** The question at the end of a lesson: do you know it now? The number says which try this is. */ check?: number; /** The lesson that this check is about, when it comes back on a later day. */ from?: string }
 /** Whether the step that just ended went well, without help. "instead" is the first wrong key. */
-export const went: { well: boolean; instead: number | null; /** Cards that were wrong or needed help. */ missed: string[] } = { well: true, instead: null, missed: [] };
+export const went: { well: boolean; instead: number | null; /** Cards that were wrong or needed help. */ missed: string[]; /** What is asked right now: a note, a letter, a chord, or a key. */ asked: string | null } = { well: true, instead: null, missed: [], asked: null };
 /** A check is passed with 9 of 10 right. In a short one everything has to be right. */
 const passed = (asked: number) => went.missed.length <= Math.floor(asked / 10);
 /** Cards of one kind: what to ask, how often, and in which order depends on what you know. */
@@ -39,7 +41,7 @@ function deckOf(kind: string, pool: string[], step: { once?: boolean; check?: nu
 }
 export type Step =
   /** Something to know. Any key goes on. */
-  | (Said & { do: "say"; light?: (number | string | Light)[]; sheet?: Music; names?: boolean; play?: Music; button?: string })
+  | (Said & { do: "say"; light?: (number | string | Light)[]; sheet?: Music; names?: boolean; /** Without the time signature. */ plain?: boolean; /** A drawing of the body or the hands. */ picture?: Picture; play?: Music; button?: string })
   /** Press these keys, one after the other, or all at once. */
   | (Said & { do: "press"; keys: string; hand?: Hand; together?: boolean; dark?: boolean; velocity?: number })
   /** Find every key with this letter, or groups of black keys. */
@@ -67,6 +69,8 @@ export type Step =
   | (Said & { do: "jam"; music: Music; keys: string })
   /** Play it with the beat. */
   | (Said & { do: "beat"; music: Music; hands?: Hands; bars?: [number, number]; speed?: number; help?: Help; anyKey?: boolean; names?: boolean; view?: "sheet" | "falling" | "both"; balance?: boolean; exact?: boolean; /** How often you did this one already. */ tries?: number; /** And how often it went well. */ goods?: number })
+  /** A few bars again and again, faster as soon as they go well. */
+  | (Said & { do: "fix"; music: Music; hands?: Hands; bars: [number, number]; speed: number; goal: number; view?: "sheet" | "falling" | "both" })
   /** Soft and loud. */
   | (Said & { do: "force"; pattern: string })
   /** Long and joined, or short. */
@@ -195,6 +199,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
   stage.clear();
   went.well = true;
   went.missed = [];
+  went.asked = null;
   if (step.do === "learn") return learn(step.music, step);
   stage.say(step.title, step.text, aloud(step));
   stage.menuKey(true);
@@ -202,7 +207,8 @@ export async function run(given: Step, scope: Scope): Promise<More> {
   switch (step.do) {
     case "say": {
       if (step.light) { if (!step.sheet) stage.zoom(step.light.map(keyOf).map((one) => (typeof one === "number" ? one : one.midi))); stage.light(step.light.map(keyOf)); }
-      if (step.sheet) { stage.show("sheet"); const score = musicOf(step.sheet); stage.sheet.draw(score, { hands: handsOf(score), names: step.names, ...explained() }); stage.sheet.still(); }
+      if (step.sheet) { stage.show("sheet"); const score = musicOf(step.sheet); stage.sheet.draw(score, { hands: handsOf(score), names: step.names, ...explained(), ...(step.plain ? { time: false } : {}) }); stage.sheet.still(); }
+      if (step.picture) stage.show("own", pictureOf(step.picture));
       if (step.play) {
         const score = musicOf(step.play);
         const life = scope.child();
@@ -224,6 +230,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       if (step.together) { await holdAll(scope, lights, step.dark); return; }
       for (const [i, light] of lights.entries()) {
         stage.count(i, lights.length);
+        went.asked = parts[i][0];
         await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: /[A-G]b/.test(step.keys), aloud: alone ? undefined : `${pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))}${i === 0 && light.finger ? `, finger ${light.finger}` : ""}` });
         stage.tell("");
       }
@@ -256,6 +263,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       for (let letter = deck.next(); letter; letter = deck.next()) {
         stage.count(deck.asked - 1, deck.asked + deck.left);
         const asked = now();
+        went.asked = letter;
         big.textContent = pretty(`${letter}4`);
         const pitch = midiOf(`${letter}4`) % 12;
         const flat = letter.includes("b");
@@ -278,6 +286,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       for (let name = deck.next(); name; name = deck.next()) {
         stage.count(deck.asked - 1, deck.asked + deck.left);
         const asked = now();
+        went.asked = name;
         const midi = midiOf(name);
         const hand: Hand = midi >= 60 && step.key !== "bass" ? "r" : "l";
         const score = read({ id: "note", title: "one note", by: "", bpm: 60, [hand === "r" ? "right" : "left"]: `${name}w` });
@@ -361,6 +370,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       const shown = new Set<string>();
       for (let name = deck.next(); name; name = deck.next()) {
         stage.count(deck.asked - 1, deck.asked + deck.left);
+        went.asked = name;
         stage.menuKey(!chordOf(name).includes(settings.low % 12));
         big.textContent = name.replace("#", "♯").replace(/^([A-G])b/, "$1♭");
         const pitches = chordOf(name);
@@ -453,6 +463,12 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       return;
     }
     case "beat": return beat(step, scope);
+    case "fix": {
+      const score = musicOf(step.music);
+      const reached = await fixBars(scope, { score, hands: step.hands ?? handsOf(score), from: step.bars[0] - 1, to: step.bars[1] - 1, speed: step.speed, goal: step.goal, runs: 8, fingers: true, view: step.view, inLesson: true });
+      went.well = reached >= step.goal;
+      return;
+    }
     case "jam": {
       const keys = words(step.keys).map(midiOf);
       stage.zoom(keys, /[A-G]b/.test(step.keys));
@@ -596,14 +612,15 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   if (!step.anyKey) ran(outcome.share);
   learned("timing", outcome.rhythm);
   if (!step.anyKey && hands !== "b") learned(hands === "l" ? "left" : "right", outcome.share);
-  const next = await showResult(scope, { outcome, score, from, to, speed, slower, result, title, text, onlyBar: !step.anyKey, tries: step.tries, goods: step.goods, need: step.once ? 1 : runsNeeded(step) });
+  const next = await showResult(scope, { outcome, score, from, to, speed, slower, result, title, text, onlyBar: !step.anyKey, tries: step.tries, goods: step.goods, need: step.once ? 1 : runsNeeded(step), hear: step.anyKey ? undefined : () => hearBoth(scope, { score, hands, from, to, speed, fingers: true, view: step.view }, outcome.take!) });
   if (next === "on") return;
   const again: Step = { ...step, exact: true, tries: (step.tries ?? 0) + 1, goods: isGood(outcome) ? (step.goods ?? 0) + 1 : 0, speed: next === "slower" ? slower : speed };
   if (next !== "bar") return [again];
   const bar = barName(score, hardest(outcome)!);
-  const alone: Step = { do: "play", music: step.music, hands, bars: [hardest(outcome)! + 1, hardest(outcome)! + 1], view: step.view, extra: true, title: `Only bar ${bar}`, text: "Slowly. Twice in a row without a wrong key." };
-  const around: Step = { ...alone, bars: [Math.max(from + 1, hardest(outcome)!), Math.min(to + 1, hardest(outcome)! + 2)], title: `Bar ${bar} and its neighbors`, text: "Now into it and out of it again." };
-  return [alone, { ...alone, text: "Again." }, around, again];
+  const at = hardest(outcome)! + 1;
+  const alone: Step = { do: "fix", music: step.music, hands, bars: [at, at], speed: slower, goal: speed, view: step.view, title: `Fix bar ${bar}`, text: "Only this bar, again and again." };
+  const around: Step = { do: "play", music: step.music, hands, bars: [Math.max(from + 1, at - 1), Math.min(to + 1, at + 1)], view: step.view, extra: true, title: `Bar ${bar} and its neighbors`, text: "Now into it and out of it again." };
+  return [alone, around, again];
 }
 /** Whether the tune was louder than what accompanies it. */
 function balance({ touch }: Outcome): { good: boolean; text: string } {

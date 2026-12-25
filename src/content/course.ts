@@ -1,13 +1,17 @@
 /** The course: from the first key to whole pieces. Every lesson has one new thing, and ends with playing it. */
 import type { Step } from "../app/steps.ts";
 import { bothHands, leftHand } from "./hands.ts";
+import { signsOnPage } from "./page.ts";
 import { reading } from "./reading.ts";
+import { harderUnit } from "./pieces.ts";
 import { preludeChords, song } from "./songs.ts";
+import { more, technique } from "./technique.ts";
 
 export interface Lesson { id: string; title: string; about: string; minutes: number; steps: Step[]; song?: string; /** Lessons that a warm-up brings back. */ back?: string[] }
 export interface Unit { id: string; title: string; about: string; lessons: Lesson[] }
 
 const C = "C4/1 D4/2 E4/3 F4/4 G4/5";
+const harder = harderUnit(song);
 
 const leftBuns = "E3h/3 D3/4|C3w/5|E3h/3 D3/4|C3w/5|C3q/5 C3 C3 C3|D3/4 D3 D3 D3|E3h/3 D3/4|C3w/5";
 
@@ -22,7 +26,8 @@ export const units: Unit[] = [
           { do: "ends", end: "low", title: "Press the lowest key", text: "It is the very first one on the left. On the left, notes are low." },
           { do: "ends", end: "high", title: "Now the highest one", text: "All the way to the right. On the right, notes are high." },
           { do: "ask", title: "Which way do notes get higher?", text: "Press a key on the side you mean.", answers: ["To the left", "To the right"], right: 1, why: "Right is higher, left is lower. Always." },
-          { do: "say", title: "The lowest key opens the menu", text: "While you play, the very first key on the left pauses the lesson. From there you can go back, skip, or stop. Nothing here is locked, and mistakes cost nothing." },
+          { do: "say", title: "The lowest key opens the menu", text: "While you play, the very first key on the left pauses the lesson. From there you can go back, skip, or stop." },
+          { do: "say", title: "When you are lost", text: "Click I'm lost, or find it in that menu. OddKeys then explains it another way and makes it smaller. Nobody counts how often." },
         ],
       },
       {
@@ -38,7 +43,7 @@ export const units: Unit[] = [
       {
         id: "sit", title: "Sit well", about: "Bench, shoulders, heavy arms", minutes: 2,
         steps: [
-          { do: "say", title: "Move the bench", text: "Sit on the front half, feet flat on the floor. Your elbows are level with the keys, or a little higher. Sit far enough back that they hang freely." },
+          { do: "say", picture: "sit", title: "Move the bench", text: "Sit on the front half, feet flat on the floor. Your elbows are level with the keys, or a little higher. Sit far enough back that they hang freely." },
           { do: "say", title: "Let your shoulders fall", text: "Lift them, hold, and drop them. Raised shoulders, a tight jaw, or a stiff thumb are signs of tension. Breathe out and let go." },
           { do: "say", title: "Pain is a stop sign", text: "If anything hurts, tingles, or goes numb, stop for today. If it stays or comes back, see a doctor." },
           { do: "press", keys: "E4 E4 E4", hand: "r", once: true, title: "Heavy arm, soft wrist", heed: "Middle finger. Let the arm sink in, then let the wrist float up.", text: "Let the arm sink into the key with your middle finger, three times. Then let the wrist float up." },
@@ -47,7 +52,7 @@ export const units: Unit[] = [
       {
         id: "black-tune", title: "A tune on black keys", about: "Music in your first 10 minutes", minutes: 4, song: "buns-black",
         steps: [
-          { do: "say", title: "Before you play", text: "Is the bench right? Are the shoulders down? Then lay three fingers on the three black keys." },
+          { do: "say", picture: "sit", title: "Before you play", text: "Is the bench right? Are the shoulders down? Then lay three fingers on the three black keys." },
           { do: "press", keys: "F#4/2 G#4/3 A#4/4", hand: "r", title: "Three black keys", text: "The thumb is 1, so use fingers 2, 3, and 4. You will hear the names of the keys, but you don't need them yet." },
           { do: "press", keys: "A#3/2 G#3/3 F#3/4", hand: "l", title: "The same with your left hand", text: "Fingers 2, 3, and 4 again. Now finger 2 is on the right." },
           { do: "play", music: song("buns-black"), help: "lit", view: "falling", title: "Hot Cross Buns", text: "Start on the highest of the three. The next note waits for you." },
@@ -102,7 +107,7 @@ export const units: Unit[] = [
       {
         id: "loose-hand", title: "A loose hand", about: "Four small tests for your body", minutes: 3,
         steps: [
-          { do: "say", title: "Let one arm hang", text: "Look at the hand. The fingers are slightly curved, without any effort. Bring exactly that hand to the keys." },
+          { do: "say", picture: "curve", title: "Let one arm hang", text: "Look at the hand. The fingers are slightly curved, without any effort. Bring exactly that hand to the keys." },
           { do: "say", title: "Does your arm fall?", text: "Rest one forearm on the other hand. Now take that hand away. A loose arm drops at once. If it stays up, it was tense." },
           { do: "say", title: "Make an O", text: "Touch your thumb with each fingertip, one after the other. The fingertip stays round and doesn't cave in." },
           { do: "press", keys: "E4/3 E4/3 E4/3", hand: "r", once: true, title: "How little is enough?", heed: "Press E, then hold it with as little force as you can.", text: "Press the key and hold it. Now relax until it nearly comes up. That little force is enough." },
@@ -112,7 +117,7 @@ export const units: Unit[] = [
       {
         id: "fingers", title: "Fingers have numbers", about: "Five fingers on five keys", minutes: 6,
         steps: [
-          { do: "say", title: "Your thumb is 1", text: "Then come 2, 3, 4, and the little finger is 5. Curve your hand as if you held an orange, and keep your wrist loose and about level with your hand.", light: [{ midi: 60, finger: 1 }, { midi: 62, finger: 2 }, { midi: 64, finger: 3 }, { midi: 65, finger: 4 }, { midi: 67, finger: 5 }] },
+          { do: "say", picture: "fingers", title: "Your thumb is 1", text: "Then come 2, 3, 4, and the little finger is 5. Curve your hand as if you held an orange, and keep your wrist loose and about level with your hand.", light: [{ midi: 60, finger: 1 }, { midi: 62, finger: 2 }, { midi: 64, finger: 3 }, { midi: 65, finger: 4 }, { midi: 67, finger: 5 }] },
           { do: "press", keys: C, hand: "r", title: "Thumb on middle C", heed: "Thumb on middle C, one finger for each key.", text: "One finger for each key, 1 to 5. OddKeys hears keys, not fingers, so check the fingers yourself." },
           { do: "press", keys: "G4/5 F4/4 E4/3 D4/2 C4/1", hand: "r", title: "And back down", text: "Rest the other fingers lightly on their keys. Don't press them, and don't lift them high." },
           { do: "press", keys: "C4/1 E4/3 D4/2 F4/4 E4/3 G4/5 F4/4 D4/2 C4/1", hand: "r", title: "A bit of zigzag", text: "Fingers 4 and 5 often feel weak at first. Don't press harder. Let the hand move with them." },
@@ -774,11 +779,6 @@ export const units: Unit[] = [
           { do: "learn", music: song("canon"), speeds: [0.5, 0.7], intro: "D major has 2 sharps: F sharp and C sharp. The highest note is A, on a small line above the staff. Change the pedal with every left hand note." },
         ],
       },
-    ],
-  },
-  {
-    id: "pieces", title: "Real pieces", about: "What you wanted a piano for. Most people need many weeks here, and that is normal.",
-    lessons: [
       {
         id: "sixteenths", title: "Sixteenth notes", about: "Four for every beat", minutes: 4,
         steps: [
@@ -788,6 +788,14 @@ export const units: Unit[] = [
           { do: "beat", music: { right: "C4s/1 D4/2 E4/3 F4/4 G4q/5 G4s/5 F4/4 E4/3 D4/2 C4q/1|C4s/1 D4/2 E4/3 D4/2 C4e/1 E4/3 G4s/5 F4/4 E4/3 D4/2 C4q/1", bpm: 50 }, speed: 0.8, view: "sheet", title: "With the beat", text: "Every one as long as the others." },
         ],
       },
+    ],
+  },
+  signsOnPage,
+  { ...technique, id: "scales", title: "First scales and arpeggios", about: "C, G, and D, evenly, and the first broken chords.", lessons: technique.lessons.slice(0, 5) },
+  more,
+  {
+    id: "pieces", title: "Real pieces", about: "What you wanted a piano for. Most people need many weeks here, and that is normal.",
+    lessons: [
       {
         id: "frere-round", title: "Frère Jacques, as a round", about: "Two hands, two tunes", minutes: 25, song: "frere-round",
         steps: [
@@ -865,16 +873,19 @@ export const units: Unit[] = [
           { do: "beat", music: song("prelude"), speed: 0.55, title: "All 35 bars", text: "Breathe out at every line. If your arm gets tired, stop and rest. You are playing Bach." },
         ],
       },
-      {
-        id: "on-your-own", title: "On your own", about: "How to learn any piece from here", minutes: 2,
-        steps: [
-          { do: "say", title: "You know how it works", text: "Listen. Take four bars. One hand, the other hand, both. Then the next four. Speed comes last." },
-          { do: "say", title: "Any song you like", text: "Under Songs you can open a MIDI file. OddKeys splits it into parts and waits for you, as it did here." },
-          { do: "say", title: "You're all set!", text: "Come back for the warm-up now and then, so that nothing gets rusty." },
-        ],
-      },
     ],
   },
+  { ...technique, title: "Every scale", about: "All the other keys, and playing faster without getting tight.", lessons: technique.lessons.slice(5) },
+  { ...harder, lessons: [...harder.lessons,
+    {
+      id: "on-your-own", title: "On your own", about: "How to learn any piece from here", minutes: 2,
+      steps: [
+        { do: "say", title: "You know how it works", text: "Listen. Take four bars. One hand, the other hand, both. Then the next four. Speed comes last." },
+        { do: "say", title: "Any song you like", text: "Under Songs you can open a MIDI file. OddKeys splits it into parts and waits for you, as it did here." },
+        { do: "say", title: "You're all set!", text: "Come back for the warm-up now and then, so that nothing gets rusty." },
+      ],
+    },
+  ] },
 ];
 
 export const lessons: Lesson[] = units.flatMap((unit) => unit.lessons);

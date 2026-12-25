@@ -8,7 +8,7 @@ import { stage } from "./stage.ts";
 import { sound } from "./sound.ts";
 
 export type Next = "slower" | "again" | "bar" | "on";
-export interface Shown { outcome: Outcome; score: Score; from: number; to: number; speed: number; slower: number; result: Result; title: string; text: string; onlyBar?: boolean; tries?: number; goods?: number; need?: number }
+export interface Shown { outcome: Outcome; score: Score; from: number; to: number; speed: number; slower: number; result: Result; title: string; text: string; onlyBar?: boolean; tries?: number; goods?: number; need?: number; /** Plays back what you played, and then how it goes. */ hear?: () => Promise<void> }
 export const isGood = (outcome: Outcome) => outcome.share >= 0.8 && outcome.rhythm >= 0.7;
 
 /** The bar with the most trouble, if one stands out. */
@@ -17,7 +17,7 @@ export function hardest(outcome: Outcome): number | null {
   return slips >= 2 && outcome.total.size > 1 ? bar : null;
 }
 
-export async function showResult(scope: Scope, { outcome, score, from, to, speed, slower, result, title, text: about, onlyBar = true, tries = 0, goods = 0, need = 1 }: Shown): Promise<Next> {
+export async function showResult(scope: Scope, { outcome, score, from, to, speed, slower, result, title, text: about, onlyBar = true, tries = 0, goods = 0, need = 1, hear }: Shown, seen = false): Promise<Next> {
   const good = isGood(outcome);
   // Once can be luck. The second time shows that it stays.
   const done = good && goods + 1 >= need;
@@ -27,11 +27,11 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
   const tooFast = outcome.share < 0.55 || tries - goods === 1;
   stage.clear();
   stage.menuKey(false);
-  if (good) sound.done(); else sound.over();
+  if (!seen) { if (good) sound.done(); else sound.over(); }
   const accuracy = Math.round(outcome.share * 100);
   // For the ear only what matters now: how well, one thing to change, and what comes next.
   const change = outcome.hit < 0.8 ? "" : outcome.late > outcome.early * 2 && outcome.rhythm < 0.85 ? "A bit late." : outcome.early > outcome.late * 2 && outcome.rhythm < 0.85 ? "A bit early." : "";
-  stage.say(title, text, `${accuracy} percent. ${change} ${done ? "Good." : good && !enough ? "Good. Once more." : enough ? "Enough for now." : tooFast ? "Slower." : "Again."}`);
+  stage.say(title, text, seen ? "Did you hear the difference?" : `${accuracy} percent. ${change} ${done ? "Good." : good && !enough ? "Good. Once more." : enough ? "Enough for now." : tooFast ? "Slower." : "Again."}`);
   stage.teacher.mood(good ? "proud" : "");
   const onTime = outcome.offs.filter((off) => Math.abs(off) <= outcome.close).length;
   const worst = onlyBar ? hardest(outcome) : null;
@@ -53,12 +53,16 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
       el("p", { class: "ends" }, el("span", {}, "early"), el("span", {}, "on the beat"), el("span", {}, "late")),
       outcome.held !== null ? el("p", {}, el("b", {}, "Length"), el("span", {}, outcome.held > 0.85 ? "Held as long as written" : `${Math.round(outcome.held * 100)}% held long enough`)) : ""),
     cells.length > 1 ? el("div", { class: "bars" }, ...cells) : ""));
-  // Never more than three, always at the same place: back a step on the left, the same again in the middle, on to the right.
+  // Always at the same place: hear it on the far left, then back a step, the same again, and on to the right.
   const slow = !good && !enough && tooFast;
-  const choices: { label: string; about?: string; main?: boolean; is: Next }[] = [
-    worst !== null && !slow ? { label: `Only bar ${barName(score, worst)}`, is: "bar" } : { label: "Slower", about: `${Math.round(slower * 100)}%`, main: slow, is: "slower" },
+  const choices: { label: string; about?: string; main?: boolean; is: Next | "hear" }[] = [
+    ...(hear && outcome.take && outcome.take.keys.length > 3 ? [{ label: "Hear yourself", about: "And how it goes", is: "hear" as const }] : []),
+    worst !== null && !slow ? { label: `Fix bar ${barName(score, worst)}`, is: "bar" } : { label: "Slower", about: `${Math.round(slower * 100)}%`, main: slow, is: "slower" },
     { label: "Again", about: `${Math.round(speed * 100)}%`, main: !done && !enough && (good || !tooFast), is: "again" },
     { label: "Go on", main: done || enough, is: "on" },
   ];
-  return choices[await stage.choose(scope, choices, { calm: true })].is;
+  const { is } = choices[await stage.choose(scope, choices, { calm: true })];
+  if (is !== "hear") return is;
+  await hear!();
+  return showResult(scope, { outcome, score, from, to, speed, slower, result, title, text: about, onlyBar, tries, goods, need, hear }, true);
 }

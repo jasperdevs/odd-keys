@@ -15,6 +15,7 @@ import { neediest } from "./mind.ts";
 import { nextRound, recap, repair } from "./rounds.ts";
 import { ENOUGH, lastTime, newPart, sittings } from "./sittings.ts";
 import { learn } from "./learn.ts";
+import { helpFor } from "./lost.ts";
 import { forecast, run, setLevel, went, type Step } from "./steps.ts";
 import { weakest, due, playedToday, progress, save, today, settings } from "./store.ts";
 
@@ -29,12 +30,12 @@ const LONG = 12 * 60_000;
 export type After = "home" | "again" | { lesson: string } | "left";
 export interface Top { progress(done: number, all: number): void; name(title: string, about: string): void }
 
-export async function menu(scope: Scope): Promise<"go" | "again" | "back" | "skip" | "leave"> {
+export async function menu(scope: Scope): Promise<"go" | "again" | "back" | "skip" | "leave" | "lost"> {
   sound.quiet();
   stage.clear();
   stage.say("Paused", "Press any key under the button you want.");
-  const chosen = await stage.choose(scope, [{ label: "Leave" }, { label: "One step back" }, { label: "This step again" }, { label: "Skip this" }, { label: "Keep going", main: true }], { lowest: 4 });
-  return (["leave", "back", "again", "skip", "go"] as const)[chosen];
+  const chosen = await stage.choose(scope, [{ label: "Leave" }, { label: "One step back" }, { label: "This step again" }, { label: "I'm lost", about: "Explain it" }, { label: "Skip this" }, { label: "Keep going", main: true }], { lowest: 5 });
+  return (["leave", "back", "again", "lost", "skip", "go"] as const)[chosen];
 }
 
 /** Steps where you play until something is done. These end with a sound. Playing with the beat has its own. */
@@ -66,6 +67,8 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   const keep = () => { progress.open[lesson.id] = at; progress.paused[lesson.id] = Date.now(); save(); };
   let resume: Step | null = null;
   let rested = began;
+  /** How often you were lost in each step. */
+  const confused = new Map<number, number>();
   const tally = { all: 0, well: 0 };
   // Checks that don't work yet, also after help. As long as there are some, the lesson isn't done.
   const shaky = new Set<string>();
@@ -102,7 +105,9 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
     let over = false;
     const life = scope.child();
     let menuOpen = false;
+    let lost = false;
     stage.onMenu = () => { menuOpen = true; life.end(); };
+    stage.onLost = () => { lost = true; life.end(); };
     stage.pedalGoesOn = lesson.id !== "pedal";
     try {
       const more = await run(rest, life);
@@ -123,10 +128,23 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       if (!extra.length) { at++; keep(); }
       if (finishes(step)) { stage.wants = { kind: "nothing" }; stage.light([]); cheer(bonus(went.well ? 10 : 5)); sound.done(); stage.teacher.mood("proud"); await settle(life); }
     } catch (error) {
-      if (!(error instanceof Stop) || scope.ended || !menuOpen) throw error;
-      stage.onMenu = null;
+      if (!(error instanceof Stop) || scope.ended || !(menuOpen || lost)) throw error;
+      stage.onMenu = stage.onLost = null;
       const bar = stage.bar;
-      const chosen = await menu(scope);
+      const chosen = lost ? "lost" : await menu(scope);
+      if (chosen === "lost") {
+        sound.quiet();
+        // It may have been over already, but was not understood.
+        if (over && !extra.length) at = Math.max(0, at - 1);
+        const often = (confused.get(at) ?? 0) + 1;
+        confused.set(at, often);
+        const root = often > 1 ? rootOf(step, lesson) : null;
+        const go = root ? await goBack(scope, root) : "help";
+        if (go === "there") { if (free) delete progress.open[lesson.id]; else keep(); return { lesson: root!.id }; }
+        extra = [...helpFor(step, went.asked, bar), ...(over ? extra : extra.slice(1))];
+        keep();
+        continue;
+      }
       if (chosen === "leave") { if (free) delete progress.open[lesson.id]; return "left"; }
       // Skipping means the whole exercise, with all its rounds.
       if (chosen === "skip") { if (!over && "check" in step && step.check) shaky.add(step.do); if (extra.length || !over) at++; extra = []; }
@@ -138,7 +156,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       }
       if (!resume && !over && chosen === "go") resume = rest;
       keep();
-    } finally { life.end(); }
+    } finally { life.end(); stage.onLost = null; }
   }
 
   top.progress(steps.length, steps.length);
@@ -177,6 +195,21 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   }
   const chosen = await stage.choose(scope, next && lesson.id !== "warm-up" ? [{ label: "Again" }, { label: "All lessons" }, { label: "Next lesson", about: next.title, main: true }] : [{ label: "Again" }, { label: "All lessons", main: true }], { calm: true });
   return chosen === 0 ? "again" : chosen === 2 && next ? { lesson: next.id } : "home";
+}
+
+/** The lesson where this kind of thing was new: the first one that asks for it. Null in that lesson itself, if nothing comes before it. */
+function rootOf(step: Step, lesson: Lesson): Lesson | null {
+  const here = lessons.findIndex((one) => one.id === lesson.id);
+  const all = here < 0 ? lessons.filter((one) => progress.lessons[one.id]) : lessons.slice(0, here);
+  const asked = went.asked;
+  const same = "pool" in step && asked ? all.find((one) => one.steps.some((other) => other.do === step.do && "pool" in other && other.pool.split(" ").includes(asked))) : undefined;
+  return same ?? all.at(-1) ?? null;
+}
+/** Lost twice in one place: maybe something from before is missing. */
+async function goBack(scope: Scope, { title }: Lesson): Promise<"there" | "help"> {
+  stage.clear();
+  stage.say("Something from before may help", `${title} comes before this. Play it again, then come back. Your place here stays.`, `${title} comes before this, and may help. Low keys: explain it again. High keys: play that lesson.`);
+  return await stage.choose(scope, [{ label: "Explain it again" }, { label: "Play that lesson", about: title, main: true }], { calm: true }) === 1 ? "there" : "help";
 }
 
 /** The next lesson builds on this one, so it waits until this one is sure. After several tries another day helps more than another round. */
