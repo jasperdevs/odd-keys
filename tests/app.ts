@@ -179,8 +179,9 @@ const checks: Record<string, () => Promise<void>> = {
     await page.goto(address);
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(async () => (await (await caches.open("oddkeys-1")).keys()).filter((one) => one.url.endsWith(".mp3")).length >= 74, undefined, { timeout: 45000, polling: 300 });
-    const missing = await page.evaluate(async () => { const cache = await caches.open("oddkeys-1"); const gone = []; for (const { name } of performance.getEntriesByType("resource")) if (name.startsWith(location.origin) && /\.(js|css|woff2)$/.test(name) && !name.endsWith("sw.js") && !(await cache.match(name, { ignoreVary: true }))) gone.push(name); return gone; });
-    assert.deepEqual(missing, []);
+    const missing = () => page.evaluate(async () => { const cache = await caches.open("oddkeys-1"); const gone = []; for (const { name } of performance.getEntriesByType("resource")) if (name.startsWith(location.origin) && /\.(js|css|woff2)$/.test(name) && !name.endsWith("sw.js") && !(await cache.match(name, { ignoreVary: true }))) gone.push(name); return gone; });
+    for (let i = 0; i < 40 && (await missing()).length; i++) await page.waitForTimeout(250);
+    assert.equal((await missing()).join(), "");
     await context.setOffline(true);
     await page.reload();
     await title(page, "Learn piano");

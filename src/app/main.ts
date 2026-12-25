@@ -367,7 +367,8 @@ void (async () => {
 if ("serviceWorker" in navigator && import.meta.env.PROD) void (async () => {
   await navigator.serviceWorker.register("../sw.js", { scope: "../" });
   const worker = (await navigator.serviceWorker.ready).active;
-  await document.fonts.ready;
-  const loaded = performance.getEntriesByType("resource").map((entry) => entry.name);
-  worker?.postMessage([...new Set([location.href.split("#")[0], ...loaded, ...recorded.map(({ url }) => new URL(url, location.href).href)])].filter((address) => address.startsWith(location.origin)));
+  const send = (files: string[]) => { const own = files.filter((address) => address.startsWith(location.origin)); if (own.length) worker?.postMessage([...new Set(own)]); };
+  // What loads a moment later, such as a font, has to be saved too.
+  new PerformanceObserver((list) => send(list.getEntries().map((entry) => entry.name).filter((address) => /\.(js|css|woff2|svg)$/.test(address) && !address.endsWith("sw.js")))).observe({ type: "resource", buffered: true });
+  send([location.href.split("#")[0], ...performance.getEntriesByType("resource").map((entry) => entry.name), ...recorded.map(({ url }) => new URL(url, location.href).href)]);
 })().catch(() => { /* It works without, only not offline. */ });
