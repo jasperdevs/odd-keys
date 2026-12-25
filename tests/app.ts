@@ -237,7 +237,7 @@ const checks: Record<string, () => Promise<void>> = {
     const lessonsHere = () => page.evaluate(() => Object.keys((window as any).oddkeys.progress.lessons).length);
     await page.goto(address + "#course");
     // After 5 lessons it reminds you.
-    await page.getByRole("button", { name: "Choose a file" }).click();
+    await page.getByRole("button", { name: "New file" }).click();
     await page.waitForFunction(() => !document.querySelector(".notice"));
     assert.equal(await inFile(), 5);
     await page.evaluate(() => { const { progress } = (window as any).oddkeys; progress.lessons.fgab = { at: Date.now(), times: 1 }; localStorage["oddkeys.progress"] = JSON.stringify(progress); });
@@ -247,9 +247,6 @@ const checks: Record<string, () => Promise<void>> = {
     // Another computer goes on in the same file.
     await page.evaluate(async () => { const file = await (await navigator.storage.getDirectory()).getFileHandle("OddKeys.json"); const copy = JSON.parse(await (await file.getFile()).text()); copy.saved = new Date(Date.now() + 1000).toISOString(); copy.progress.lessons.beat = { at: Date.now(), times: 1 }; const out = await file.createWritable(); await out.write(JSON.stringify(copy)); await out.close(); });
     await page.goto(address + "#songs"); await page.goto(address + "#course");
-    await page.getByText("Your file is from another time").waitFor();
-    assert.equal(await inFile(), 7);
-    await page.getByRole("button", { name: "The file" }).click();
     await page.waitForFunction(() => Object.keys((window as any).oddkeys?.progress.lessons ?? {}).length === 7);
     await page.waitForTimeout(500);
     assert.equal(await lessonsHere(), 7);
@@ -261,6 +258,18 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForTimeout(600);
     assert.equal(await lessonsHere(), 0);
     assert.equal(await inFile(), 7);
+  },
+  async "two tabs never undo each other"() {
+    const at = Date.now();
+    const page = await start("#songs", { welcomed: true, lessons: { hello: { at, times: 1 } } });
+    const other = await page.context().newPage();
+    await other.goto(address + "#songs");
+    await other.waitForFunction(() => (window as any).oddkeys);
+    const finish = (where: typeof page, id: string) => where.evaluate((name) => { const { progress, save } = (window as any).oddkeys; progress.lessons[name] = { at: Date.now(), times: 1 }; save(); }, id);
+    await finish(page, "cde");
+    await finish(other, "fgab");
+    await finish(page, "beat");
+    assert.deepEqual(await other.evaluate(() => Object.keys(JSON.parse(localStorage["oddkeys.progress"]).lessons).sort()), ["beat", "cde", "fgab", "hello"]);
   },
   async "a warm-up comes once a day, and leaving it isn't finishing it"() {
     const at = Date.now() - 3 * 864e5;
@@ -347,7 +356,7 @@ const checks: Record<string, () => Promise<void>> = {
     const day = new Date().toLocaleDateString("sv");
     const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
     const text = await page.locator(".page").innerText();
-    for (const part of ["25 min", "1 of 83", "1 of 33", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    for (const part of ["25 min", "1 of 84", "1 of 33", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
     await page.waitForTimeout(500);
     await press(page, 64);
     await page.waitForFunction(() => location.hash === "#course");

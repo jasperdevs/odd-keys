@@ -45,7 +45,7 @@ export type Step =
   /** A note on the sheet is shown, you press exactly that key. */
   | (Said & { do: "notes"; pool: string; count: number; key?: string })
   /** A chord is named, you hold it, in any order of its keys. */
-  | (Said & { do: "chords"; pool: string; count: number; help?: boolean })
+  | (Said & { do: "chords"; pool: string; count: number; help?: boolean; /** Which keys light up, if not the plain order: { F: "C3/5 F3/2 A3/1" }. */ shapes?: Record<string, string> })
   /** OddKeys plays a few notes, you play them back. */
   | (Said & { do: "echo"; phrases: string[]; lit?: boolean })
   /** A question. The answers lie on the piano. */
@@ -280,11 +280,13 @@ export async function run(step: Step, scope: Scope): Promise<More> {
         big.textContent = name.replace("#", "♯").replace(/^([A-G])b/, "$1♭");
         const pitches = chordOf(name);
         const base = midiOf(`${/^[A-G][#b]?/.exec(name)![0]}3`);
-        const keys = pitches.map((pitch) => base + ((pitch - (base % 12) + 12) % 12));
+        const shape = step.shapes?.[name] ? words(step.shapes[name]).map((word) => word.split("/")) : null;
+        const lights: Light[] = shape ? shape.map(([key, finger]) => ({ midi: midiOf(key), finger: Number(finger), hand: "l" })) : pitches.map((pitch) => ({ midi: base + ((pitch - (base % 12) + 12) % 12) }));
+        const keys = lights.map(({ midi }) => midi);
         stage.keyboard.names("all", name.includes("b"));
         stage.zoom(keys, name.includes("b"), big);
         voice.next(name.replace("#", " sharp").replace(/^([A-G])b/, "$1 flat").replace(/m$/, " minor"));
-        const well = await holdChord(scope, pitches, keys, step.help && !shown.has(name));
+        const well = await holdChord(scope, pitches, lights, step.help && !shown.has(name));
         if (!step.help || shown.has(name)) notice(["chord", ["chord:l", 0.5], ["chord:r", 0.5]], well, { item: `chord:${name}` });
         shown.add(name);
         deck.answer(name, well);
@@ -411,9 +413,10 @@ async function holdAll(scope: Scope, lights: Light[], dark = false) {
 }
 
 /** A chord counts wherever it is played, in any order of its keys. */
-async function holdChord(scope: Scope, pitches: number[], keys: number[], help = false): Promise<boolean> {
+async function holdChord(scope: Scope, pitches: number[], lights: Light[], help = false): Promise<boolean> {
   const life = scope.child();
-  const light = () => stage.light(keys);
+  const keys = lights.map(({ midi }) => midi);
+  const light = () => stage.light(lights);
   stage.light([]);
   if (help) light();
   let slips = 0;
@@ -599,6 +602,8 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
       if (at >= notes.length) return;
       if (midi !== notes[at].midi) { went.well = false; stage.mark(midi, false); stage.tell(explain(midi, [notes[at].midi]), "wrong", brief(midi, [notes[at].midi], true)); return; }
       if (joined && before && before.up && time - before.up > 110 * kind()) { stage.mark(midi, false); again("There was a gap. Hold each key until the next one is down.", "Hold it longer."); return; }
+      // Joined is not glued: only the last key may still be down, and only until the next one sounds.
+      if (joined && misses <= 4 && [...input.held.keys()].some((key) => key !== midi && key !== before?.midi)) { stage.mark(midi, false); again("An old key stayed down. Let it come up when the next one sounds.", "Let the old one go."); return; }
       before = { midi, down: time, up: 0 };
       stage.mark(midi, true);
       at++;

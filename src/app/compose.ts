@@ -29,11 +29,13 @@ const pick = <T>(all: T[], dice: Dice): T => all[Math.floor(dice() * all.length)
 interface Taste { place: Place; three: boolean; long: boolean; left: "none" | "alone" | "bass" | "full" | "broken"; eighths: boolean; dots: boolean }
 /** Only what you already learned. */
 function tasteOf(can: Has, dice: Dice): Taste {
-  const lefts: Taste["left"][] = can("chord-patterns") ? ["full", "broken", "bass"] : can("f-and-g") ? ["full", "bass"] : can("together") ? ["bass", "none"] : can("left-five") ? ["alone", "none"] : ["none"];
+  // Somebody may start in the middle of the course, so every skill is checked and not only the latest.
+  const both = can("left-five") && can("together");
+  const lefts: Taste["left"][] = both && can("chord-patterns") && can("f-and-g") ? ["full", "broken", "bass"] : both && can("f-and-g") ? ["full", "bass"] : both ? ["bass", "none"] : can("left-five") ? ["alone", "none"] : ["none"];
   const open = places.filter((place) => place === places[0] || can(place.needs));
   const left = pick(lefts, dice);
   // The left hand alone was only learned from C3 to G3.
-  return { place: left === "alone" ? places[0] : pick(open, dice), three: can("first-waltz") && dice() < 0.3, long: can("together") && dice() < 0.75, left, eighths: can("eighths") && dice() < 0.6, dots: can("dots") && dice() < 0.4 };
+  return { place: left === "alone" ? places[0] : pick(open, dice), three: can("first-waltz") && dice() < 0.3, long: can("together") && dice() < 0.75, left, eighths: can("eighths") && dice() < 0.6, dots: can("dots") && can("eighths") && dice() < 0.4 };
 }
 
 /** One piece: a motif, its answer, and an end at home. */

@@ -36,7 +36,7 @@ export interface SongText {
   dynamics?: string;
   /** Bars that belong to one breath: \"1-2 3-4\". */
   phrases?: string;
-  /** Hold the pedal and change it with each bar. */
+  /** Meant to be played with the pedal. The lesson says when to change it. */
   pedal?: boolean;
 }
 

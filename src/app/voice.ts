@@ -13,7 +13,6 @@ class Voice {
   /** True while the teacher speaks. */
   talking = false;
   onTalk: ((talking: boolean) => void) | null = null;
-  private best: SpeechSynthesisVoice | null = null;
   private waiting = 0;
   private ends = new Set<() => void>();
   private get synth() { return typeof speechSynthesis === "undefined" ? null : speechSynthesis; }
@@ -24,9 +23,12 @@ class Voice {
   }
   private look() {
     const rank = (voice: SpeechSynthesisVoice) => (/natural|neural|premium|enhanced/i.test(voice.name) ? 8 : /google|siri/i.test(voice.name) ? 4 : 0) + (/en-US/i.test(voice.lang) ? 2 : 0) + (/ava|aria|jenny|samantha/i.test(voice.name) ? 1 : 0);
-    const english = (this.synth?.getVoices() ?? []).filter((voice) => /^en/i.test(voice.lang));
-    this.best = english.sort((a, b) => rank(b) - rank(a))[0] ?? null;
+    this.all = (this.synth?.getVoices() ?? []).filter((voice) => /^en/i.test(voice.lang)).sort((a, b) => rank(b) - rank(a));
   }
+  /** Every English voice of this browser, the best one first. */
+  all: SpeechSynthesisVoice[] = [];
+  /** Another browser may not have the one you chose. */
+  private get best() { return this.all.find((voice) => voice.name === settings.voiceName) ?? this.all[0] ?? null; }
   get able() { return !!this.best; }
 
   /** Says one short thing, such as the next letter, once what is being said is over. A newer one takes its place. */
@@ -41,8 +43,9 @@ class Voice {
     this.quiet();
     if (!settings.voice || !settings.voiceVolume || !this.best || !this.synth || !text.trim()) return;
     const words = new SpeechSynthesisUtterance(spoken(text));
-    words.voice = this.best;
-    words.lang = this.best.lang;
+    const { best } = this;
+    words.voice = best;
+    words.lang = best.lang;
     words.rate = 1.04 * settings.voiceSpeed;
     words.volume = settings.voiceVolume;
     const end = () => this.finish();

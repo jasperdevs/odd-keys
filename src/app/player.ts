@@ -169,7 +169,9 @@ export function warmUp(): Lesson | null {
     const hand = weak === "left" ? "l" : weak === "right" ? "r" : null;
     if (hand && music.notes.some((note) => note.hand === hand) && music.notes.some((note) => note.hand !== hand)) steps.push({ do: "beat", music, bars, hands: hand, speed: 0.6, view: "sheet", title: `Only the ${hand === "l" ? "left" : "right"} hand`, text: "This hand missed more notes lately. OddKeys plays the other one." });
     steps.push({ do: "play", music, bars, title: music.title, text: "You played this a while ago. Once at your own pace.", view: "sheet" });
-    if (progress.lessons["c-scale"]) steps.push({ do: "beat", music: { right: "C4q/1 D4/2 E4/3 F4/1|G4/2 A4/3 B4/4 C5/5|C5/5 B4/4 A4/3 G4/2|F4/1 E4/3 D4/2 C4/1", bpm: 100 }, speed: 0.7, view: "sheet", title: "One scale", text: "Even and quiet." });
+    // One day the right hand, one day the left.
+    const scale = new Date().getDate() % 2 ? { right: "C4q/1 D4/2 E4/3 F4/1|G4/2 A4/3 B4/4 C5/5|C5/5 B4/4 A4/3 G4/2|F4/1 E4/3 D4/2 C4/1" } : { left: "C3q/5 D3/4 E3/3 F3/2|G3/1 A3/3 B3/2 C4/1|C4/1 B3/2 A3/3 G3/1|F3/2 E3/3 D3/4 C3/5" };
+    if (progress.lessons["c-scale"]) steps.push({ do: "beat", music: { ...scale, bpm: 100 }, speed: 0.7, view: "sheet", title: "One scale", text: "Even and quiet." });
     steps.push({ do: "beat", music, view: "sheet", speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.9 ? 0.1 : 0)), title: "And with the beat", text: "The whole piece this time." });
   }
   return { id: "warm-up", title: "Warm-up", about: piece ? `Notes, chords, and ${song(piece.song!).title}` : "A few notes from before", minutes: 4, steps, song: piece?.song, back: skill && [skill.id] };

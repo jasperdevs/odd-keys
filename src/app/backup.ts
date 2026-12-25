@@ -3,7 +3,7 @@ import { nothing, usual, type Progress, type Settings } from "./store.ts";
 
 export interface Copy { progress: Progress; settings: Settings; files: unknown[]; saved: string }
 
-export const pack = (progress: Progress, settings: Settings, files: unknown[]) => JSON.stringify({ app: "OddKeys", version: 1, saved: new Date().toISOString(), progress, settings, files });
+export const pack = (progress: Progress, settings: Settings, files: unknown[], saved = new Date().toISOString()) => JSON.stringify({ app: "OddKeys", version: 1, saved, progress, settings, files });
 
 const isObject = (one: unknown): one is Record<string, unknown> => typeof one === "object" && one !== null && !Array.isArray(one);
 /** Takes only what OddKeys knows, and only if it is of the right kind. */

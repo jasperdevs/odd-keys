@@ -1,12 +1,12 @@
 /** The sound: a recorded grand piano, and a click for the beat. */
 import { after, real } from "./clock.ts";
 import { input } from "./input.ts";
+import { gainFor, measure } from "./loud.ts";
 import { settings } from "./store.ts";
 
 /** Every third key was recorded, the ones between are bent a little. Alexander Holm's Salamander Grand Piano, CC BY 3.0.
     A piano that is played harder doesn't only get louder, it also sounds different. So there are three recordings of the middle keys. */
 type Touch = "soft" | "middle" | "loud";
-const touches = { soft: 0.3, middle: 0.5, loud: 0.78 } as const;
 export const recorded = (["middle", "loud", "soft"] as Touch[]).flatMap((touch) => Array.from({ length: 30 }, (_, i) => 21 + i * 3)
   .filter((midi) => touch === "middle" || (midi >= 33 && midi <= 96))
   .map((midi) => ({ midi, touch, url: `${import.meta.env.BASE_URL}assets/piano/${touch === "middle" ? "" : `${touch}/`}${midi}.mp3` })));
@@ -26,15 +26,24 @@ class Sound {
   wake() {
     if (!this.context) {
       this.context = new AudioContext({ latencyHint: "interactive" });
-      const press = this.context.createDynamicsCompressor();
-      press.threshold.value = -14;
-      press.ratio.value = 4;
       this.out = this.context.createGain();
-      this.out.connect(press).connect(this.context.destination);
+      void this.limit(this.context, this.out);
       this.volume();
     }
     void this.context.resume();
     this.loading ??= this.load();
+  }
+  private async limit(context: BaseAudioContext, out: AudioNode) {
+    // What browsers bring along for this waits a few milliseconds. It is only here until our own is loaded, or if that doesn't work.
+    const theirs = new DynamicsCompressorNode(context, { threshold: -6, knee: 6, ratio: 12, attack: 0.001 });
+    out.connect(theirs).connect(context.destination);
+    try {
+      await context.audioWorklet.addModule(`${import.meta.env.BASE_URL}assets/limiter.js`);
+      const ours = new AudioWorkletNode(context, "limiter", { outputChannelCount: [2] });
+      ours.connect(context.destination);
+      out.disconnect();
+      out.connect(ours);
+    } catch { /* theirs stays */ }
   }
   volume() { if (this.context) this.out.gain.value = settings.volume ** 1.6 * 1.6; }
 
@@ -65,16 +74,20 @@ class Sound {
 
   /** Some recordings ring for half a minute. A few seconds are enough, and take a third of the memory. */
   private shorten(whole: AudioBuffer, seconds: number): AudioBuffer {
-    const length = Math.min(whole.length, whole.sampleRate * seconds);
-    const short = this.context!.createBuffer(whole.numberOfChannels, length, whole.sampleRate);
+    const { start, level } = measure(Array.from({ length: whole.numberOfChannels }, (_, i) => whole.getChannelData(i)), whole.sampleRate);
+    const length = Math.min(whole.length - start, whole.sampleRate * seconds);
+    const short = new AudioBuffer({ numberOfChannels: whole.numberOfChannels, length, sampleRate: whole.sampleRate });
+    this.levels.set(short, level);
     const fade = Math.min(length, whole.sampleRate * 2);
     for (let channel = 0; channel < whole.numberOfChannels; channel++) {
-      const part = whole.getChannelData(channel).slice(0, length);
-      if (length < whole.length) for (let i = 0; i < fade; i++) part[length - fade + i] *= 1 - i / fade;
+      const part = whole.getChannelData(channel).slice(start, start + length);
+      if (start + length < whole.length) for (let i = 0; i < fade; i++) part[length - fade + i] *= 1 - i / fade;
       short.copyToChannel(part, channel);
     }
     return short;
   }
+
+  private levels = new WeakMap<AudioBuffer, number>();
 
   /** Called when something should sound but the browser still wants a click. */
   onSilent: (() => void) | null = null;
@@ -94,8 +107,7 @@ class Sound {
     source.buffer = found.buffer;
     source.playbackRate.value = found.bend;
     const gain = this.context.createGain();
-    // The recordings bring their own loudness. This only fills in the steps between them.
-    gain.gain.value = 1.7 * Math.min(1.5, Math.max(0.35, (velocity / touches[touch]) ** 1.4));
+    gain.gain.value = gainFor(midi, velocity, this.levels.get(found.buffer) ?? -21);
     source.connect(gain).connect(this.out);
     source.start(from);
     const voice = { source, gain };

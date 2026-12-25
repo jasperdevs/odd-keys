@@ -7,7 +7,7 @@
   <br />
   A piano course in your browser. A teacher tells you what to play, listens, and says what went wrong.
   <br />
-  83 lessons and 33 songs, from the first key to Bach's Prelude in C.
+  84 lessons and 33 songs, from the first key to Bach's Prelude in C.
 </p>
 
 <p align="center">

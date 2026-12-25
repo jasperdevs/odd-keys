@@ -1,4 +1,5 @@
 /** What OddKeys remembers, in this browser and nowhere else. */
+import { merge } from "./merge.ts";
 import { blank, type Mind } from "./mind.ts";
 export interface Settings {
   /** Who makes the sound of your own keys. */
@@ -14,6 +15,8 @@ export interface Settings {
   voiceSpeed: number;
   /** How loud the teacher is, apart from the piano. */
   voiceVolume: number;
+  /** The voice you chose, or nothing for the best one here. */
+  voiceName: string;
   letters: boolean;
   falling: boolean;
   /** How the piano was connected last time. */
@@ -54,15 +57,22 @@ export interface Progress {
   welcomed: boolean;
   /** The last copy as a file: when, with how many lessons, and until when nobody should ask. */
   copied: { at: number; lessons: number; later: number };
+  /** When this was saved last, and when it began: at 0, or when you started over or loaded a copy. */
+  touched: number;
+  begun: number;
+  /** Your own songs: when each was added, or with a minus, removed. */
+  own: Record<string, number>;
 }
 
 const load = <T extends object>(name: string, start: T): T => {
   try { return { ...start, ...JSON.parse(localStorage.getItem(name) ?? "{}") }; } catch { return { ...start }; }
 };
-const put = (name: string, what: object) => { try { localStorage.setItem(name, JSON.stringify(what)); } catch { /* private window: it lasts until you close it */ } };
+/** Called after each save, and when this browser has no more room. */
+export const hooks = { saved: () => {}, full: () => {} };
+const put = (name: string, text: string) => { try { localStorage.setItem(name, text); return true; } catch { hooks.full(); return false; } };
 
-export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, songs: {}, notes: {}, days: [], minutes: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 } });
-export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, click: true, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, letters: true, falling: false, way: "", low: 21, high: 108, late: 0 });
+export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, songs: {}, notes: {}, days: [], minutes: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
+export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, click: true, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, voiceName: "", letters: true, falling: false, way: "", low: 21, high: 108, late: 0 });
 export const settings = load<Settings>("oddkeys.settings", usual());
 // No piano is that small. A wrong key was pressed twice when it was measured.
 if (!(settings.low >= 21 && settings.low <= 48)) settings.low = 21;
@@ -71,9 +81,27 @@ export const progress = load<Progress>("oddkeys.progress", nothing());
 // Somebody who played before this existed doesn't start from nothing.
 if (!progress.mind?.weights || !progress.mind.memory || !progress.mind.mixed) progress.mind = blank();
 if (!progress.mind.seen) for (const [name, { level, at }] of Object.entries(progress.notes)) if (level > 0) progress.mind.memory[`note:${name}`] = [[0.4, 0.4, 0.8, 1.5, 3, 5][level] ?? 0.4, at, level];
-export const saveSettings = () => put("oddkeys.settings", settings);
-export const save = () => put("oddkeys.progress", progress);
-export function forget() { Object.assign(progress, nothing(), { welcomed: true }); Object.assign(settings, { low: 21, high: 108 }); save(); saveSettings(); }
+export const saveSettings = () => put("oddkeys.settings", JSON.stringify(settings));
+/** What this tab wrote or read last. If something else is there now, another tab was faster. */
+const stored = () => { try { return localStorage.getItem("oddkeys.progress"); } catch { return null; } };
+let mine = stored();
+function joinOthers() {
+  const there = stored();
+  if (!there || there === mine) return;
+  mine = there;
+  try { Object.assign(progress, merge(progress, { ...nothing(), ...JSON.parse(there) })); } catch { /* nothing to take over */ }
+}
+if (typeof window !== "undefined") window.addEventListener("storage", (event) => { if (event.key === "oddkeys.progress") joinOthers(); });
+export function save(): boolean {
+  joinOthers();
+  progress.touched = Date.now();
+  const text = JSON.stringify(progress);
+  const done = put("oddkeys.progress", text);
+  if (done) mine = text;
+  hooks.saved();
+  return done;
+}
+export function forget() { Object.assign(progress, nothing(), { welcomed: true, begun: Date.now() }); Object.assign(settings, { low: 21, high: 108 }); save(); saveSettings(); }
 
 export const today = () => new Date().toLocaleDateString("sv");
 export function playedToday() { if (!progress.days.includes(today())) { progress.days.push(today()); save(); } }
@@ -94,7 +122,8 @@ let last = 0;
 /** Counts the time you really play. A longer break doesn't count. */
 export function playing() {
   const time = Date.now();
-  if (time - last < 12_000) progress.played[today()] = (progress.played[today()] ?? 0) + time - last;
+  // A clock can also be set back.
+  if (time >= last && time - last < 12_000) progress.played[today()] = (progress.played[today()] ?? 0) + time - last;
   last = time;
 }
 

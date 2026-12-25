@@ -53,7 +53,8 @@ class Input {
   private heard = (message: number[] | Uint8Array) => {
     const [status, a, b] = message;
     const kind = status & 0xf0;
-    if (kind === 0x90 && b > 0) this.down(a, b / 127, "piano");
+    // A second tab in the background hears the piano too, but nobody plays in it.
+    if (kind === 0x90 && b > 0) { if (!document.hidden) this.down(a, b / 127, "piano"); }
     else if (kind === 0x80 || kind === 0x90) this.up(a, "piano");
     else if (kind === 0xb0 && a === 64) this.pedal(b >= 64);
   };

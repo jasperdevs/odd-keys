@@ -44,7 +44,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
     left: "E3h/3 E3q D3/4|C3h/5 C3|D3h/4 D3|F3q/2 E3/3 D3/4 C3/5|G3h/1 G3q F3/2|E3h/3 E3|D3q/4 C3/5 D3/4 E3/3|C3w/5",
   },
   {
-    id: "mary-both", title: "Mary, with both hands", by: "Traditional, United States", level: 2, about: "One long note under each bar", bpm: 110,
+    id: "mary-both", title: "Mary, with both hands", by: "Traditional, United States", level: 2, about: "One long note under each bar", bpm: 110, phrases: "1-4 5-8",
     right: "E4q/3 D4/2 C4/1 D4/2|E4/3 E4 E4h|D4q/2 D4 D4h|E4q/3 G4/5 G4h|E4q/3 D4/2 C4/1 D4/2|E4/3 E4 E4 E4|D4/2 D4 E4/3 D4/2|C4w/1",
     left: "C3w/5|C3|G3/1|C3/5|C3|C3|G3/1|C3/5",
   },
@@ -76,12 +76,12 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
     left: "C3w/5|C3|C3|C3|F3/2|C3/5|D3/4|G3/1|C3/5|C3|C3|C3|F3/2|C3/5|G3/1|C3/5",
   },
   {
-    id: "frere-jacques", title: "Frère Jacques", by: "Traditional, France", level: 2, about: "Eighth notes, and a small stretch", bpm: 110, chords: "C|C|C|C|C|C|C G C|C G C",
+    id: "frere-jacques", title: "Frère Jacques", by: "Traditional, France", level: 2, about: "Eighth notes, and a small stretch", bpm: 110, dynamics: "f|p|f|p|f|p|f|p", chords: "C|C|C|C|C|C|C G C|C G C",
     right: "C4q/1 D4/2 E4/3 C4/1|C4/1 D4/2 E4/3 C4/1|E4/2 F4/3 G4h/4|E4q/2 F4/3 G4h/4|G4e/4 A4/5 G4/4 F4/3 E4q/2 C4/1|G4e/4 A4/5 G4/4 F4/3 E4q/2 C4/1|C4q/1 r C4h|C4q/1 r C4h",
     left: "C3w/5|C3|C3|C3|C3|C3|rq G3/1 C3h/5|rq G3/1 C3h/5",
   },
   {
-    id: "london-bridge", title: "London Bridge", by: "Traditional, England", level: 2, about: "Dotted notes", bpm: 120, chords: "C|C|G|C|C|C|G|C",
+    id: "london-bridge", title: "London Bridge", by: "Traditional, England", level: 2, about: "Dotted notes", bpm: 120, phrases: "1-4 5-8", chords: "C|C|G|C|C|C|G|C",
     right: "G4q./4 A4e/5 G4q/4 F4/3|E4/2 F4/3 G4h/4|D4q/1 E4/2 F4h/3|E4q/2 F4/3 G4h/4|G4q./4 A4e/5 G4q/4 F4/3|E4/2 F4/3 G4h/4|D4h/1 G4/4|E4/2 C4/1",
     left: "C3w/5|C3|G3/1|C3/5|C3|C3|G3/1|C3/5",
   },
@@ -121,15 +121,15 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
   {
     id: "greensleeves", title: "Greensleeves", by: "Traditional, England", level: 3, about: "In a minor key", bpm: 110, time: [3, 4], key: "Am", pickup: true, pedal: true,
     chords: "|Am|Am|G|G|Am|Am|E|E|Am|Am|G|G|Am|E|Am|Am|C|C|G|G|Am|Am|E|E|C|C|G|G|Am|E|Am|Am",
-    right: "A4q/1|C5h/2 D5q/3|E5q./4 F5e/5 E5q/4|D5h/3 B4q/2|G4q./1 A4e/2 B4q/3|C5h/4 A4q/2|A4q./3 G#4e/2 A4q/3|B4h/4 G#4q/2|E4h/1 A4q|C5h/2 D5q/3|E5q./4 F5e/5 E5q/4|D5h/3 B4q/2|G4q./1 A4e/2 B4q/3|C5q./4 B4e/3 A4q/1|G#4q./3 F#4e/2 G#4q/3|A4h./4|A4/1"
-      + "|G5/5|G5q./5 F#5e/4 E5q/3|D5h/4 B4q/2|G4q./1 A4e/2 B4q/3|C5h/4 A4q/2|A4q./3 G#4e/2 A4q/3|B4h/4 G#4q/2|E4h./1|G5/5|G5q./5 F#5e/4 E5q/3|D5h/4 B4q/2|G4q./1 A4e/2 B4q/3|C5q./4 B4e/3 A4q/1|G#4q./3 F#4e/2 G#4q/3|A4h.~/4|A4h",
+    right: "A4q/1|C5h/2 D5q/3|E5q./4 F5e/5 E5q/4|D5h/3 B4q/2|G4q./1 A4e/2 B4q/3|C5h/4 A4q/2|A4q./3 G#4e/2 A4q/3|B4h/4 G#4q/2|E4h/1 A4q/1|C5h/2 D5q/3|E5q./4 F5e/5 E5q/4|D5h/3 B4q/2|G4q./1 A4e/2 B4q/3|C5q./4 B4e/3 A4q/1|G#4q./3 F#4e/2 G#4q/3|A4h./4|A4/1"
+      + "|G5/3|G5q./3 F#5e/2 E5q/1|D5h/4 B4q/2|G4q./1 A4e/2 B4q/3|C5h/4 A4q/2|A4q./3 G#4e/2 A4q/3|B4h/4 G#4q/2|E4h./1|G5/3|G5q./3 F#5e/2 E5q/1|D5h/4 B4q/2|G4q./1 A4e/2 B4q/3|C5q./4 B4e/3 A4q/1|G#4q./3 F#4e/2 G#4q/3|A4h.~/4|A4h",
     left: "rq|A2/5 E3/2 A3/1|A2/5 E3/2 A3/1|G2/5 D3/2 G3/1|G2/5 D3/2 G3/1|A2/5 E3/2 A3/1|A2/5 E3/2 A3/1|E2/5 B2/2 E3/1|E2/5 B2/2 E3/1|A2/5 E3/2 A3/1|A2/5 E3/2 A3/1|G2/5 D3/2 G3/1|G2/5 D3/2 G3/1|A2/5 E3/2 A3/1|E2/5 B2/2 E3/1|A2/5 E3/2 A3/1|A2h./5"
       + "|C3q/5 G3/2 C4/1|C3/5 G3/2 C4/1|G2/5 D3/2 G3/1|G2/5 D3/2 G3/1|A2/5 E3/2 A3/1|A2/5 E3/2 A3/1|E2/5 B2/2 E3/1|E2/5 B2/2 E3/1|C3/5 G3/2 C4/1|C3/5 G3/2 C4/1|G2/5 D3/2 G3/1|G2/5 D3/2 G3/1|A2/5 E3/2 A3/1|E2/5 B2/2 E3/1|A2/5 E3/2 A3/1|A2h/5",
   },
   {
     id: "canon", title: "Canon in D", by: "Johann Pachelbel", level: 3, about: "8 chords, again and again. A shorter version", bpm: 90, key: "D", pedal: true,
     chords: "D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D",
-    right: "F#5h/5 E5/4|D5/3 C#5/2|B4/1 A4/2|B4/1 C#5/2|D5/3 C#5/2|B4/1 A4/4|G4/3 F#4/2|G4/3 E4/2|D4q/1 F#4/2 A4/4 G4/3|F#4/2 D4/1 F#4/4 E4/3|D4/2 B3/1 D4/2 A4/5|G4/4 B4/5 A4/4 G4/3|F#4/2 D4/1 E4/2 C#5/5|D5/1 F#5/3 A5/5 A4/1|B4/4 G4/2 A4/3 F#4/2|D4/1 D5/5 D5q. C#5e/4|D5w/5",
+    right: "F#5h/5 E5/4|D5/3 C#5/2|B4/1 A4/2|B4/1 C#5/2|D5/3 C#5/2|B4/1 A4/4|G4/3 F#4/2|G4/3 E4/2|D4q/1 F#4/2 A4/4 G4/3|F#4/2 D4/1 F#4/4 E4/3|D4/2 B3/1 D4/2 A4/5|G4/4 B4/5 A4/4 G4/3|F#4/2 D4/1 E4/2 C#5/5|D5/1 F#5/3 A5/5 A4/1|B4/2 G4/1 A4/3 F#4/2|D4/1 D5/5 D5q. C#5e/4|D5w/5",
     left: "D3h/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D2+D3w/51",
   },
   {

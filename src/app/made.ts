@@ -47,12 +47,14 @@ export function away(at = Date.now()): number {
 /** Everything that you learned so far, the parts you have probably forgotten first. */
 export function catchUp(mind: Mind = progress.mind, can: Has = has, at = Date.now()): Lesson | null {
   const done = lessons.filter((one) => can(one.id));
-  if (done.length < 3) return null;
-  const last = [...done].sort((a, b) => (progress.lessons[a.id]?.at ?? 0) - (progress.lessons[b.id]?.at ?? 0)).at(-1)!;
+  // Whoever knew some of it before has not done those lessons here.
+  const here = lessons.filter((one) => progress.lessons[one.id]);
+  if (done.length < 3 || !here.length) return null;
+  const last = [...here].sort((a, b) => (progress.lessons[a.id]?.at ?? 0) - (progress.lessons[b.id]?.at ?? 0)).at(-1)!;
   const days = away(at);
   const steps: Step[] = [{
     do: "say", title: days > 3 ? "Welcome back" : "Where you are",
-    text: `You have done ${done.length} of ${lessons.length} lessons. The last one was ${last.title}. ${days > 13 ? "Forgetting some of it is normal, and it comes back faster than the first time." : "Now a bit of everything."}`,
+    text: `You have done ${here.length} of ${lessons.length} lessons. The last one was ${last.title}. ${days > 13 ? "Forgetting some of it is normal, and it comes back faster than the first time." : "Now a bit of everything."}`,
   }];
   const sure = (item: string, trait: string) => timesNeeded(mind, item, [trait], at) === 1;
   if (can("all-letters")) {
