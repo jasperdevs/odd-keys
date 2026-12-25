@@ -74,6 +74,10 @@ test("an exercise comes back with less help, and nobody is kept in it forever", 
   assert.deepEqual(rounds(play, () => true).map((one) => "help" in one && one.help), ["lit", "stuck"]);
   assert.equal(rounds(play, () => false).length, 4);
   assert.equal(rounds({ ...press, once: true }, () => true).length, 1);
+  // By ear, the lights stay until it goes well with them.
+  const echo: Step = { do: "echo", phrases: ["C4 G4"], lit: true, title: "x" };
+  assert.deepEqual(rounds(echo, () => true).map((one) => "lit" in one && one.lit), [true, false]);
+  assert.deepEqual(rounds(echo, () => false).map((one) => "lit" in one && one.lit), [true, true, true, false]);
 });
 test("the model finds what is hard for a player, and forecasts how it goes", () => {
   const mind = blank();

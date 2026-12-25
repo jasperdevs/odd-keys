@@ -62,12 +62,14 @@ export const units: Unit[] = [
         ],
       },
       {
-        id: "fgab", title: "F, G, A, and B", about: "The neighbors around the three black keys", minutes: 4,
+        id: "fgab", title: "F, G, A, and B", about: "The neighbors around the three black keys", minutes: 6,
         steps: [
           { do: "press", keys: "F4 G4 A4 B4", title: "Four keys around three", text: "F is left of the three black keys. Then come G and A, and B is right of them." },
           { do: "press", keys: "B4 A4 G4 F4 G4 A4 B4", title: "Down and up again", text: "Say the letters. After G the alphabet starts over with A." },
           { do: "find", letter: "F", count: 4, title: "Find 4 Fs", text: "Left of the group of three." },
           { do: "find", letter: "B", count: 4, title: "Find 4 Bs", text: "Right of the group of three." },
+          { do: "find", letter: "G", count: 4, title: "Find 4 Gs", text: "Between the first and the second of the three black keys." },
+          { do: "find", letter: "A", count: 4, title: "Find 4 As", text: "Between the second and the third of them." },
           { do: "letters", pool: "F G A B", count: 10, title: "Press the letter", text: "Anywhere on the piano." },
         ],
       },
@@ -110,8 +112,20 @@ export const units: Unit[] = [
           { do: "press", keys: "C4/1 E4/3 G4/5 E4/3 C4/1", hand: "r", title: "These are skips", text: "One key is left out in between." },
           { do: "ask", title: "Step or skip?", text: "Listen, then choose.", answers: ["A step", "A skip"], right: 1, why: "It left one key out.", play: { right: "C4h E4h" } },
           { do: "ask", title: "And this one?", text: "Listen, then choose.", answers: ["A step", "A skip"], right: 0, why: "They are neighbors.", play: { right: "F4h G4h" } },
-          { do: "echo", lit: true, phrases: ["C4 D4 E4", "E4 D4 C4", "C4 E4 G4", "G4 E4 C4"], title: "Play it back", text: "Listen first. The keys light up." },
-          { do: "echo", phrases: ["C4 D4 C4", "C4 E4 C4", "C4 D4 E4 C4"], title: "Now only with your ears", text: "Each one starts on middle C." },
+          { do: "ask", title: "One more", text: "Listen, then choose.", answers: ["A step", "A skip"], right: 1, why: "E and G. The F between them is left out.", play: { right: "E4h G4h" } },
+          { do: "press", keys: "C4/1 D4/2 E4/3 G4/5 E4/3 C4/1", hand: "r", title: "Both together", text: "Two steps up, then a skip. And skips back down." },
+        ],
+      },
+      {
+        id: "first-ear", title: "Use your ears", about: "Two notes, then three", minutes: 6,
+        steps: [
+          { do: "ask", title: "Did it go up or down?", text: "Listen, then choose.", answers: ["Down", "Up"], right: 1, why: "The second note was higher. That is further right.", play: { right: "C4h C5h" } },
+          { do: "ask", title: "And now?", text: "Listen, then choose.", answers: ["Down", "Up"], right: 0, why: "The second note was lower. That is further left.", play: { right: "G4h C4h" } },
+          { do: "ask", title: "A smaller move", text: "Listen, then choose.", answers: ["Down", "Up"], right: 1, why: "Only a step, but it went up.", play: { right: "C4h D4h" } },
+          { do: "echo", lit: true, phrases: ["C4 G4", "G4 C4", "C4 C4 G4"], title: "Only C and G", text: "Listen and watch the lights, then play the same. The highest key on your piano plays it again." },
+          { do: "echo", lit: true, phrases: ["C4 D4", "C4 E4", "E4 C4"], title: "Now C, D, and E", text: "A step or a skip? Take your time." },
+          { do: "echo", lit: true, phrases: ["C4 D4 E4", "E4 D4 C4"], title: "Three notes", text: "Up, and back down." },
+          { do: "say", title: "Wrong keys are part of it", text: "Nobody hears it right away. You try a key, and your ear says higher or lower. That is how it grows." },
         ],
       },
       {
@@ -186,18 +200,20 @@ export const units: Unit[] = [
         ],
       },
       {
-        id: "by-ear", title: "Play by ear", about: "Find tunes without the page", minutes: 3,
+        id: "by-ear", title: "Play by ear", about: "Find tunes without the page", minutes: 7,
         steps: [
           { do: "ask", title: "Up or down?", text: "Listen, then choose.", answers: ["Up", "Down"], right: 1, why: "It went to the left.", play: { right: "G4q E4 C4h" } },
           { do: "ask", title: "Same or different?", text: "You hear two short tunes.", answers: ["The same", "Different"], right: 1, why: "The last note was higher.", play: { right: "C4q D4 E4 r|C4q D4 G4 r" } },
-          { do: "echo", phrases: ["C4 D4 E4 F4 G4", "G4 F4 E4 C4", "E4 F4 G4 E4", "C4 G4 E4 C4"], title: "Four notes and more", text: "Only between C and G." },
+          { do: "echo", phrases: ["C4 D4", "C4 G4", "E4 C4"], title: "Two notes to warm up", text: "Only between C and G. Each key you need is one of five." },
+          { do: "echo", lit: true, phrases: ["C4 D4 C4", "C4 E4 G4", "G4 E4 C4"], title: "Three notes", text: "Steps or skips? The keys light up the first time." },
+          { do: "echo", lit: true, phrases: ["C4 D4 E4 F4", "G4 F4 E4 C4"], title: "Four notes", text: "They mostly walk from key to key." },
           { do: "say", title: "Homework", text: "After this lesson, find the start of a song you know, from any key. Wrong keys are part of it." },
         ],
       },
       {
         id: "your-answer", title: "Your first melody", about: "You finish what the piano starts", minutes: 3,
         steps: [
-          { do: "echo", lit: true, phrases: ["C4 D4 E4 G4 E4 D4"], title: "The question", text: "Listen, then play it back. It stops on D, so it sounds open." },
+          { do: "echo", lit: true, once: true, phrases: ["C4 D4 E4", "G4 E4 D4", "C4 D4 E4 G4 E4 D4"], title: "The question", text: "First in two halves, then all of it. It stops on D, so it sounds open." },
           { do: "listen", view: "falling", music: { right: "C4q/1 D4 E4 G4|E4h/3 D4/2|E4q/3 F4 E4 D4|C4w/1", bpm: 80 }, title: "One possible answer", text: "The second half ends on C. That sounds like home." },
           { do: "jam", keys: "C4 D4 E4 F4 G4", music: { left: "C3+E3+G3w|C3+E3+G3|B2+D3+G3|B2+D3+G3|C3+E3+G3|C3+E3+G3|B2+D3+G3|C3+E3+G3", bpm: 84 }, title: "Your own", text: "Any keys from C to G. Leave gaps, repeat what you like, and end on C." },
           { do: "say", title: "Keep the best one", text: "Find your favorite bit again and play it three times. Change one note if you like. That is composing." },

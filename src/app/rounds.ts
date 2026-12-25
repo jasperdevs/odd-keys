@@ -37,7 +37,9 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
       if (step.help) return { ...step, round, help: false, count: Math.min(step.count, 4), text: "Now without the lights." };
       return until(1, 1, 3) ? null : { ...step, round, text: "Once more, without a wrong key." };
     case "echo":
-      return until(2, 1, 3) ? null : { ...step, round, lit: false, text: "The same ones again, only by ear." };
+      // The lights only go when it went well with them.
+      if (step.lit && !clean && round.at < 3) return { ...step, round, text: "The same ones again. Watch the lights." };
+      return until(2, 1, 4) ? null : { ...step, round, lit: false, text: "The same ones again, only by ear." };
     case "play": {
       if (step.extra || (same(step, after) && clean)) return null;
       if (barsOf(step) > 8 ? until(1, 1, 2) : sure && step.help !== "lit" ? until(1, 1, 4) : until(2, 2, 4 + hard)) return null;

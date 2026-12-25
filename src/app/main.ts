@@ -545,6 +545,7 @@ function openSettings() {
     line("Teacher's volume", "Only the voice, not the piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.voiceVolume, oninput: (event: Event) => { settings.voiceVolume = Number((event.target as HTMLInputElement).value); saveSettings(); }, onchange: () => voice.say("This is how loud I am.") })),
     line("Voice speed", "Change it to hear how it sounds.", el("select", { onchange: (event: Event) => { settings.voiceSpeed = Number((event.target as HTMLSelectElement).value); saveSettings(); voice.say("This is how I talk now."); } }, ...([[0.8, "Slow"], [1, "Normal"], [1.25, "Quick"], [1.5, "Very quick"]] as [number, string][]).map(([value, label]) => el("option", { value, selected: settings.voiceSpeed === value }, label)))),
     el("h3", {}, "While you play"),
+    line("Pauses", "How long OddKeys waits before the next thing comes.", el("select", { onchange: (event: Event) => { settings.pace = Number((event.target as HTMLSelectElement).value); saveSettings(); } }, ...([[2.2, "Very calm"], [1.5, "Calm"], [1, "Short"], [0.6, "Very short"]] as [number, string][]).map(([value, label]) => el("option", { value, selected: settings.pace === value }, label)))),
     line("Click", "Keeps the beat while you play.", toggle("click")),
     line("Falling notes", "Under the sheet music. You learn to read without them.", toggle("falling")),
     line("Letters on the keys", "Turn them off when you know them.", toggle("letters")),

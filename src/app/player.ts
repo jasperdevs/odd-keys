@@ -16,7 +16,7 @@ import { nextRound, recap } from "./rounds.ts";
 import { ENOUGH, lastTime, newPart, sittings } from "./sittings.ts";
 import { learn } from "./learn.ts";
 import { forecast, run, setLevel, went, type Step } from "./steps.ts";
-import { weakest, due, playedToday, progress, save, today } from "./store.ts";
+import { weakest, due, playedToday, progress, save, today, settings } from "./store.ts";
 
 /** A song becomes its single steps, so that you can go back or skip in small pieces. */
 export const stepsOf = (lesson: Lesson): Step[] => {
@@ -44,7 +44,7 @@ async function settle(scope: Scope) {
   let last = now();
   const life = scope.child();
   life.onDown(() => { last = now(); });
-  try { for (let i = 0; i < 40; i++) { await scope.wait(100); if (i >= 5 && !input.held.size && now() - last > 450) break; } } finally { life.end(); }
+  try { for (let i = 0; i < 40; i++) { await scope.wait(100); if (i >= 6 * settings.pace && !input.held.size && now() - last > 500 * settings.pace) break; } } finally { life.end(); }
 }
 
 export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promise<After> {
@@ -67,6 +67,8 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   let resume: Step | null = null;
   let rested = began;
   const tally = { all: 0, well: 0 };
+  // In the first lessons nothing is cut short, however well it goes.
+  const surely = Object.keys(progress.lessons).length < 20 ? 0.9 : 1;
   top.name(lesson.title, unitOf(lesson.id)?.title ?? "");
   playedToday();
   // A lesson outside of the course is as hard as the last part that you started.
@@ -102,7 +104,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
     try {
       const more = await run(rest, life);
       if (finishes(step)) { tally.all++; if (went.well) tally.well++; }
-      const round = step.do === "beat" ? null : nextRound(step, went.well, extra.length ? undefined : steps[at + 1], forecast(step));
+      const round = step.do === "beat" ? null : nextRound(step, went.well, extra.length ? undefined : steps[at + 1], Math.min(surely, forecast(step)));
       over = true;
       if (extra.length) extra.shift();
       if (round) extra.unshift(round);

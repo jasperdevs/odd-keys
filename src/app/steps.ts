@@ -87,12 +87,12 @@ const yes = () => praise[praised++ % praise.length];
 
 /** Between two cards: first the keys go up, and after a mistake there is a moment to look at what was right. */
 async function breathe(scope: Scope, well: boolean) {
-  await scope.wait(well ? 320 : 800);
+  await scope.wait((well ? 480 : 900) * settings.pace);
   for (let i = 0; i < 20 && input.held.size; i++) await scope.wait(80);
 }
 
 /** Waits until exactly the right thing was pressed. The first mistake only sounds wrong, the second is told, and after the third the answer lights up. The same when nothing happens for a while. */
-async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean; light: () => (Light | number)[]; robot: number[]; near: number[]; help?: boolean; flat?: boolean; /** What to press, said out loud. Left out when finding it is the exercise. */ aloud?: string }): Promise<boolean> {
+async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean; light: () => (Light | number)[]; robot: number[]; near: number[]; help?: boolean; flat?: boolean; /** What to press, said out loud. Left out when finding it is the exercise. */ aloud?: string; /** For playing by ear: plays it again. Then a wrong key says which way to go. */ again?: () => void }): Promise<boolean> {
   const life = scope.child();
   let slips = 0;
   let hinted = false;
@@ -105,17 +105,28 @@ async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean;
   // Time to think starts when the teacher is done talking.
   void voice.ready().then(() => {
     if (life.ended) return;
-    const timer = after(patience() + 1500, () => { hinted = !wanted.help; light(); voice.next(letter); });
+    const show = () => { hinted = !wanted.help; light(); voice.next(letter); };
+    // Somebody who searches by ear hears it once more before the key lights up.
+    const timer = after(patience() + 1500, () => { if (!wanted.again) { show(); return; } wanted.again(); const later = after(patience() + 6000, show); life.atEnd(() => clearTimeout(later)); });
     life.atEnd(() => clearTimeout(timer));
   });
   stage.wants = { kind: "keys", keys: wanted.robot, together: false };
   try {
     await life.promise<void>((done) => life.onDown(({ midi, velocity }) => {
+      if (wanted.again) sound.quiet();
       if (wanted.ok(midi)) { stage.mark(midi, true); done(); return; }
       if (velocity < 0.1) return;
+      if (wanted.again && midi === settings.high) { stage.tell(""); wanted.again(); return; }
       slips++;
       went.instead ??= midi;
       stage.mark(midi, false);
+      if (wanted.again) {
+        const higher = midi < wanted.near[0];
+        stage.tell(higher ? "Go higher, to the right." : "Go lower, to the left.", "wrong", higher ? "Higher." : "Lower.");
+        if (slips === 2) wanted.again();
+        if (slips > 2) light();
+        return;
+      }
       stage.tell(explain(midi, wanted.near, wanted.flat), "wrong", slips === 2 || !settings.sounds ? brief(midi, wanted.near, true, wanted.flat) : "");
       if (slips > 2) light();
     }));
@@ -142,7 +153,7 @@ function aloud(step: Exclude<Step, { do: "learn" }>): string {
     case "find": return step.group ? `Groups of ${step.group}.` : `Find ${step.count} ${step.letter}s.`;
     // Low keys are the first answer, high keys the last one.
     case "ask": return `${full} ${choicesAloud(step.answers)}`;
-    case "say": case "ends": case "listen": case "jam": case "touch": case "force": case "pedal": return full;
+    case "say": case "ends": case "listen": case "jam": case "touch": case "force": case "pedal": case "echo": return full;
     default: return `${step.title}.`;
   }
 }
@@ -306,30 +317,26 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       for (const [i, phrase] of step.phrases.entries()) {
         stage.count(i, step.phrases.length);
         const names = words(phrase);
-        const show = async () => {
-          stage.tell("Listen...");
-          stage.wants = { kind: "nothing" };
-          await scope.wait(500);
-          for (const name of names) {
-            sound.note(midiOf(name), 420, 0.6);
-            if (step.lit) stage.light([midiOf(name)]);
-            await scope.wait(480);
-          }
-          stage.light([]);
-          stage.tell("Now you.");
-        };
+        const gap = 600 * settings.pace;
+        /** Plays it up to one note, while you may already try. */
+        const play = (last: number, wait: number) => names.slice(0, last + 1).forEach((name, k) => sound.note(midiOf(name), gap * 0.9, 0.6, wait + k * gap));
         await scope.until(Promise.all([voice.ready(), sound.ready(names.map(midiOf))]));
-        await show();
-        let shown = 0;
-        for (let at = 0, slips = 0; at < names.length; at++) {
-          const midi = midiOf(names[at]);
-          const right = await untilRight(scope, { ok: (played) => played === midi, light: () => [midi], robot: [midi], near: [midi], help: shown > 1 });
-          if (right) stage.tell(""); else slips++;
-          // Heard three times, it is time to finish it with the lights.
-          if (slips > 1 && at < names.length - 1 && shown < 2) { shown++; await show(); at = -1; slips = 0; }
+        stage.tell("Listen.");
+        stage.wants = { kind: "nothing" };
+        await scope.wait(500);
+        for (const name of names) {
+          sound.note(midiOf(name), gap * 0.9, 0.6);
+          if (step.lit) stage.light([midiOf(name)]);
+          await scope.wait(gap);
+        }
+        stage.light([]);
+        stage.tell(i === 0 ? "Your turn. The highest key plays it again." : "Your turn.");
+        for (const [at, name] of names.entries()) {
+          const midi = midiOf(name);
+          if (await untilRight(scope, { ok: (played) => played === midi, light: () => [midi], robot: [midi], near: [midi], again: () => play(at, 700) })) { if (at) stage.tell(""); }
         }
         stage.tell(yes(), "good");
-        await scope.wait(450);
+        await scope.wait(600 * settings.pace);
       }
       stage.count(step.phrases.length, step.phrases.length);
       return;
@@ -416,7 +423,7 @@ async function holdAll(scope: Scope, lights: Light[], dark = false) {
     }));
   } finally { life.end(); stage.wants = { kind: "nothing" }; }
   stage.tell(yes(), "good");
-  await scope.wait(600);
+  await scope.wait(600 * settings.pace);
 }
 
 /** A chord counts wherever it is played, in any order of its keys. */

@@ -371,6 +371,25 @@ const checks: Record<string, () => Promise<void>> = {
     const last = await page.evaluate(() => (window as any).last);
     assert.ok(last.loop && last.long > 2.5 && last.sides === 2, JSON.stringify(last));
   },
+  async "playing by ear says which way to go, and plays it again"() {
+    const page = await start("#lesson/first-ear", { welcomed: true, open: { "first-ear": 3 } });
+    const wants = (keys: string) => page.waitForFunction((keys) => { const { wants } = (window as any).oddkeys.stage; return wants.kind === "keys" && wants.keys.join() === keys; }, keys);
+    const note = (text: string) => page.waitForFunction((text) => document.querySelector(".note")?.textContent?.includes(text), text);
+    await wants("60");
+    await note("The highest key plays it again");
+    await press(page, 60);
+    await wants("67");
+    await press(page, 64);
+    await note("Go higher");
+    await press(page, 71);
+    await note("Go lower");
+    // The highest key is no mistake.
+    await press(page, 108);
+    await page.waitForFunction(() => document.querySelector(".note")?.textContent === "");
+    await press(page, 67);
+    await note("Your turn");
+    await wants("67");
+  },
   async "two tabs never undo each other"() {
     const at = Date.now();
     const page = await start("#songs", { welcomed: true, lessons: { hello: { at, times: 1 } } });
@@ -470,7 +489,7 @@ const checks: Record<string, () => Promise<void>> = {
     const day = new Date().toLocaleDateString("sv");
     const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
     const text = await page.locator(".page").innerText();
-    for (const part of ["25 min", "1 of 84", "1 of 33", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    for (const part of ["25 min", "1 of 85", "1 of 33", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
     await page.waitForTimeout(500);
     await press(page, 64);
     await page.waitForFunction(() => location.hash === "#course");
