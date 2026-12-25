@@ -1,11 +1,15 @@
 /** The room where you practice one song: which part, which hand, how fast. The keys choose, so your hands stay on the piano. */
 import { fixBars, named, pickBars } from "./fix.ts";
-import { barName, beatMode, hearBoth, lay, listen, review, waitMode } from "./practice.ts";
+import { barName, beatMode, hearBoth, lay, listen, replay, review, waitMode } from "./practice.ts";
+import { firstOf, keepFirst } from "./firsts.ts";
+import { did, nextStar, starsOf } from "./goals.ts";
+import { lefts, withLeft, type Left } from "./lefts.ts";
 import { pick, type Hands, type Score } from "./score.ts";
 import { Stop, type Scope } from "./scope.ts";
 import { count, levelOf } from "./rating.ts";
 import { hardest, showResult } from "./result.ts";
 import { input } from "./input.ts";
+import { party } from "./xp.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { handsOf } from "./learn.ts";
@@ -14,13 +18,17 @@ import type { Top } from "./player.ts";
 
 const speeds = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 
-export async function room(score: Score, scope: Scope, top: Top): Promise<void> {
+export async function room(written: Score, scope: Scope, top: Top): Promise<void> {
+  let score = written;
+  /** The left hands that this song can have. Only with chord letters there is a choice. */
+  const styles = lefts.map((one) => ({ ...one, score: withLeft(written, one.id) })).filter((one) => one.score);
+  let style: Left = "written";
   const size = score.time[0] === 4 ? 4 : 8;
   const parts: [number, number][] = [[0, score.bars.length - 1]];
   if (score.bars.length > size) for (let from = 0; from < score.bars.length; from += size) parts.push([from, Math.min(score.bars.length, from + size) - 1]);
   const all = handsOf(score);
   const hands: Hands[] = all === "b" ? ["b", "r", "l"] : [all];
-  const called = { b: "Both", r: "Right", l: "Left" };
+  const called = { b: "Both hands", r: "Right hand", l: "Left hand" };
   let part = score.bars.length > size * 3 ? 1 : 0;
   let hand = 0;
   let speed = speeds.indexOf(progress.songs[score.id]?.speed ?? 0.6);
@@ -54,9 +62,9 @@ export async function room(score: Score, scope: Scope, top: Top): Promise<void> 
     const about = { score, hands: hands[hand], from, to, fingers: true };
     try {
       const chosen = await stage.choose(life, [
-        { label: part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "All of it", about: "Part" },
-        { label: called[hands[hand]], about: hands[hand] === "b" ? "Hands" : "Hand" },
-        { label: `${Math.round(speeds[speed] * 100)}%`, about: "Speed" },
+        { label: part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "All of it", about: "Change" },
+        { label: called[hands[hand]], about: hands.length < 2 ? "Only this one" : style !== "written" && hands[hand] !== "r" ? lefts.find((one) => one.id === style)!.label : "Change" },
+        { label: `Speed ${Math.round(speeds[speed] * 100)}%`, about: "Change" },
         { label: "Listen", main: main === 3 },
         { label: "At my pace", main: main === 4 },
         { label: "Fix a bit", about: "Again and again" },
@@ -64,16 +72,38 @@ export async function room(score: Score, scope: Scope, top: Top): Promise<void> 
       ], { calm: main === 6 });
       message = "";
       if (chosen === 0) part = (part + 1) % parts.length;
-      else if (chosen === 1) hand = (hand + 1) % hands.length;
-      else if (chosen === 2) speed = (speed + 1) % speeds.length;
-      else if (!pick(score, hands[hand], from, to).length) message = `Your ${called[hands[hand]].toLowerCase()} hand has nothing to play in these bars.`;
+      else if (chosen === 1 && styles.length > 1) {
+        stage.say(score.title, "Which hand? The left one can also be easier or fuller, made from the chord letters.", "Which hand?");
+        const which = await stage.choose(life, [{ label: "Left hand", main: hands[hand] === "l" }, { label: "Both hands", main: hands[hand] === "b" }, { label: "Right hand", main: hands[hand] === "r" }], { calm: true });
+        hand = hands.indexOf((["l", "b", "r"] as const)[which]);
+        if (which < 2) {
+          stage.say(score.title, "And what does the left hand play?", "And what does the left hand play?");
+          const one = styles[await stage.choose(life, styles.map(({ id, label }) => ({ label, main: id === style })), { calm: true })];
+          style = one.id;
+          score = one.score!;
+        }
+      } else if (chosen === 1) hand = (hand + 1) % hands.length;
+      else if (chosen === 2) { stage.say(score.title, "How fast? 100% is the full speed.", "How fast?"); speed = await stage.choose(life, speeds.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === speed })), { calm: true }); }
+      else if (!pick(score, hands[hand], from, to).length) message = `Your ${called[hands[hand]].toLowerCase()} has nothing to play in these bars.`;
       else {
         stage.clear();
         stage.menuKey(true);
         stage.say(score.title, part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "", "");
-        if (chosen === 3) { await listen(life, { ...about, speed: speeds[speed] }); main = 4; }
+        if (chosen === 3) {
+          const first = firstOf(written.id);
+          let mine = false;
+          if (first) {
+            stage.say(score.title, `You first played all of it on ${new Date(first.at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Hear how far you have come.`, "The song, or your first try?");
+            mine = await stage.choose(life, [{ label: "My first try" }, { label: "The song", main: true }], { calm: true }) === 0;
+          }
+          stage.clear();
+          if (mine) { stage.say("Your first try", "", "This was your first try."); await replay(life, { score: written, hands: all, fingers: true, view: "sheet", speed: first!.speed }, first!.take); }
+          else await listen(life, { ...about, speed: speeds[speed] });
+          main = 4;
+        }
         if (chosen === 4) {
           const outcome = await waitMode(life, { ...about, help: score.written ? "stuck" : "lit" });
+          did("song");
           message = outcome.wrong ? `${outcome.right} of ${outcome.notes} right away.` : "No wrong key.";
           main = outcome.share > 0.9 ? 6 : 4;
           const bar = hardest(outcome);
@@ -86,22 +116,27 @@ export async function room(score: Score, scope: Scope, top: Top): Promise<void> 
         if (chosen === 6) {
           const outcome = await beatMode(life, { ...about, speed: speeds[speed] });
           if (outcome.empty) { message = input.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : "No key was pressed, so nothing was counted."; continue; }
+          did("song");
           const { title, text } = review(outcome, score);
-          if (!part && hands[hand] === all) {
+          const before = starsOf(progress.songs[score.id]);
+          if (!part && hands[hand] === all && style === "written") {
             const best = progress.songs[score.id];
             if (!best || outcome.share * speeds[speed] >= best.right * best.speed) progress.songs[score.id] = { at: Date.now(), speed: speeds[speed], right: outcome.share };
+            keepFirst(score.id, outcome.take, speeds[speed]);
           }
+          const stars = starsOf(progress.songs[score.id]);
           const result = count(levelOf(score, hands[hand], all, speeds[speed]), outcome.share, outcome.notes);
           save();
           const next = await showResult(life, { outcome, score, from, to, speed: speeds[speed], slower: speeds[Math.max(0, speed - 1)], result, title, text, hear: () => hearBoth(life, { ...about, speed: speeds[speed] }, outcome.take!) });
           main = 6;
+          if (stars > before) { message = stars === 3 ? "3 stars. That is the whole song at full speed." : `${stars === 1 ? "Your first star" : "2 stars"}. The next one: ${nextStar(stars)}.`; party(); }
           if (next === "slower") speed = Math.max(0, speed - 1);
           if (next === "bar") {
             const bar = hardest(outcome)!;
             await fix(life, about, [bar, bar]);
             stage.onMenu = () => { left = true; life.end(); };
           }
-          if (next === "on" && outcome.share >= 0.9 && speed < speeds.length - 1) { speed++; message = `Next time at ${Math.round(speeds[speed] * 100)}%.`; }
+          if (next === "on" && outcome.share >= 0.9 && speed < speeds.length - 1) { speed++; if (stars === before) message = `Next time at ${Math.round(speeds[speed] * 100)}%.`; }
         }
         save();
       }

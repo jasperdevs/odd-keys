@@ -1,4 +1,5 @@
 /** The songs. All of them are free for everyone: they are old enough, or were written for OddKeys. See score.ts for how to read them. */
+import { early } from "./pop.ts";
 import { harder } from "./pieces.ts";
 import { read, type Score, type SongText } from "../app/score.ts";
 
@@ -101,7 +102,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
   },
   {
     id: "silent-night", title: "Silent Night", by: "Franz Xaver Gruber", level: 3, about: "The hand moves up and down", bpm: 90, time: [3, 4], pedal: true,
-    chords: "C|C|C|C|G|G|C|C|F|C|C|C|F|C|C|C|G|G|C|C|C|G|C|C",
+    chords: "C|C|C|C|G|G|C|C|F|F|C|C|F|F|C|C|G|G|C|C|C|G|C|C",
     right: "G4q./3 A4e/4 G4q/3|E4h./1|G4q./3 A4e/4 G4q/3|E4h./1|D5h/5 D5q|B4h./3|C5h/4 C5q|G4h./1|A4h/3 A4q|C5q./5 B4e/4 A4q/3|G4q./2 A4e/3 G4q/2|E4h./1|A4h/3 A4q|C5q./5 B4e/4 A4q/3|G4q./2 A4e/3 G4q/2|E4h./1"
       + "|D5h/3 D5q|F5q./5 D5e/3 B4q/1|C5h./2|E5/4|C5q./5 G4e/3 E4q/1|G4q./5 F4e/4 D4q/2|C4h.~/1|C4",
     left: "C3q/5 G3/1 E3/3|C3/5 G3/1 E3/3|C3/5 G3/1 E3/3|C3/5 G3/1 E3/3|G2/5 D3/1 B2/3|G2/5 D3/1 B2/3|C3/5 G3/1 E3/3|C3/5 G3/1 E3/3|F2/5 C3/1 A2/3|F2/5 C3/1 A2/3|C3/5 G3/1 E3/3|C3/5 G3/1 E3/3|F2/5 C3/1 A2/3|F2/5 C3/1 A2/3|C3/5 G3/1 E3/3|C3/5 G3/1 E3/3"
@@ -134,7 +135,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
     left: "D3h/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D2+D3w/51",
   },
   {
-    id: "minuet", title: "Minuet in G", by: "Christian Petzold", level: 3, about: "The first half, as it was written", bpm: 110, time: [3, 4], key: "G",
+    id: "minuet", title: "Minuet in G", by: "Christian Petzold", level: 3, about: "The first half, without the ornaments", bpm: 110, time: [3, 4], key: "G",
     right: "D5q/5 G4e/1 A4/2 B4/3 C5/4|D5q/5 G4/1 G4|E5/3 C5e/1 D5/2 E5/3 F#5/4|G5q/5 G4/1 G4|C5/4 D5e/5 C5/4 B4/3 A4/2|B4q/3 C5e/4 B4/3 A4/2 G4/1|F#4q/2 G4e/1 A4/2 B4/3 G4/1|A4h./2"
       + "|D5q/5 G4e/1 A4/2 B4/3 C5/4|D5q/5 G4/1 G4|E5/3 C5e/1 D5/2 E5/3 F#5/4|G5q/5 G4/1 G4|C5/4 D5e/5 C5/4 B4/3 A4/2|B4q/3 C5e/4 B4/3 A4/2 G4/1|A4q/2 B4e/3 A4/2 G4/1 F#4/2|G4h./1",
     left: "G3+B3+D4h/531 A3q/4|B3h./3|C4/2|B3/3|A3/4|G3/5|D4q/1 B3/2 G3/4|D4q/1 D3e/5 C4/1 B3/2 A3/3|B3h/2 A3q/3|G3/4 B3/2 G3/4|C4h./1|B3q/2 C4e/1 B3/2 A3/3 G3/4|A3h/3 F#3q/5|G3h/4 B3q/3|C4/2 D4/1 D3/5|G3h/1 G2q/5",
@@ -190,7 +191,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
 ];
 
 export interface Song { id: string; title: string; by: string; level: 1 | 2 | 3 | 4; about: string; score: Score }
-export const songs: Song[] = [...texts, ...harder].sort((a, b) => a.level - b.level).map((text) => ({ id: text.id, title: text.title, by: text.by, level: text.level, about: text.about, score: read(text) }));
+export const songs: Song[] = [...texts, ...early, ...harder].sort((a, b) => a.level - b.level).map((text) => ({ id: text.id, title: text.title, by: text.by, level: text.level, about: text.about, score: read(text) }));
 
 export function song(id: string): Score {
   const found = songs.find((one) => one.id === id);

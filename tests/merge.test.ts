@@ -11,6 +11,8 @@ test("two computers never lose what the other one did", () => {
   for (const both of [merge(home, away), merge(away, home)]) {
     assert.deepEqual(Object.keys(both.lessons).sort(), ["cde", "fgab", "hello"]);
     assert.deepEqual(both.lessons.hello, { at: 7, times: 3 });
+    // A check that went wrong later counts, although the number is lower.
+    assert.deepEqual(merge(some({ touched: 1, lessons: { hello: { at: 7, times: 3 } } }), some({ touched: 2, lessons: { hello: { at: 9, times: 1 } } })).lessons.hello, { at: 9, times: 1 });
     assert.equal(both.songs.ode.speed, 0.8);
     assert.equal(both.songs.mary.right, 1);
     assert.deepEqual(both.days, ["2026-01-01", "2026-01-02"]);

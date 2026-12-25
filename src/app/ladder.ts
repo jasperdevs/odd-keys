@@ -26,7 +26,9 @@ export const readingLevels: ReadingLevel[] = [
   { about: "Minor", needs: "minor", hands: "Right thumb on A. Left little finger on the A below middle C.", can: [...more, "dots", "minor", "chord-patterns"], fits: (score) => score.key === "Am" && both(score) },
 ];
 /** How far your lessons reach. Nobody has to read what was never explained. */
-export const openLevels = (can: Has = has) => { const closed = readingLevels.findIndex((level) => !can(level.needs)); return closed < 0 ? readingLevels.length : closed; };
+export const openLevels = (can: Has = has, levels: Ladder = readingLevels) => { const closed = levels.findIndex((level) => !can(level.needs)); return closed < 0 ? levels.length : closed; };
+/** Levels that open one after the other, with the lessons. */
+export type Ladder = { about: string; needs: string }[];
 
 /** A new line for a level, counted from 1. */
 export function newLine(level: number, seen: Set<string>, dice: () => number = Math.random): Score {

@@ -105,6 +105,8 @@ class Input {
     this.tell("change", undefined);
     return true;
   }
+  /** This connection, to remember how late its notes are. */
+  get device() { return this.piano && `${this.listening ? "mic" : this.bluetooth ? "bluetooth" : "cable"} ${this.piano}`; }
   canBluetooth = canBluetooth;
   async chooseBluetooth() { return this.use(await chooseBluetooth(this.watch)); }
   async knownBluetooth() { return this.use(await knownBluetooth(this.watch)); }

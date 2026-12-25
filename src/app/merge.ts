@@ -10,7 +10,8 @@ export function merge(a: Progress, b: Progress): Progress {
   // Starting over, or loading a copy on purpose, is a new beginning. What was before it doesn't come back.
   if (a.begun !== b.begun) return a.begun > b.begun ? a : b;
   const [now, before] = a.touched >= b.touched ? [a, b] : [b, a];
-  const lessons = latest(now.lessons, before.lessons, (x, y) => ({ at: Math.max(x.at, y.at), times: Math.max(x.times, y.times) }));
+  // How often it went well can also go down, after a check that didn't. So the later one counts.
+  const lessons = latest(now.lessons, before.lessons, (x, y) => (x.at === y.at ? { at: x.at, times: Math.max(x.times, y.times) } : x.at > y.at ? x : y));
   const played = { ...before.played };
   for (const [day, ms] of Object.entries(now.played)) played[day] = Math.max(ms, played[day] ?? 0);
   return {
@@ -22,7 +23,8 @@ export function merge(a: Progress, b: Progress): Progress {
     // How you play is learned step by step, so the side that saw more of it counts.
     mind: (before.mind?.seen ?? 0) > (now.mind?.seen ?? 0) ? before.mind : now.mind,
     // The side that read more knows the level better.
-    reader: { ...((before.reader?.lines ?? 0) > (now.reader?.lines ?? 0) ? before.reader : now.reader), best: Math.max(a.reader?.best ?? 0, b.reader?.best ?? 0) },
+    ...Object.fromEntries((["reader", "ear", "rhythm"] as const).map((one) => [one, { ...((before[one]?.lines ?? 0) > (now[one]?.lines ?? 0) ? before[one] : now[one]), best: Math.max(a[one]?.best ?? 0, b[one]?.best ?? 0) }])),
+    goals: a.goals?.day === b.goals?.day && a.goals ? { day: a.goals.day, done: [...new Set([...a.goals.done, ...b.goals.done])] } : (a.goals?.day ?? "") > (b.goals?.day ?? "") ? a.goals : b.goals ?? a.goals,
     days: [...new Set([...before.days, ...now.days])].sort(),
     minutes: Math.max(a.minutes, b.minutes), xp: Math.max(a.xp ?? 0, b.xp ?? 0), runs: Math.max(a.runs, b.runs), rush: Math.max(a.rush, b.rush), welcomed: a.welcomed || b.welcomed,
     own: Object.fromEntries([...new Set([...Object.keys(a.own), ...Object.keys(b.own)])].map((id) => [id, Math.abs(a.own[id] ?? 0) >= Math.abs(b.own[id] ?? 0) ? a.own[id] : b.own[id]])),

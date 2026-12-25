@@ -240,6 +240,38 @@ const checks: Record<string, () => Promise<void>> = {
     await fresh.waitForFunction(() => location.hash === "#course");
     assert.equal(await fresh.locator('.extra[href="#read"]').count(), 0);
   },
+  async "ear and rhythm practice go on, and go up when it goes well"() {
+    const all = Object.fromEntries(["first-ear", "by-ear", "note-lengths", "first-rests", "three-beats"].map((id) => [id, { at: Date.now(), times: 1 }]));
+    for (const [hash, name, top] of [["#ear", "ear", 4], ["#rhythm", "rhythm", 3]] as const) {
+      const page = await start(hash, { welcomed: true, lessons: all });
+      await page.evaluate(robot, { rate: 8, slips: 0 });
+      await page.waitForFunction((one) => (window as any).oddkeys.progress[one].lines >= 7, name, { timeout: 60000 });
+      assert.equal(await page.evaluate((one) => (window as any).oddkeys.progress[one].level, name), top, name);
+    }
+  },
+  async "a whole song brings a star, a goal for today, and a first try to hear again"() {
+    const page = await start("#song/hot-cross-buns", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } } });
+    await page.evaluate(robot, { rate: 8, slips: 0 });
+    await page.waitForFunction(() => (window as any).oddkeys.progress.songs["hot-cross-buns"], undefined, { timeout: 40000 });
+    const { goals, first } = await page.evaluate(() => ({ goals: (window as any).oddkeys.progress.goals.done, first: JSON.parse(localStorage.getItem("oddkeys.first") ?? "{}")["hot-cross-buns"] }));
+    assert.deepEqual(goals, ["song"]);
+    assert.ok(first.keys.length > 10);
+    // The robot goes with the old page.
+    await page.goto(address + "#songs"); await page.reload();
+    await page.waitForSelector(".row .stars");
+    assert.match((await page.locator('.row[href="#song/hot-cross-buns"] .stars').getAttribute("aria-label"))!, /[123] of 3 stars/);
+    assert.match((await page.locator(".head p").first().textContent())!, /You can play 1 song/);
+  },
+  async "the left hand of a song can be easier, made from its chords"() {
+    const page = await start("#song/ode");
+    const count = () => page.evaluate(() => document.querySelectorAll(".sheet .vf-stavenote").length);
+    await page.waitForFunction(() => document.querySelectorAll(".sheet .vf-stavenote").length > 10);
+    const before = await count();
+    const pick = async (label: string) => { await page.locator(".zone", { hasText: label }).first().click(); await page.waitForTimeout(500); };
+    await pick("Both hands"); await pick("Both hands"); await pick("Broken chords");
+    assert.notEqual(await count(), before);
+    assert.match((await page.locator(".zones").textContent())!, /Broken chords/);
+  },
   async "every sign has a picture and leads to its lesson"() {
     const page = await start("#signs");
     await page.waitForFunction(() => { const cards = [...document.querySelectorAll(".sign-card")]; return cards.length > 20 && cards.every((card) => card.querySelector(".sheet svg")?.getBoundingClientRect().width); });
@@ -575,12 +607,12 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForTimeout(800);
     const now = () => page.locator("main a[aria-current]").getAttribute("href");
     const before = await now();
-    await press(page, 100);
-    await page.waitForTimeout(300);
+    // The highest keys jump to the next part, twice.
+    for (let i = 0; i < 2; i++) { await press(page, 105); await page.waitForTimeout(500); }
     assert.notEqual(await now(), before);
     const chosen = await now();
     await page.waitForTimeout(400);
-    await press(page, 80);
+    await press(page, 72);
     await page.waitForFunction((hash) => location.hash === hash, chosen);
   },
   async "a lesson made for you ends, and the next one is different"() {
@@ -605,7 +637,7 @@ const checks: Record<string, () => Promise<void>> = {
     const day = new Date().toLocaleDateString("sv");
     const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
     const text = await page.locator(".page").innerText();
-    for (const part of ["25 min", "1 of 162", "1 of 37", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    for (const part of ["25 min", "1 of 167", "1 of 39", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
     await page.waitForTimeout(500);
     await press(page, 64);
     await page.waitForFunction(() => location.hash === "#course");
@@ -651,7 +683,7 @@ const checks: Record<string, () => Promise<void>> = {
   async "nothing is wider than a phone"() {
     const page = await start("#course");
     await page.setViewportSize({ width: 390, height: 780 });
-    for (const hash of ["#course", "#songs", "#you", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect", "#free", "#signs", "#read"]) {
+    for (const hash of ["#course", "#songs", "#you", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect", "#free", "#signs", "#read", "#ear", "#rhythm"]) {
       await page.goto(address + hash); await page.waitForTimeout(500);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, hash);
     }

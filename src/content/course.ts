@@ -4,6 +4,7 @@ import { bothHands, leftHand } from "./hands.ts";
 import { signsOnPage } from "./page.ts";
 import { reading } from "./reading.ts";
 import { harderUnit } from "./pieces.ts";
+import { chordsByEar, chordSigns, chordsInKeys, earlyNotes, yourFingers } from "./pop.ts";
 import { preludeChords, song } from "./songs.ts";
 import { more, technique } from "./technique.ts";
 
@@ -12,6 +13,8 @@ export interface Unit { id: string; title: string; about: string; lessons: Lesso
 
 const C = "C4/1 D4/2 E4/3 F4/4 G4/5";
 const harder = harderUnit(song);
+/** Written for the last lesson, so that nobody has heard it before. */
+const alone = { right: "B4q. A4e G4q B4|D5h B4|C5q. B4e A4q C5|B4h. rq|B4q. A4e G4q B4|D5h G5|F#5q E5 D5 A4|G4w", left: "G2e D3 B3 D3 G2 D3 B3 D3|G2 D3 B3 D3 G2 D3 B3 D3|A2 E3 C4 E3 D3 F#3 C4 F#3|G2 D3 B3 D3 G2h|G2e D3 B3 D3 G2 D3 B3 D3|B2 D3 G3 D3 C3 E3 G3 E3|D3 F#3 A3 F#3 D3 F#3 C4 F#3|G2w", chords: "G|G|Am D7|G|G|G C|D D7|G", key: "G", bpm: 84 };
 
 const leftBuns = "E3h/3 D3/4|C3w/5|E3h/3 D3/4|C3w/5|C3q/5 C3 C3 C3|D3/4 D3 D3 D3|E3h/3 D3/4|C3w/5";
 
@@ -383,9 +386,9 @@ export const units: Unit[] = [
         steps: [
           { do: "say", title: "Tap the rhythm first", text: "Count out loud once. Then find the first note of each hand.", sheet: { right: "G4q F4e E4 D4q E4|F4 E4e D4 C4h|D4q. E4e F4q D4|E4q D4 C4h", left: "C3w|G3|G3|C3" } },
           { do: "beat", anyKey: true, music: { right: "G4q F4e E4 D4q E4|F4 E4e D4 C4h|D4q. E4e F4q D4|E4q D4 C4h", bpm: 54 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "On any key." },
-          { do: "beat", music: { right: "G4q F4e E4 D4q E4|F4 E4e D4 C4h|D4q. E4e F4q D4|E4q D4 C4h", left: "C3w|G3|G3|C3", bpm: 54 }, speed: 0.85, view: "sheet", title: "Both hands", text: "If you miss one, go on." },
+          { do: "beat", music: { right: "G4q F4e E4 D4q E4|F4 E4e D4 C4h|D4q. E4e F4q D4|E4q D4 C4h", left: "C3w|G3|G3|C3", bpm: 54 }, speed: 0.85, view: "sheet", once: true, title: "Both hands", text: "If you miss one, go on." },
           { do: "beat", anyKey: true, music: { right: "E4q G4 E4|F4h D4q|E4q. F4e G4q|C4h.", time: [3, 4], bpm: 54 }, speed: 1, view: "sheet", title: "A rhythm in three", text: "Any one key. Bar 3 has a quarter with a dot." },
-          { do: "beat", music: { right: "E4q G4 E4|F4h D4q|E4q. F4e G4q|C4h.", left: "C3h.|G3|C3|C3", time: [3, 4], bpm: 54 }, speed: 0.85, view: "sheet", title: "And a new waltz", text: "The same rhythm, now with the notes." },
+          { do: "beat", music: { right: "E4q G4 E4|F4h D4q|E4q. F4e G4q|C4h.", left: "C3h.|G3|C3|C3", time: [3, 4], bpm: 54 }, speed: 0.85, view: "sheet", once: true, title: "And a new waltz", text: "The same rhythm, now with the notes." },
         ],
       },
     ],
@@ -565,6 +568,7 @@ export const units: Unit[] = [
           { do: "say", title: "Now with your favorite song", text: "Search for its name and the word chords. You get letters above the words. Left hand: the letter. Right hand: the chord. Start with a song that has few chords. If a letter has extra numbers, play the plain chord first." },
         ],
       },
+      earlyNotes(song),
       {
         id: "lead-sheet", title: "Play from chord letters", about: "How a songbook for adults works", minutes: 7, song: "aunt-rhody-lead",
         steps: [
@@ -592,6 +596,7 @@ export const units: Unit[] = [
           { do: "ask", title: "In G, which chord is V?", text: "Count up from G: G, A, B, C ...", answers: ["C", "D", "E"], right: 1, why: "D is the fifth letter. In G, home is G, and D leads back to it." },
         ],
       },
+      chordsByEar,
     ],
   },
   {
@@ -697,8 +702,8 @@ export const units: Unit[] = [
         steps: [
           { do: "say", title: "Wider than a skip", text: "Two lines apart is a fifth, from thumb to little finger. In an octave, one note is on a line and the other is in a space.", sheet: { right: "C4h G4|C4h C5" }, names: true },
           { do: "ask", title: "What is this?", answers: ["A skip", "A fifth", "An octave"], right: 1, why: "Two lines up, five letters.", sheet: { right: "E4h B4" } },
-          { do: "beat", music: { right: "G4q B4 D5 B4|C5e B4 A4 G4 A4h|B4q D5 C5 A4|G4w", left: "G2w|C3h D3|G2h D3|G2w", key: "G", bpm: 50 }, speed: 1, view: "sheet", title: "In G", text: "Check the start of the line. Every F would be sharp." },
-          { do: "beat", music: { right: "F4q A4 C5 A4|Bb4h G4|A4q G4 F4 G4|F4w", left: "F2w|C3|F2h C3|F2w", key: "F", bpm: 50 }, speed: 1, view: "sheet", title: "In F", text: "Every B is flat." },
+          { do: "beat", music: { right: "G4q B4 D5 B4|C5e B4 A4 G4 A4h|B4q D5 C5 A4|G4w", left: "G2w|C3h D3|G2h D3|G2w", key: "G", bpm: 50 }, speed: 1, view: "sheet", once: true, title: "In G", text: "Check the start of the line. Every F would be sharp." },
+          { do: "beat", music: { right: "F4q A4 C5 A4|Bb4h G4|A4q G4 F4 G4|F4w", left: "F2w|C3|F2h C3|F2w", key: "F", bpm: 50 }, speed: 1, view: "sheet", once: true, title: "In F", text: "Every B is flat." },
         ],
       },
       {
@@ -726,6 +731,7 @@ export const units: Unit[] = [
           { do: "beat", music: song("silent-night"), speed: 0.5, view: "sheet", title: "The whole song", text: "Softly, and without a hurry." },
         ],
       },
+      yourFingers,
     ],
   },
   {
@@ -792,7 +798,7 @@ export const units: Unit[] = [
   },
   signsOnPage,
   { ...technique, id: "scales", title: "First scales and arpeggios", about: "C, G, and D, evenly, and the first broken chords.", lessons: technique.lessons.slice(0, 5) },
-  more,
+  { ...more, lessons: more.lessons.flatMap((one) => (one.id === "seventh-chords" ? [one, chordSigns] : one.id === "another-key" ? [one, chordsInKeys] : [one])) },
   {
     id: "pieces", title: "Real pieces", about: "What you wanted a piano for. Most people need many weeks here, and that is normal.",
     lessons: [
@@ -878,9 +884,12 @@ export const units: Unit[] = [
   { ...technique, title: "Every scale", about: "All the other keys, and playing faster without getting tight.", lessons: technique.lessons.slice(5) },
   { ...harder, lessons: [...harder.lessons,
     {
-      id: "on-your-own", title: "On your own", about: "How to learn any piece from here", minutes: 2,
+      id: "on-your-own", title: "On your own", about: "How to learn any piece from here", minutes: 9,
       steps: [
         { do: "say", title: "You know how it works", text: "Listen. Take four bars. One hand, the other hand, both. Then the next four. Speed comes last." },
+        { do: "say", title: "One last page, without help", text: "OddKeys doesn't play this one for you, and shows no fingers. Find the key, the rhythm, and the places where the hand moves.", sheet: alone },
+        { do: "play", once: true, help: "lost", music: alone, view: "sheet", title: "Learn it your way", text: "One hand first, or both. Go back as often as you like, from the menu." },
+        { do: "beat", music: alone, speed: 0.6, help: "lost", view: "sheet", title: "And now as a piece", text: "60% of full speed. Loud and soft are up to you." },
         { do: "say", title: "Any song you like", text: "Under Songs you can open a MIDI file. OddKeys splits it into parts and waits for you, as it did here." },
         { do: "say", title: "You're all set!", text: "Come back for the warm-up now and then, so that nothing gets rusty." },
       ],

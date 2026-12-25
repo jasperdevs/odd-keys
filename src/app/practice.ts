@@ -85,10 +85,15 @@ export function lay(part: Part, quiet: Note[] = []) {
 
 const lightsFor = (notes: Note[]) => notes.map((note) => ({ midi: note.midi, hand: note.hand, finger: note.finger }));
 
+/** A small piano doesn't have every key, and nobody has to wait for one that isn't there. */
+const onPiano = ({ midi }: Note) => midi >= settings.low && midi <= settings.high;
+
 /** Goes on only when the right keys are down. There is no hurry. */
 export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
   const { from, to, flat } = lay(part);
-  const all = moments(pick(part.score, part.hands, from, to));
+  const every = pick(part.score, part.hands, from, to), there = every.filter(onPiano);
+  const all = moments(there);
+  if (there.length < every.length) stage.tell("Some notes are beyond your keys. Leave those out.");
   // A long note may be held to its end before anybody is stuck.
   let held = 0;
   const traits = new Map(lookAt(pick(part.score, part.hands, from, to)).map(({ note, traits: found }) => [note.id, found]));
@@ -130,6 +135,8 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
     try {
       await life.promise<void>((done) => {
         life.onDown(({ midi: played, velocity }) => {
+          // Two keys can arrive in one message. The second one is no answer to what is already done.
+          if (struck.size === wanted.length) return;
           const midi = means(played);
           const notes = moment.notes.filter((one) => one.midi === midi);
           if (notes.length) {
@@ -347,12 +354,19 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   const { from, to } = lay(part, other);
   const tick = 60000 / (score.bpm * speed) / QUARTER;
   const beatMs = beatTicks(score) * tick;
+  // Another piano has another delay.
+  const { device } = input;
+  if (device && device !== settings.device) {
+    if (settings.device) { settings.delays[settings.device] = settings.late; settings.late = settings.delays[device] ?? 0; }
+    settings.device = device;
+    saveSettings();
+  }
   // The microphone needs a moment to know which key it was.
   const slow = input.listening ? 200 : 0;
   const reach = Math.min(360, Math.max(150, beatMs * 0.42));
   // This near to the beat it sounds in time. Twice as far away it clearly doesn't.
   const close = Math.min(110, Math.max(70, beatMs * 0.14));
-  const wanted = [...pick(score, part.hands, from, to)].sort((a, b) => a.start - b.start).map((note) => ({ note, at: Infinity, off: 0, state: "" as "" | "hit" | "missed" }));
+  const wanted = pick(score, part.hands, from, to).filter((note) => part.anyKey || onPiano(note)).sort((a, b) => a.start - b.start).map((note) => ({ note, at: Infinity, off: 0, state: "" as "" | "hit" | "missed" }));
   const bars = new Map<number, number>();
   const outcome: Outcome = { notes: wanted.length, right: 0, wrong: 0, late: 0, early: 0, loose: 0, bars, share: 0, total: new Map(), offs: [], close: 0, touch: { r: [], l: [] }, hit: 0, rhythm: 0, hints: 0, held: null };
   const trouble = (bar: number) => bars.set(bar, (bars.get(bar) ?? 0) + 1);
@@ -419,7 +433,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
 
   stage.menuKey(!wanted.some(({ note }) => note.midi === settings.low));
   await scope.until(voice.ready());
-  const lost = scope.promise<"lost">((done) => scope.atEnd(input.on("change", () => { if (input.waiting) done("lost"); })));
+  const lost = scope.promise<"lost">((done) => scope.atEnd(input.on("change", () => { if (input.waiting || (device && !input.piano)) done("lost"); })));
   const ended = await Promise.race([lost, beats(scope, score, {
     from, to, speed, clicks: settings.click, countIn: true,
     onFrame(at, time) {
@@ -429,6 +443,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
         for (const one of wanted) one.at = zero + (one.note.start - start) * tick;
         stage.wants = { kind: "beat", notes: wanted.map(({ note, at: when }) => ({ midi: note.midi, at: when + settings.late, until: when + note.ticks * tick * 0.9 })) };
       }
+      stage.bar = Math.max(from, score.bars.findLastIndex((bar) => bar.start <= at));
       stage.sheet.go(at, false);
       stage.falling.go(at);
       for (const one of wanted) if (!one.state && time > one.at + settings.late + reach + slow) { one.state = "missed"; trouble(one.note.bar); stage.sheet.mark(one.note.id, "missed"); }
@@ -498,7 +513,7 @@ export function review(outcome: Outcome, score: Score): { title: string; text: s
   if (hit >= 0.9 && rhythm < 0.7) return { title: "Right keys, uneven beat", text: `Count out loud and go again.${late > early * 2 ? " You were mostly late." : early > late * 2 ? " You were mostly early." : ""}` };
   if (hit >= 0.9 && held !== null && held < 0.6) return { title: "In time, but cut short", text: "Hold each key until the next note comes." };
   const off = late > early * 2 && late > notes * 0.2 ? " Many came late. Look a little ahead." : early > late * 2 && early > notes * 0.2 ? " Many came early. Wait for the click." : "";
-  const title = share > 0.97 ? (off ? "Every note, nearly in time" : "Every note, in time") : share >= 0.8 ? "That works" : share >= 0.55 ? "Getting there" : "Too fast for now";
+  const title = share > 0.97 ? (off || early || late ? "Every note, nearly in time" : "Every note, in time") : share >= 0.8 ? "That works" : share >= 0.55 ? "Getting there" : "Too fast for now";
   const worst = [...outcome.bars].sort((a, b) => b[1] - a[1])[0];
   const where = share < 0.97 && worst && worst[1] > 1 ? ` Bar ${barName(score, worst[0])} is the hardest one.` : "";
   return { title, text: `You hit ${right} of ${notes} notes.${off || where}` };

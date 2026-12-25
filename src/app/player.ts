@@ -1,4 +1,5 @@
 /** Runs a lesson from the first step to the last, and everything around it. */
+import { did } from "./goals.ts";
 import { bonus, earned, party } from "./xp.ts";
 import { lessons, unitOf, units, type Lesson } from "../content/course.ts";
 import { weakest as weakSkill } from "./adapt.ts";
@@ -87,7 +88,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       stage.onMenu = null;
       stage.clear();
       stage.say("A good place to stop", "A little on several days stays better than a lot at once. You go on here tomorrow.", "A good place to stop. Low keys: go on. High keys: stop for today.");
-      if (await stage.choose(scope, [{ label: "Keep going" }, { label: "Stop for today", main: true }], { calm: true }) === 1) return "left";
+      if (await stage.choose(scope, [{ label: "Keep going" }, { label: "Stop for today", main: true }], { calm: true }) === 1) { did("new"); return "left"; }
     }
     if (!extra.length && !resume && at > 0 && (Date.now() - rested > LONG || (fresh.tired && Date.now() - rested > LONG / 3))) {
       const tired = fresh.tired;
@@ -122,7 +123,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
         const known = step.from ? progress.lessons[step.from] : undefined;
         if (step.from && known && step.check === 1) { progress.lessons[step.from] = { at: Date.now(), times: went.well ? known.times + 1 : 1 }; save(); }
         if (went.well) shaky.delete(step.do);
-        else { const help = repair(step, went.missed); extra.unshift(...help); if (!help.length) shaky.add(step.do); }
+        else { const help = repair(step, went.missed); extra.unshift(...help); shaky.add(step.do); }
       }
       if (!free && step.do === "beat" && whole && step.title === whole.title) { if (went.well) shaky.delete("song"); else shaky.add("song"); }
       if (!extra.length) { at++; keep(); }
@@ -141,7 +142,13 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
         const root = often > 1 ? rootOf(step, lesson) : null;
         const go = root ? await goBack(scope, root) : "help";
         if (go === "there") { if (free) delete progress.open[lesson.id]; else keep(); return { lesson: root!.id }; }
-        extra = [...helpFor(step, went.asked, bar), ...(over ? extra : extra.slice(1))];
+        const help = helpFor(step, went.asked, bar, step.do === "beat" ? went.speed : 0);
+        // Whoever has just seen the answer didn't remember it. So it doesn't count for this time, and comes back soon.
+        if (!over && "check" in step && step.check === 1) {
+          if (step.from && progress.lessons[step.from]) progress.lessons[step.from] = { at: Date.now(), times: 1 };
+          help[help.length - 1] = { ...step, check: 2 };
+        }
+        extra = [...help, ...(over ? extra : extra.slice(1))];
         keep();
         continue;
       }
@@ -178,6 +185,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   stage.pedalGoesOn = true;
   stage.clear();
   sound.lesson();
+  did(lesson.id === "warm-up" || lesson.id === "catch-up" ? "warm" : lesson.id === "for-you" ? "train" : "new");
   const next = lessons[lessons.findIndex((one) => one.id === lesson.id) + 1];
   // New things bring the most, but coming back is worth something too.
   const level = bonus(times ? 25 : 50);

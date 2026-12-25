@@ -52,7 +52,7 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
       el("div", { class: "timing" }, el("em", { style: `width:${outcome.close * 100}%` }), ...outcome.offs.map((off) => el("i", { style: `left:${50 + Math.max(-1, Math.min(1, off)) * 47}%` }))),
       el("p", { class: "ends" }, el("span", {}, "early"), el("span", {}, "on the beat"), el("span", {}, "late")),
       outcome.held !== null ? el("p", {}, el("b", {}, "Length"), el("span", {}, outcome.held > 0.85 ? "Held as long as written" : `${Math.round(outcome.held * 100)}% held long enough`)) : ""),
-    cells.length > 1 ? el("div", { class: "bars" }, ...cells) : ""));
+    ...(cells.length > 1 ? [el("h2", {}, "Bar by bar"), el("div", { class: "bars" }, ...cells)] : [])));
   // Always at the same place: hear it on the far left, then back a step, the same again, and on to the right.
   const slow = !good && !enough && tooFast;
   const choices: { label: string; about?: string; main?: boolean; is: Next | "hear" }[] = [

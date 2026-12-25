@@ -199,7 +199,7 @@ export class Sheet {
       // A rest for the whole bar only says where to look when nothing else starts there.
       for (const rest of rests) if (!this.stops.some((stop) => stop.at === rest.at)) this.stops.push(rest);
       const spot = (at: number, or: number) => { const here = this.stops.filter((stop) => Math.abs(stop.at - at) < 1).map((stop) => stop.x); return here.length ? Math.min(...here) : or; };
-      if (look.chords !== false) bar.chords.forEach((chord, i) => texts.push({ x: spot(bar.start + (i * bar.ticks) / bar.chords.length, start + 14 + (i * room) / bar.chords.length), y: 40 - 30, text: pretty(chord), kind: "chord" }));
+      if (look.chords !== false) bar.chords.forEach((chord, i) => texts.push({ x: spot(bar.start + (i * bar.ticks) / bar.chords.length, start + 14 + (i * room) / bar.chords.length), y: 40 - 30, text: chord.replace(/#/g, "♯").replace(/([A-G])b/g, "$1♭"), kind: "chord" }));
       if (number > 0 || from > 0) texts.push({ x: x + 4, y: stavesHere[0].getYForLine(0) - 6, text: String((bar.page ?? from + number) + 1 - (score.pickup ? 1 : 0)), kind: "bar" });
       const word = bar.marks?.filter((mark) => !/^(open|close|\d\.)$/.test(mark)).join(" ");
       if (word) texts.push(/^(Fine|D\.|rit)/.test(word) ? { x: x + width - 6, y: stavesHere[0].getYForLine(0) - 22, text: word, kind: "word end" } : { x: x + 4, y: stavesHere[0].getYForLine(0) - 22, text: word, kind: "word" });

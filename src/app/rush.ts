@@ -1,4 +1,5 @@
 /** Note Rush: read as many notes as you can, until the third mistake or until the time is over. */
+import { did } from "./goals.ts";
 import { notice } from "./adapt.ts";
 import { now } from "./clock.ts";
 import { el } from "./dom.ts";
@@ -53,7 +54,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
       name = last = from[Math.floor(Math.random() * from.length)];
       wanted = midiOf(name);
       const hand = wanted >= 60 ? "right" : "left";
-      stage.sheet.draw(read({ id: "note", title: "one note", by: "", bpm: 60, [hand]: `${name}w` }), { hands: hand === "right" ? "r" : "l" });
+      stage.sheet.draw(read({ id: "note", title: "one note", by: "", bpm: 60, [hand]: `${name}w` }), { hands: hand === "right" ? "r" : "l", time: false });
       stage.sheet.still();
       stage.wants = { kind: "keys", keys: [wanted], together: false };
     };
@@ -80,6 +81,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
   voice.quiet();
   const best = score > progress.rush;
   if (best) progress.rush = score;
+  if (score > 5) did("train");
   save();
   stage.clear();
   sound.lesson();

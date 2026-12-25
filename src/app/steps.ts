@@ -1,4 +1,6 @@
 /** The kinds of things a lesson is made of, and how each one runs. A step ends when it is done right, never by a mistake. */
+import { chordOf } from "./chords.ts";
+import { keepFirst } from "./firsts.ts";
 import { handsOf, learn } from "./learn.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
@@ -25,7 +27,7 @@ export type Music = Score | { right?: string | string[]; left?: string | string[
 
 interface Said { title: string; text?: string; /** What the hands should do, said out loud the first time. */ heed?: string; /** Which time this is. */ round?: Round; /** Only a last look, so once is enough. */ once?: boolean; /** The question at the end of a lesson: do you know it now? The number says which try this is. */ check?: number; /** The lesson that this check is about, when it comes back on a later day. */ from?: string }
 /** Whether the step that just ended went well, without help. "instead" is the first wrong key. */
-export const went: { well: boolean; instead: number | null; /** Cards that were wrong or needed help. */ missed: string[]; /** What is asked right now: a note, a letter, a chord, or a key. */ asked: string | null } = { well: true, instead: null, missed: [], asked: null };
+export const went: { well: boolean; instead: number | null; /** Cards that were wrong or needed help. */ missed: string[]; /** What is asked right now: a note, a letter, a chord, or a key. */ asked: string | null; /** How fast the last piece with the beat really was. */ speed: number } = { well: true, instead: null, missed: [], asked: null, speed: 0 };
 /** A check is passed with 9 of 10 right. In a short one everything has to be right. */
 const passed = (asked: number) => went.missed.length <= Math.floor(asked / 10);
 /** Cards of one kind: what to ask, how often, and in which order depends on what you know. */
@@ -61,7 +63,7 @@ export type Step =
   /** OddKeys plays a few notes, you play them back. */
   | (Said & { do: "echo"; phrases: string[]; lit?: boolean })
   /** A question. The answers lie on the piano. */
-  | (Said & { do: "ask"; answers: string[]; right: number; why: string; play?: Music; sheet?: Music })
+  | (Said & { do: "ask"; answers: string[]; right: number; why: string; play?: Music; sheet?: Music; /** Goes on by itself. */ quick?: boolean })
   | (Said & { do: "listen"; music: Music; hands?: Hands; bars?: [number, number]; speed?: number; view?: "sheet" | "falling" | "both" })
   /** Play it, and OddKeys waits for you. */
   | (Said & { do: "play"; music: Music; hands?: Hands; bars?: [number, number]; help?: Help; names?: boolean; view?: "sheet" | "falling" | "both"; extra?: boolean; balance?: boolean; lead?: boolean })
@@ -80,12 +82,6 @@ export type Step =
   /** Several steps that teach a whole song. */
   | { do: "learn"; music: Score; parts?: [number, number][]; speeds?: number[]; intro?: string };
 
-export const chordKinds: Record<string, number[]> = { "": [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10], dim: [0, 3, 6] };
-export function chordOf(name: string): number[] {
-  const [, root, kind] = /^([A-G][#b]?)(.*)$/.exec(name)!;
-  const base = midiOf(`${root}4`) % 12;
-  return chordKinds[kind].map((up) => (base + up) % 12);
-}
 const words = (text: string) => text.trim().split(/\s+/);
 const keyOf = (one: number | string | Light): number | Light => (typeof one === "string" ? midiOf(one) : one);
 
@@ -107,6 +103,8 @@ async function breathe(scope: Scope, well: boolean) {
 /** Waits until exactly the right thing was pressed. The first mistake only sounds wrong, the second is told, and after the third the answer lights up. The same when nothing happens for a while. */
 async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean; light: () => (Light | number)[]; robot: number[]; near: number[]; help?: boolean; flat?: boolean; /** What to press, said out loud. Left out when finding it is the exercise. */ aloud?: string; /** For playing by ear: plays it again. Then a wrong key says which way to go. */ again?: () => void }): Promise<boolean> {
   const life = scope.child();
+  // The lowest key only opens the menu when it isn't asked for itself.
+  stage.menuKey(!wanted.ok(settings.low));
   let slips = 0;
   let hinted = false;
   went.instead = null;
@@ -272,10 +270,12 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         stage.menuKey(!every.includes(settings.low));
         const well = await untilRight(scope, { ok: (midi) => midi % 12 === pitch, light: () => every, robot: [60 + pitch], near: every, help: step.help, flat, aloud: pretty(letter) });
         deck.answer(letter, well);
+        if (!well) went.missed.push(letter);
         if (!step.help) notice(letter.length > 1 ? ["letter", "black"] : ["letter"], well, { item: `letter:${letter}`, instead: went.instead === null ? undefined : `letter:${letterOf(went.instead, flat)}`, slow: isSlow(now() - asked) });
         stage.tell(yes(), "good");
         await breathe(scope, well);
       }
+      if (step.check) went.well = passed(deck.asked);
       return;
     }
     case "notes": {
@@ -380,14 +380,16 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         const keys = lights.map(({ midi }) => midi);
         stage.keyboard.names("all", name.includes("b"));
         stage.zoom(keys, name.includes("b"), big);
-        voice.next(name.replace("#", " sharp").replace(/^([A-G])b/, "$1 flat").replace(/m$/, " minor"));
+        voice.next(name.replace("#", " sharp").replace(/^([A-G])b/, "$1 flat").replace(/maj7$/, " major 7").replace(/m(7?)$/, " minor $1").replace(/sus(\d)$/, " sus $1").trim());
         const well = await holdChord(scope, pitches, lights, step.help && !shown.has(name));
         if (!step.help || shown.has(name)) notice(["chord", ["chord:l", 0.5], ["chord:r", 0.5]], well, { item: `chord:${name}` });
         shown.add(name);
         deck.answer(name, well);
+        if (!well) went.missed.push(name);
         stage.tell(yes(), "good");
         await breathe(scope, well);
       }
+      went.well = step.check ? passed(deck.asked) : !went.missed.length;
       return;
     }
     case "echo": {
@@ -429,11 +431,12 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         stage.wants = { kind: "choose", count: step.answers.length, main: step.right };
         const chosen = await answer;
         const right = chosen === step.right;
+        if (!right) went.well = false;
         sound.quiet();
         const praise = right ? `${yes()} ${step.why}` : "";
         stage.tell(right ? praise : "Not that one. Try again.", right ? "good" : "wrong", "Not that one.");
         if (right) voice.say(praise, 120);
-        if (right) { await scope.wait(500); await stage.next(scope); return; }
+        if (right) { if (step.quick) await scope.until(voice.ready()); else { await scope.wait(500); await stage.next(scope); } return; }
         await scope.until(voice.ready());
         await scope.wait(300);
         hear();
@@ -494,6 +497,8 @@ async function holdAll(scope: Scope, lights: Light[], dark = false) {
   const keys = lights.map((light) => light.midi);
   const life = scope.child();
   let slips = settings.sounds ? 0 : 1;
+  let whole = false;
+  stage.menuKey(!keys.includes(settings.low));
   if (!dark) stage.light(lights);
   voice.next(`${keys.map((key) => pretty(letterOf(key))).join(", ")}, together`);
   const timer = after(8000, () => { if (dark) went.well = false; stage.light(lights); });
@@ -501,9 +506,10 @@ async function holdAll(scope: Scope, lights: Light[], dark = false) {
   stage.wants = { kind: "keys", keys, together: true };
   try {
     await life.promise<void>((done) => life.onDown(({ midi }) => {
+      if (whole) return;
       if (keys.includes(midi)) stage.mark(midi, true);
       else { went.well = false; stage.mark(midi, false); stage.tell(explain(midi, keys.filter((key) => !input.held.has(key))), "wrong", slips++ ? brief(midi, keys.filter((key) => !input.held.has(key)), true) : ""); if (slips > 2) stage.light(lights); }
-      if (keys.every((key) => input.held.has(key))) done();
+      if (keys.every((key) => input.held.has(key))) { whole = true; done(); }
     }));
   } finally { life.end(); stage.wants = { kind: "nothing" }; }
   stage.tell(yes(), "good");
@@ -585,12 +591,14 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   const hands = step.hands ?? handsOf(score);
   // Exercises on one key are about the beat itself, so they keep their speed.
   const speed = step.exact ? step.speed! : step.anyKey ? step.speed ?? 1 : speedFor(progress.mind, score, pick(score, hands, step.bars ? step.bars[0] - 1 : 0, step.bars ? step.bars[1] - 1 : score.bars.length - 1), paced(step.speed ?? 0.7));
+  went.speed = speed;
   if (!step.exact && !step.anyKey && step.text && /\d+% (of full speed|now)/.test(step.text)) stage.say(step.title, step.text.replace(/\d+%/, `${Math.round(speed * 100)}%`), `${step.title}.`);
   const from = step.bars ? step.bars[0] - 1 : 0;
   const to = step.bars ? step.bars[1] - 1 : score.bars.length - 1;
   const outcome = await beatMode(scope, { score, hands, from, to, speed, help: step.help, anyKey: step.anyKey, names: step.names, fingers: true, view: step.view, talk: lessonLevel < 600 });
   if (outcome.empty) {
-    // Nothing was played, so nothing is counted.
+    // Nothing was played, so nothing is counted, and nothing is passed.
+    went.well = false;
     for (;;) {
       stage.clear();
       stage.say(input.waiting ? "Your piano is gone" : "I heard nothing", input.waiting ? "Turn it on. OddKeys looks for it, and then you start again here." : "Is the piano on? Then press any key and start again.");
@@ -607,6 +615,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
     if (score.id !== "made" && (!best || outcome.share * speed >= best.right * best.speed)) progress.songs[score.id] = { at: Date.now(), speed, right: outcome.share };
     save();
   }
+  if (!["lesson", "made"].includes(score.id) && hands === handsOf(score) && from === 0 && to === score.bars.length - 1) keepFirst(score.id, outcome.take, speed);
   const slower = Math.max(0.3, Math.round((speed - 0.15) * 20) / 20);
   const result = count(levelOf(score, hands, handsOf(score), speed, lessonLevel) - (step.view === "falling" || step.help === "lit" ? 150 : 0), outcome.share, outcome.notes);
   if (!step.anyKey) ran(outcome.share);
