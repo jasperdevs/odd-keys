@@ -25,5 +25,13 @@ self.addEventListener("fetch", (event) => {
 /** The app sends the files that were loaded before this worker was there. */
 self.addEventListener("message", (event) => {
   if (!Array.isArray(event.data)) return;
-  event.waitUntil(caches.open(store).then((cache) => Promise.all(event.data.map(async (address) => { if (new URL(address).origin === location.origin && !(await cache.match(address))) await cache.add(address); }))));
+  event.waitUntil((async () => {
+    const cache = await caches.open(store);
+    // One file that doesn't arrive must not stop the others.
+    const keep = (list) => Promise.all(list.map(async (address) => { if (new URL(address).origin === location.origin && !(await cache.match(address, { ignoreVary: true }))) await cache.add(address).catch(() => undefined); }));
+    // The app first: without it the sounds are of no use.
+    const isSound = (address) => address.endsWith(".mp3");
+    await keep(event.data.filter((address) => !isSound(address)));
+    await keep(event.data.filter(isSound));
+  })());
 });

@@ -367,6 +367,7 @@ void (async () => {
 if ("serviceWorker" in navigator && import.meta.env.PROD) void (async () => {
   await navigator.serviceWorker.register("../sw.js", { scope: "../" });
   const worker = (await navigator.serviceWorker.ready).active;
+  await document.fonts.ready;
   const loaded = performance.getEntriesByType("resource").map((entry) => entry.name);
   worker?.postMessage([...new Set([location.href.split("#")[0], ...loaded, ...recorded.map(({ url }) => new URL(url, location.href).href)])].filter((address) => address.startsWith(location.origin)));
 })().catch(() => { /* It works without, only not offline. */ });

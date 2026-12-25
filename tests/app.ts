@@ -178,12 +178,18 @@ const checks: Record<string, () => Promise<void>> = {
     const page = await context.newPage();
     await page.goto(address);
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.waitForFunction(async () => (await (await caches.open("oddkeys-1")).keys()).length > 80, undefined, { timeout: 15000, polling: 300 });
+    await page.waitForFunction(async () => (await (await caches.open("oddkeys-1")).keys()).filter((one) => one.url.endsWith(".mp3")).length >= 74, undefined, { timeout: 45000, polling: 300 });
+    const missing = await page.evaluate(async () => { const cache = await caches.open("oddkeys-1"); const gone = []; for (const { name } of performance.getEntriesByType("resource")) if (name.startsWith(location.origin) && /\.(js|css|woff2)$/.test(name) && !name.endsWith("sw.js") && !(await cache.match(name, { ignoreVary: true }))) gone.push(name); return gone; });
+    assert.deepEqual(missing, []);
     await context.setOffline(true);
     await page.reload();
     await title(page, "Learn piano");
     const sounds = await page.evaluate(async () => (await fetch("../assets/piano/60.mp3")).ok);
     assert.ok(sounds);
+    await page.evaluate(() => { localStorage["oddkeys.progress"] = JSON.stringify({ welcomed: true }); });
+    await page.goto(address + "#song/ode"); await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll(".sheet svg path").length > 20);
+    assert.ok(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((font) => /Onest/.test(font.family) && font.status === "loaded"); }), "the font is missing");
   },
   async "nothing is wider than a phone"() {
     const page = await start("#course");
