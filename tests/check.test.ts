@@ -64,3 +64,34 @@ test("a check that doesn't go well brings help first, then the check again, and 
   // Every lesson that has something to find ends with a check.
   for (const id of ["lines-spaces", "read-f", "read-moves", "bass-c", "f-chord", "build-chords"]) assert.ok(recap(lessons.find((one) => one.id === id)!.steps, []).length, id);
 });
+test("the words for where a note sits match the staff", () => {
+  const at = (name: string) => "CDEFGAB".indexOf(name[0]) + 7 * Number(name.slice(-1));
+  const lines = ["lowest line", "second line", "middle line", "fourth line", "top line"], spaces = ["lowest space", "second space", "third space", "top space"];
+  for (const [name, words] of Object.entries(places)) {
+    const treble = at(name) >= at("C4");
+    // 0 is the lowest line, 1 the lowest space, and so on.
+    const from = at(name) - at(treble ? "E4" : "G2");
+    const landmark = at(treble ? "G4" : "F3") - at(treble ? "E4" : "G2");
+    const truths = [from % 2 === 0 ? lines[from / 2] : spaces[(from - 1) / 2]];
+    if (from === landmark) truths.push(treble ? "line inside the curl" : "line between the two dots");
+    if (from === landmark + 1) truths.push(treble ? "right above the G line" : "right above the F line");
+    if (from === landmark - 1) truths.push(treble ? "right under the G line" : "right under the F line");
+    if (from === 9) truths.push("right above the top line");
+    if (from === -1) truths.push("right under the lowest line");
+    if (from === -2) truths.push("short line of its own, below the staff");
+    assert.ok(truths.some((one) => one && words.includes(one)), `${name} is not ${words}`);
+  }
+});
+test("fingers only cross over the thumb, and where the whole hand moves on purpose", () => {
+  const moves = new Set(["sit", "twinkle", "silent-night"]);
+  for (const lesson of lessons) for (const step of lesson.steps) if (step.do === "press" && !step.together) {
+    const keys = step.keys.split(" ").map((one) => one.split("/")).map(([name, finger]) => ({ midi: read({ id: "x", title: "", by: "", bpm: 80, right: `${name}w` }).notes[0].midi, finger: Number(finger) }));
+    if (!step.hand || keys.some((key) => !key.finger)) continue;
+    for (const [i, key] of keys.entries()) if (i) {
+      const before: { midi: number; finger: number } = keys[i - 1];
+      const way: number = Math.sign(key.midi - before.midi) * (step.hand === "l" ? -1 : 1), turn = Math.sign(key.finger - before.finger);
+      const fine: boolean = way === turn || key.finger === 1 || before.finger === 1 || Math.abs(key.midi - before.midi) > 4;
+      assert.ok(fine || moves.has(lesson.id), `${lesson.id}, ${step.title}: ${step.keys}`);
+    }
+  }
+});

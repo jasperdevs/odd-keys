@@ -97,6 +97,10 @@ const checks: Record<string, () => Promise<void>> = {
     }
     await title(page, "And back down");
   },
+  async "somebody who was halfway through an older course gets the new lessons first"() {
+    const page = await start("#course", { welcomed: true, lessons: Object.fromEntries(["ode-first", "touch", "staff"].map((id) => [id, { at: Date.now(), times: 1 }])), open: { "read-cg": 1 } });
+    await page.waitForFunction(() => document.querySelector(".hero")?.getAttribute("href") === "#lesson/lines-spaces");
+  },
   async "a lesson only counts when you know it, and nobody is locked in"() {
     const page = await start("#lesson/read-d", { welcomed: true, lessons: { hello: { at: 1, times: 1 } }, open: { "read-d": 6 } });
     // Every card goes wrong once, so help comes, and the check comes back.
