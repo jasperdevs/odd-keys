@@ -1,4 +1,5 @@
 /** The kinds of things a lesson is made of, and how each one runs. A step ends when it is done right, never by a mistake. */
+import { effort } from "./effort.ts";
 import { chordOf } from "./chords.ts";
 import { keepFirst } from "./firsts.ts";
 import { asGood } from "./stars.ts";
@@ -32,7 +33,7 @@ export const went: { well: boolean; instead: number | null; /** Cards that were 
 /** When the last right key went down. */
 let answered = -Infinity;
 /** A check is passed with 9 of 10 right. In a short one everything has to be right. */
-const passed = (asked: number) => went.missed.length <= Math.floor(asked / 10);
+const passed = (asked: number) => went.missed.length <= Math.floor(asked / effort().forgives);
 /** Cards of one kind: what to ask, how often, and in which order depends on what you know. */
 function deckOf(kind: string, pool: string[], step: { once?: boolean; check?: number; count: number; times?: number }, most: number): Deck {
   const { mind } = progress;
@@ -729,7 +730,7 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
     });
   });
   if (misses) went.well = false;
-  stage.tell(misses > 9 ? "Enough for today. This one takes weeks, not minutes." : yes(), "good");
+  stage.tell(misses > 9 ? "This one takes weeks, not minutes." : yes(), "good");
   await scope.wait(misses > 9 ? 1500 : 600);
 }
 

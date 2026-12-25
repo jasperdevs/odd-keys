@@ -1,6 +1,7 @@
 /** Doing something once is not learning it. So most exercises come back right away, with less help each time,
     until they went well more than once. The numbers are a teacher's judgment: research supports getting it right several times
     without help, and again on later days, but it doesn't name a number. */
+import { effort } from "./effort.ts";
 import { onBass } from "./cards.ts";
 import { letterOf, midiOf, pretty } from "./score.ts";
 import type { Step } from "./steps.ts";
@@ -24,12 +25,14 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
   // What you clearly can do doesn't need as many rounds, and what is hard for you gets one more.
   const sure = clean && chance > 0.92;
   const hard = chance < 0.55 ? 1 : 0;
+  // Whoever wants to learn it thoroughly gets one round more of everything, and whoever has little time one less.
+  const { more } = effort();
   // What comes after a check is decided at the end of the lesson.
   if ("check" in step && step.check) return null;
   if ("once" in step && step.once) return clean || round.at >= 2 ? null : { ...step, round, text: "Once more." } as Step;
   switch (step.do) {
     case "press": {
-      if (round.dark ? until(2, 1, 3) : until(sure ? 2 : 3, sure ? 1 : 2, 5 + hard)) return null;
+      if (round.dark ? until(2 + Math.max(0, more), 1 + Math.max(0, more), 3 + Math.max(0, more)) : until(Math.max(2, (sure ? 2 : 3) + more), Math.max(1, (sure ? 1 : 2) + more), 5 + hard + more)) return null;
       const flat = /[A-G]b/.test(step.keys);
       const letters = step.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), flat)));
       const left = step.hand === "l" && !/left hand/i.test(step.ask ?? "") ? "Left hand. " : "";
@@ -46,7 +49,7 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
       return until(2, 1, 4) ? null : { ...step, round, lit: false, text: "The same ones again, only by ear." };
     case "play": {
       if (step.extra || (same(step, after) && clean)) return null;
-      if (barsOf(step) > 8 ? until(1, 1, 2) : sure && step.help !== "lit" ? until(1, 1, 4) : until(2, 2, 4 + hard)) return null;
+      if (barsOf(step) > 8 ? until(1 + Math.max(0, more), 1 + Math.max(0, more), 2 + Math.max(0, more)) : sure && step.help !== "lit" ? until(1, 1, 4) : until(Math.max(step.help === "lit" ? 2 : 1, 2 + more), 2 + more, 4 + hard + more)) return null;
       const less = step.help === "lit" ? "stuck" : "lost";
       return { ...step, round, help: clean ? less : step.help === "lit" ? "lit" : "stuck", text: clean ? "Good. Once more, with less help." : "Once more. Look at the next note before you move." };
     }
@@ -56,8 +59,8 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
   }
 }
 
-/** What has to go well with the beat: twice in a row, long pieces once. */
-export const runsNeeded = (step: Extract<Step, { do: "beat" }>) => (barsOf(step) > 16 ? 1 : 2);
+/** What has to go well with the beat: usually twice in a row, and long pieces once. */
+export const runsNeeded = (step: Extract<Step, { do: "beat" }>) => Math.max(1, effort().runs - (barsOf(step) > 16 ? 1 : 0));
 
 /** The end of a lesson: do you know it now? What was new, once more and without help. The lesson only counts when this goes well. */
 export function recap(steps: Step[], known: string[]): Step[] {

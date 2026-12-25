@@ -128,6 +128,37 @@ const checks: Record<string, () => Promise<void>> = {
     await title(page, "Lesson done");
     assert.ok(await page.evaluate(() => (window as any).oddkeys.progress.lessons["read-d"]));
   },
+  async "how thorough you want it is kept, and a lesson ends in every way"() {
+    await Promise.all(["relaxed", "thorough"].map(async (way) => {
+      const page = await start("#course", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } } });
+      await page.getByRole("button", { name: "Settings" }).click();
+      await page.locator("label.line", { hasText: "How thorough" }).locator("select").selectOption(way);
+      await page.goto(address + "#lesson/left-buns");
+      await page.reload();
+      assert.equal(await page.evaluate(() => (window as any).oddkeys.settings.effort), way);
+      await page.evaluate(robot, { rate: 10, slips: 0 });
+      await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Lesson done", undefined, { timeout: 45000 });
+    }));
+  },
+  async "a lesson can be practiced again and again, and never sends you away"() {
+    const page = await start("#lesson/left-buns", { welcomed: true, lessons: { hello: { at: 1, times: 1 } }, tried: { "left-buns": 1 } });
+    for (let round = 2; round <= 6; round++) {
+      // Skipping everything is the fastest way not to pass.
+      for (let i = 0; i < 12; i++) {
+        await page.waitForFunction(() => (window as any).oddkeys.stage.wants);
+        if (await page.locator(".zone", { hasText: "Practice it again" }).count()) break;
+        await page.evaluate(() => (window as any).oddkeys.stage.onMenu?.());
+        const skip = page.locator(".zone", { hasText: "Skip this" });
+        if (await skip.count()) await skip.click();
+        await page.waitForTimeout(250);
+      }
+      assert.equal(await page.locator(".zone").count(), 3);
+      assert.doesNotMatch(await page.locator("body").innerText(), /tomorrow|for today|Let it rest/);
+      assert.match(await page.locator(".zone.main, .zone[data-main]").textContent() ?? "", round < 4 ? /Practice it again/ : /Go on anyway/);
+      await page.locator(".zone", { hasText: "Practice it again" }).click();
+      await page.waitForFunction(() => !/Practice it again/.test(document.body.innerText));
+    }
+  },
   async "what you learned comes back on the next day, and has to go well at the first try"() {
     const then = Date.now() - 2 * 86_400_000;
     const page = await start("#lesson/warm-up", { welcomed: true, lessons: { "lines-spaces": { at: then, times: 1 }, "read-d": { at: then, times: 1 } }, notes: { C4: { level: 3, at: then }, D4: { level: 3, at: then }, G4: { level: 3, at: then } } });

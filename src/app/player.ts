@@ -1,4 +1,5 @@
 /** Runs a lesson from the first step to the last, and everything around it. */
+import { effort } from "./effort.ts";
 import { has } from "./compose.ts";
 import { barsTaught, lettersTaught, nextLesson, notesMet, readable } from "./taught.ts";
 import { did } from "./goals.ts";
@@ -108,8 +109,8 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       rested = Date.now();
       stage.onMenu = null;
       stage.clear();
-      stage.say("A good place to stop", "A little on several days stays better than a lot at once. You go on here tomorrow.", "A good place to stop. Low keys: go on. High keys: stop for today.");
-      if (await stage.choose(scope, [{ label: "Keep going" }, { label: "Stop for today", main: true }], { calm: true }) === 1) { did("new"); return "left"; }
+      stage.say("A good place to stop", "A little on several days stays better than a lot at once. But keep going if you like.", "A good place to stop. Low keys: go on. High keys: stop for today.");
+      if (await stage.choose(scope, [{ label: "Keep going", main: true }, { label: "Stop for today" }], { calm: true }) === 1) { did("new"); return "left"; }
     }
     if (!extra.length && !resume && at > 0 && (Date.now() - rested > LONG || (fresh.tired && Date.now() - rested > LONG / 3))) {
       const tired = fresh.tired;
@@ -247,23 +248,24 @@ async function goBack(scope: Scope, { title }: Lesson): Promise<"there" | "help"
   return await stage.choose(scope, [{ label: "Explain it again" }, { label: "Play that lesson", about: title, main: true }], { calm: true }) === 1 ? "there" : "help";
 }
 
-/** The next lesson builds on this one, so it waits until this one is sure. After several tries another day helps more than another round. */
+/** The next lesson builds on this one, so it waits until this one is sure. You can repeat it as often as you like, and nobody sends you away. */
 async function notYet(scope: Scope, lesson: Lesson, piece: boolean, steps: Step[]): Promise<"again" | "home" | "on"> {
   const tried = (progress.tried[lesson.id] ?? 0) + 1;
   progress.tried[lesson.id] = tried;
-  // A song starts again where everything comes together, an exercise from the front.
-  const from = piece ? Math.max(0, steps.findLastIndex((step) => step.do === "play")) : 0;
+  // A song starts again where everything comes together, an exercise right before its check. Nobody has to do all of it again.
+  const check = steps.findIndex((step) => "check" in step && step.check);
+  const from = piece ? Math.max(0, steps.findLastIndex((step) => step.do === "play")) : Math.max(0, check - 1);
   progress.open[lesson.id] = from;
   progress.paused[lesson.id] = Date.now();
   save();
   stage.onMenu = null;
   stage.clear();
   const [title, text] = tried < 2 ? ["Nearly there", "Some of this isn't sure yet, and that is normal. The next lesson builds on it, so go over it once more."]
-    : tried < 4 ? ["Let it rest", "You worked on this a lot. Sleep helps, so go on with it tomorrow."]
-    : ["Move on for now", "You gave this a lot of time. Go on, and it comes back in your warm-ups."];
-  const main = tried < 2 ? 2 : tried < 4 ? 1 : 0;
-  stage.say(title, text, `${title}. Low keys: go on. Middle: stop for today. High keys: practice it again.`);
-  const chosen = await stage.choose(scope, ["Go on anyway", "Stop for today", "Practice it again"].map((label, at) => ({ label, main: at === main })), { calm: true });
+    : tried < 4 ? ["Getting closer", "Practice it as often as you like. You can also go on, and it comes back in your warm-ups."]
+    : ["You can go on now", "You gave this a lot of time. It comes back in your warm-ups. Or practice it again, as often as you like."];
+  const main = tried < 4 ? 2 : 0;
+  stage.say(title, text, `${title}. Low keys: go on. Middle: all lessons. High keys: practice it again.`);
+  const chosen = await stage.choose(scope, ["Go on anyway", "All lessons", "Practice it again"].map((label, at) => ({ label, main: at === main })), { calm: true });
   return (["on", "home", "again"] as const)[chosen];
 }
 
@@ -284,7 +286,7 @@ export function warmUp(): Lesson | null {
   steps.push({ do: "say", title, text });
   // What was learned on the last days comes first, without help. One right answer on a new day is worth more than many on the same one.
   const back = old.filter((lesson) => !lesson.song).sort((a, b) => progress.lessons[a.id].times - progress.lessons[b.id].times || progress.lessons[a.id].at - progress.lessons[b.id].at)
-    .map((lesson) => ({ lesson, check: checkOf(stepsOf(lesson)) })).filter(({ check }) => check).slice(0, 4 - unsure.length);
+    .map((lesson) => ({ lesson, check: checkOf(stepsOf(lesson)) })).filter(({ check }) => check).slice(0, effort().back - unsure.length);
   for (const lesson of unsure) steps.push({ ...checkOf(stepsOf(lesson)), from: lesson.id, title: "Do you know this?", text: `You started after ${lesson.title}. A quick look, without help.` } as Step);
   for (const { lesson, check } of back) steps.push({ ...check, from: lesson.id, title: "Still know it?", text: `From ${lesson.title}. First without help.` } as Step);
   const weak = weakSkill();

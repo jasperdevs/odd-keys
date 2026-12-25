@@ -48,7 +48,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     spot = bars;
     if (!pick(score, about.hands, ...bars).length) { message = "This hand has nothing to play in these bars."; return; }
     const reached = await fixBars(life, { ...about, from: bars[0], to: bars[1], speed: Math.max(0.3, speeds[speed] - 0.1) });
-    message = reached ? `${named(score, ...bars)} went well at ${Math.round(reached * 100)}%.` : `${named(score, ...bars)} can wait until tomorrow.`;
+    message = reached ? `${named(score, ...bars)} went well at ${Math.round(reached * 100)}%.` : `${named(score, ...bars)} needs more time. Try it again whenever you like.`;
     main = 6;
   };
   for (;;) {
