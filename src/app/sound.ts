@@ -1,6 +1,7 @@
-/** The sound: a recorded grand piano, and a click for the beat. */
+/** The sound: a recorded grand piano, four other instruments, and a click for the beat. */
 import { after, real } from "./clock.ts";
 import { input } from "./input.ts";
+import { loops } from "./loops.ts";
 import { gainFor, measure } from "./loud.ts";
 import { settings } from "./store.ts";
 import { calculate, clean, kinds, type SoundName } from "./voices.ts";
@@ -24,7 +25,9 @@ class Sound {
   private notes!: BiquadFilterNode;
   private wet!: GainNode;
   private hall: ConvolverNode | null = null;
-  private made = new Map<SoundName, Map<number, AudioBuffer>>();
+  /** The other instruments, each one from the moment when it is chosen. */
+  private own = new Map<SoundName, Record<"middle" | "loud", Map<number, AudioBuffer>>>();
+  private repeats = new WeakMap<AudioBuffer, [from: number, length: number]>();
   private buffers: Record<Touch, Map<number, AudioBuffer>> = { soft: new Map(), middle: new Map(), loud: new Map() };
   private playing = new Map<number, Voice>();
   private kept = new Set<number>();
@@ -76,22 +79,38 @@ class Sound {
       this.hall = new ConvolverNode(this.context, { buffer: echo });
       this.notes.connect(this.hall).connect(this.wet).connect(this.out);
     }
-    if (kind.made) void this.calculate(settings.sound);
+    if (kind.own) void this.fetchOwn(settings.sound);
   }
-  private async calculate(name: SoundName) {
-    if (this.made.has(name)) return;
-    const bank = new Map<number, AudioBuffer>();
-    this.made.set(name, bank);
-    // The middle first. A pause after each one, so that nothing on the screen gets stuck.
-    for (const midi of Array.from({ length: 30 }, (_, i) => 21 + i * 3).sort((a, b) => Math.abs(a - 60) - Math.abs(b - 60))) {
-      const { sampleRate } = this.context!;
-      const data = calculate(name, midi, sampleRate);
-      const whole = new AudioBuffer({ numberOfChannels: 1, length: data.length, sampleRate });
-      whole.copyToChannel(data, 0);
-      this.levels.set(whole, -21);
-      bank.set(midi, whole);
-      await new Promise((done) => setTimeout(done));
-    }
+  private async fetchOwn(name: SoundName) {
+    if (this.own.has(name)) return;
+    const bank = { middle: new Map<number, AudioBuffer>(), loud: new Map<number, AudioBuffer>() };
+    this.own.set(name, bank);
+    const kind = kinds[name];
+    // The middle of the keys first, and what is played hard at the end.
+    const keys = Array.from({ length: 30 }, (_, i) => 21 + i * 3).sort((a, b) => Math.abs(a - 60) - Math.abs(b - 60));
+    const order = (kind.loud ? ["middle", "loud"] as const : ["middle"] as const).flatMap((touch) => keys.map((midi) => ({ touch, midi })));
+    const one = async () => {
+      for (let next = order.shift(); next; next = order.shift()) {
+        const { touch, midi } = next;
+        try {
+          const answer = await fetch(`${import.meta.env.BASE_URL}assets/sounds/${name}/${touch === "loud" ? "loud/" : ""}${midi}.mp3`);
+          const buffer = this.shorten(await this.context!.decodeAudioData(await answer.arrayBuffer()), 9, midi);
+          if (kind.loops) { this.repeats.set(buffer, loops[midi]); this.levels.set(buffer, -23); }
+          bank[touch].set(midi, buffer);
+        } catch { if (touch === "middle") bank.middle.set(midi, this.calculated(name, midi)); }
+        // So that nothing on the screen gets stuck.
+        await new Promise((done) => setTimeout(done));
+      }
+    };
+    await Promise.all([one(), one(), one(), one()]);
+  }
+  private calculated(name: SoundName, midi: number): AudioBuffer {
+    const { sampleRate } = this.context!;
+    const data = calculate(name, midi, sampleRate);
+    const whole = new AudioBuffer({ numberOfChannels: 1, length: data.length, sampleRate });
+    whole.copyToChannel(data, 0);
+    this.levels.set(whole, -21);
+    return whole;
   }
   volume() { if (this.context) this.out.gain.value = settings.volume ** 1.6 * 1.6; }
 
@@ -148,8 +167,9 @@ class Sound {
     if (this.context.state !== "running") { this.onSilent?.(); return null; }
     const kind = kinds[settings.sound];
     const touch: Touch = kind.dark ? "soft" : velocity < 0.4 ? "soft" : velocity > 0.64 ? "loud" : "middle";
-    const bank = kind.made && this.made.get(settings.sound);
-    const found = (bank && this.nearest(bank, midi, false)) || (this.nearest(this.buffers[touch], midi) ?? this.nearest(this.buffers.middle, midi));
+    const own = kind.own && this.own.get(settings.sound);
+    const hard = !!kind.loud && velocity > 0.64;
+    const found = (own && ((hard && this.nearest(own.loud, midi, false)) || this.nearest(own.middle, midi, false))) || (this.nearest(this.buffers[touch], midi) ?? this.nearest(this.buffers.middle, midi));
     if (!found) return null;
     // The same string can only sound once, but until then it goes on.
     const from = this.context.currentTime + wait / 1000;
@@ -161,10 +181,12 @@ class Sound {
     const gain = this.context.createGain();
     gain.gain.value = gainFor(midi, velocity, this.levels.get(found.buffer) ?? -21);
     // Harder is also brighter, without steps between the three recordings. A warm piano has felt between hammer and string.
-    const center = kind.made || kind.dark ? 0.5 : touch === "soft" ? 0.3 : touch === "loud" ? 0.78 : 0.52;
+    const center = kind.loud ? (hard ? 0.78 : 0.45) : kind.own || kind.dark ? 0.5 : touch === "soft" ? 0.3 : touch === "loud" ? 0.78 : 0.52;
     const color = kind.dark ? new BiquadFilterNode(this.context, { type: "lowpass", Q: 0.3, frequency: Math.max(kind.dark, 440 * 2 ** ((midi - 69) / 12) * 2.2) * (0.6 + velocity * 0.8) })
       : new BiquadFilterNode(this.context, { type: "highshelf", frequency: 2200, gain: (velocity - center) * 14 });
     if (kind.loops) source.loop = true;
+    const repeat = this.repeats.get(found.buffer);
+    if (repeat) { source.loopStart = repeat[0]; source.loopEnd = repeat[0] + repeat[1]; }
     if (kind.loops) { const loud = gain.gain.value; gain.gain.setValueAtTime(0, from); gain.gain.linearRampToValueAtTime(loud, from + 0.012); }
     source.connect(color).connect(gain).connect(this.notes);
     source.start(from);
@@ -187,7 +209,7 @@ class Sound {
     gain.gain.setTargetAtTime(0, at, seconds / 3);
     source.stop(at + seconds * 2);
   }
-  private release(midi: number) { const kind = kinds[settings.sound]; return midi > 90 && !kind.made ? 1.8 : kind.release; }
+  private release(midi: number) { const kind = kinds[settings.sound]; return midi > 90 && !kind.own ? 1.8 : kind.release; }
   private stop(midi: number) {
     const voice = this.playing.get(midi);
     if (!voice || !this.context || this.examples.has(voice)) return;

@@ -5,6 +5,21 @@ https://archive.org/details/SalamanderGrandPianoV3
 Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/
 74 of its recordings as MP3, from the npm packages @audio-samples/piano-mp3-velocity5, -velocity8, and -velocity12 1.0.5. The files were renamed. While playing, OddKeys shortens them to 9 or 6 seconds.
 
+jRhodes3d, a 1977 Rhodes Mark I Stage 73, by Jeffrey Learman
+https://github.com/sfzinstruments/jlearman.jRhodes3d
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+The electric piano. 30 of its recordings, changed: tuned, made equally loud, shortened, bent to every third key, and saved as MP3.
+
+VSCO 2 Community Edition, by Versilian Studios. The organ was recorded by Simon Dalzell of Ivy Audio.
+https://github.com/sgossner/VSCO-2-CE
+Creative Commons Zero 1.0. The church organ and the harp, changed in the same way.
+
+Music Box In the Key of D, by folkman
+https://freesound.org/people/folkman/packs/4540/
+Creative Commons Zero 1.0. The music box, changed in the same way.
+
+scripts/sounds.py shows every change.
+
 The songs are in the public domain. They were written down and arranged for OddKeys.
 
 ========================================================================

@@ -1,7 +1,7 @@
 /* Keeps OddKeys usable without the internet. Pages come from the network first, so you always get the newest version.
    Files with a hash in their name, the sounds, and the fonts never change, so they come from here. */
 const store = "oddkeys-1";
-const fixed = /\/assets\/(piano\/|fonts\/|.*-[\w-]{8}\.\w+$)/;
+const fixed = /\/assets\/(piano\/|sounds\/|fonts\/|.*-[\w-]{8}\.\w+$)/;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));

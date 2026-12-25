@@ -1,13 +1,14 @@
-/** The sounds to choose from. The piano is a recording, the others are calculated here, so there is nothing to download. */
-export type SoundName = "grand" | "warm" | "hall" | "electric" | "organ" | "box";
-interface Kind { title: string; /** How long a note goes on after the key comes up, in seconds. */ release: number; /** Calculated and not recorded. */ made?: boolean; loops?: boolean; /** The darkest and quietest recordings, below this frequency. */ dark?: number; echo?: number }
+/** The sounds to choose from. All are recordings of real instruments. What is calculated here only stands in when a file doesn't arrive. */
+export type SoundName = "grand" | "warm" | "hall" | "electric" | "organ" | "harp" | "box";
+interface Kind { title: string; /** How long a note goes on after the key comes up, in seconds. */ release: number; /** Not the grand piano: it has files of its own in assets/sounds. */ own?: boolean; /** Recorded a second time, played hard. */ loud?: boolean; loops?: boolean; /** The darkest and quietest recordings, below this frequency. */ dark?: number; echo?: number }
 export const kinds: Record<SoundName, Kind> = {
   grand: { title: "Classical grand piano", release: 0.22 },
   warm: { title: "Soft, warm piano", release: 0.3, dark: 1500 },
   hall: { title: "Piano in a concert hall", release: 0.26, echo: 0.32 },
-  electric: { title: "Electric piano", release: 0.16, made: true },
-  organ: { title: "Organ", release: 0.07, made: true, loops: true },
-  box: { title: "Music box", release: 1.2, made: true },
+  electric: { title: "Electric piano", release: 0.2, own: true, loud: true },
+  organ: { title: "Church organ", release: 0.2, own: true, loops: true },
+  harp: { title: "Harp", release: 1, own: true },
+  box: { title: "Music box", release: 1.2, own: true },
 };
 
 /** One note as numbers. */

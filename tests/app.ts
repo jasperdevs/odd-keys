@@ -357,6 +357,20 @@ const checks: Record<string, () => Promise<void>> = {
     const kept = await page.evaluate(() => JSON.parse(localStorage["oddkeys.progress"]).xp);
     assert.ok(kept >= 50);
   },
+  async "the organ is a recording that goes on while you hold the key"() {
+    const page = await start("#free");
+    await page.context().unroute(/\.mp3$/);
+    await page.reload();
+    await page.mouse.click(640, 5);
+    const arrived = page.waitForResponse((answer) => answer.url().endsWith("sounds/organ/60.mp3"));
+    await page.getByLabel("Sound").selectOption("organ");
+    assert.equal((await arrived).status(), 200);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...all) { (window as any).last = { loop: this.loop, long: this.loopEnd - this.loopStart, sides: this.buffer!.numberOfChannels }; return start.apply(this, all); }; });
+    await press(page, 60);
+    const last = await page.evaluate(() => (window as any).last);
+    assert.ok(last.loop && last.long > 2.5 && last.sides === 2, JSON.stringify(last));
+  },
   async "two tabs never undo each other"() {
     const at = Date.now();
     const page = await start("#songs", { welcomed: true, lessons: { hello: { at, times: 1 } } });
