@@ -36,11 +36,12 @@ export function lay(part: Part, quiet: Note[] = []) {
   const from = part.from ?? 0;
   const to = part.to ?? score.bars.length - 1;
   const view = !score.written ? "falling" : part.view ?? (settings.falling ? "both" : "sheet");
+  // First, because it leaves less room for the sheet.
+  stage.board.classList.toggle("with-falling", view !== "sheet");
   if (view !== "falling") {
     stage.show("sheet");
     stage.sheet.draw(score, { hands, from, to, names: part.names, fingers: part.fingers });
   }
-  stage.board.classList.toggle("with-falling", view !== "sheet");
   if (view !== "sheet") stage.falling.set(pick(score, hands, from, to), quiet, score.bars.map((bar) => bar.start), score.bars[from].start, true, flat);
   stage.keyboard.names(settings.letters && part.help === "lit" ? "all" : settings.letters ? "all" : "c", flat);
   return { from, to, flat };

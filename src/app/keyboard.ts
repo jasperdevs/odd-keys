@@ -88,7 +88,7 @@ export class Keyboard {
       key.firstElementChild!.textContent = light ? (light.label ?? (light.finger ? String(light.finger) : "")) : "";
       const named = this.naming === "all" ? !isBlack(midi) || !!light : this.naming === "c" ? midi % 12 === 0 : false;
       key.lastElementChild!.textContent = !named ? "" : midi === 60 && this.naming === "c" ? "C" : this.naming === "c" ? "C" : pretty(letterOf(midi, this.flat));
-      key.classList.toggle("middle", midi === 60);
+      key.classList.toggle("middle-c", midi === 60);
       key.title = midi === 60 ? "Middle C" : pretty(nameOf(midi, this.flat));
     }
   }

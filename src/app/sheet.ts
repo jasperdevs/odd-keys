@@ -198,6 +198,8 @@ export class Sheet {
     this.last = bars[0].start;
     this.fit();
     this.go(this.last, false);
+    // The room for it can still change before it is seen, and back to the size it had, which the observer doesn't report.
+    requestAnimationFrame(() => { this.fit(); this.go(this.last, false); });
   }
 
   private fit() {
