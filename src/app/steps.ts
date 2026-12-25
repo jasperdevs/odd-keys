@@ -67,7 +67,7 @@ export type Step =
   /** OddKeys plays a few notes, you play them back. */
   | (Said & { do: "echo"; phrases: string[]; lit?: boolean })
   /** A question. The answers lie on the piano. */
-  | (Said & { do: "ask"; answers: string[]; right: number; why: string; play?: Music; sheet?: Music; /** Goes on by itself. */ quick?: boolean })
+  | (Said & { do: "ask"; answers: string[]; right: number; why: string; play?: Music; sheet?: Music; /** Goes on by itself. */ quick?: boolean; /** The same question with another answer. One of both comes, so that nobody can learn the answers by heart. */ other?: { right: number; why: string; play: Music } })
   | (Said & { do: "listen"; music: Music; hands?: Hands; bars?: [number, number]; speed?: number; view?: "sheet" | "falling" | "both" })
   /** Play it, and OddKeys waits for you. */
   | (Said & { do: "play"; music: Music; hands?: Hands; bars?: [number, number]; help?: Help; names?: boolean; view?: "sheet" | "falling" | "both"; extra?: boolean; balance?: boolean; lead?: boolean })
@@ -430,24 +430,40 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       return;
     }
     case "ask": {
+      const one = step.other && Math.random() < 0.5 ? { ...step, ...step.other } : step;
       if (step.sheet) { stage.show("sheet"); const score = musicOf(step.sheet); stage.sheet.draw(score, { hands: handsOf(score) }); stage.sheet.still(); }
-      const hear = () => { if (step.play) { const score = musicOf(step.play); const tick = 60000 / score.bpm / 48; for (const note of score.notes) sound.note(note.midi, note.ticks * tick, 0.55, note.start * tick); } };
-      if (step.play) { await scope.until(Promise.all([voice.ready(), sound.ready(musicOf(step.play).notes.map((note) => note.midi))])); await scope.wait(500); hear(); }
+      const hear = (show = false) => {
+        if (!one.play) return 0;
+        const score = musicOf(one.play), tick = 60000 / score.bpm / 48;
+        for (const note of score.notes) {
+          sound.note(note.midi, note.ticks * tick, 0.55, note.start * tick);
+          if (show) void scope.wait(note.start * tick).then(() => stage.light(score.notes.filter(({ start }) => start === note.start).map(({ midi }) => midi)), () => {});
+        }
+        return Math.max(...score.notes.map((note) => (note.start + note.ticks) * tick));
+      };
+      if (one.play) { await scope.until(Promise.all([voice.ready(), sound.ready(musicOf(one.play).notes.map((note) => note.midi))])); await scope.wait(500); hear(); }
       for (;;) {
         stage.menuKey(false);
         const answer = stage.choose(scope, step.answers.map((label) => ({ label })));
-        stage.wants = { kind: "choose", count: step.answers.length, main: step.right };
+        stage.wants = { kind: "choose", count: step.answers.length, main: one.right };
         const chosen = await answer;
-        const right = chosen === step.right;
+        const right = chosen === one.right;
         if (!right) went.well = false;
         sound.quiet();
-        const praise = right ? `${yes()} ${step.why}` : "";
+        const praise = right ? `${yes()} ${one.why}` : "";
         stage.tell(right ? praise : "Not that one. Try again.", right ? "good" : "wrong", "Not that one.");
         if (right) voice.say(praise, 120);
         if (right) { if (step.quick) await Promise.all([scope.until(voice.ready()), scope.wait(1200 * settings.pace)]); else { await scope.wait(500); await stage.next(scope); } return; }
         await scope.until(voice.ready());
         await scope.wait(300);
-        hear();
+        // Hearing it again while the keys light up connects the sound with the place. The other answer alone would teach nothing.
+        if (one.play) {
+          if (step.quick) stage.tell(one.why, "wrong", one.why);
+          await scope.until(voice.ready());
+          await scope.wait(hear(true) + 300);
+          stage.light([]);
+          if (step.quick) return;
+        }
       }
     }
     case "listen": {
@@ -621,6 +637,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   if (score.id !== "lesson" && hands === handsOf(score) && from === 0 && to === score.bars.length - 1) {
     const best = progress.songs[score.id];
     if (score.id !== "made" && asGood({ right: outcome.share, speed }, best)) progress.songs[score.id] = { at: Date.now(), speed, right: outcome.share };
+    else if (best) best.at = Date.now();
     if (score.id !== "made" && !best) keepFirst(score.id, outcome.take, speed);
     save();
   }

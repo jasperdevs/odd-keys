@@ -138,6 +138,8 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           if (!part && hands[hand] === all && style === "written") {
             const best = progress.songs[score.id];
             if (asGood({ right: outcome.share, speed: speeds[speed] }, best)) progress.songs[score.id] = { at: Date.now(), speed: speeds[speed], right: outcome.share };
+            // Playing it again counts as practice, even if it was better before.
+            else if (best) best.at = Date.now();
             // Whoever played it before OddKeys kept first tries has none.
             if (!best) keepFirst(score.id, outcome.take, speeds[speed]);
           }

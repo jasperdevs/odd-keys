@@ -28,7 +28,7 @@ export const readingLevels: ReadingLevel[] = [
 /** How far your lessons reach. Nobody has to read what was never explained. */
 export const openLevels = (can: Has = has, levels: Ladder = readingLevels) => { const closed = levels.findIndex((level) => !can(level.needs)); return closed < 0 ? levels.length : closed; };
 /** Levels that open one after the other, with the lessons. */
-export type Ladder = { about: string; needs: string }[];
+export type Ladder = { about: string; needs: string; /** How many good ones in a row it takes to go up. */ sure?: number }[];
 
 /** A new line for a level, counted from 1. */
 export function newLine(level: number, seen: Set<string>, dice: () => number = Math.random): Score {
@@ -43,9 +43,10 @@ const print = (score: Score) => score.notes.map((note) => `${note.midi}.${note.s
 
 export interface Reader { /** From 1. */ level: number; /** The highest one so far. */ best: number; /** How many lines. */ lines: number; /** Good ones in a row, or with a minus, weak ones. */ row: number }
 /** Two good lines in a row bring you up, two weak ones down. At first one is enough, so that it finds your level quickly. */
-export function moveOn(reader: Reader, good: boolean, open: number): Reader {
+/** With only two or three answers, one right one can be luck. Then it takes "sure" of them in a row to go up. */
+export function moveOn(reader: Reader, good: boolean, open: number, sure = 1): Reader {
   const row = good ? Math.max(1, reader.row + 1) : Math.min(-1, reader.row - 1);
-  const need = reader.lines < 8 && good ? 1 : 2;
+  const need = Math.max(sure, reader.lines < 8 && good ? 1 : 2);
   const level = row >= need ? Math.min(open, reader.level + 1) : row <= -2 ? Math.max(1, reader.level - 1) : reader.level;
-  return { level, best: Math.max(reader.best, level), lines: reader.lines + 1, row: level === reader.level ? Math.max(-1, Math.min(2, row)) : 0 };
+  return { level, best: Math.max(reader.best, level), lines: reader.lines + 1, row: level === reader.level ? Math.max(-1, Math.min(Math.max(2, sure), row)) : 0 };
 }

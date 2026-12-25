@@ -152,7 +152,7 @@ main { min-height: 0; overflow: hidden; }
 
 /* Numbers without boxes */
 /* Three small things for today */
-.goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; padding-top: 36px; }
+.goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px 16px; padding-top: 36px; }
 .goals h2 { grid-column: 1 / -1; font-size: 1.5rem; }
 .goals a { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 12px 20px; border-radius: 16px; background: var(--quiet-ground); text-decoration: none; } .goals a:hover { background: var(--quiet-over); }
 .goals a > span:last-child { display: grid; min-width: 0; line-height: 1.35; } .goals b { font-weight: 600; font-size: 1.125rem; } .goals small { overflow: hidden; color: var(--quiet); font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }

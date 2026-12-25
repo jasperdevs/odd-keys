@@ -95,7 +95,7 @@ export async function drill(scope: Scope, kind: Kind): Promise<void> {
         const well = await one(life, level, `Level ${level}: ${levels[level - 1].about}`, i > 0 && level === before);
         if (well === null) { stage.clear(); stage.say(input.cut ? "Your piano is gone" : "I heard nothing", input.cut ? "Check that it is on and connected. Then go on." : "Is the piano on? Then go on."); if (await stage.choose(life, [{ label: "Stop" }, { label: "Go on", main: true }], { calm: true }) === 0) return; i--; continue; }
         if (well) good++;
-        progress[kind] = moveOn(progress[kind], well, open);
+        progress[kind] = moveOn(progress[kind], well, open, levels[level - 1].sure);
         save();
         const up = progress[kind].level > level, down = progress[kind].level < level;
         if (up) { sound.lesson(); bonus(15); } else if (well) { sound.done(); bonus(5); }

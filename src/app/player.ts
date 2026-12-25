@@ -314,7 +314,7 @@ export function warmUp(): Lesson | null {
     if (has("beat")) steps.push({ do: "beat", music, ...(whole ? {} : { bars: [1, last] as [number, number] }), view, speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.9 ? 0.1 : 0)), title: "And with the beat", text: whole ? "The whole piece this time." : "All the bars that you learned so far." });
   }
   if (steps.length < 2) return null;
-  return { id: "warm-up", title: "Warm-up", about: piece ? `Notes, chords, and ${song(piece.song!).title}` : "A few things from before", minutes: 4 + back.length, steps, song: piece?.song, back: skill && [skill.id] };
+  return { id: "warm-up", title: "Warm-up", about: piece ? `What you learned lately, and ${song(piece.song!).title}` : "What you learned lately", minutes: 4 + back.length, steps, song: piece?.song, back: skill && [skill.id] };
 }
 /** Whether the last lesson went well enough to wait longer for its next turn. */
 let wentWell = true;

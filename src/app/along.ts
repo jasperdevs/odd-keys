@@ -75,7 +75,7 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
       stage.say(one.score.title, "The song goes on by itself. If you miss a note, join in at the next one.", "");
       const outcome = await beatMode(life, about);
       if (outcome.empty) { message = input.waiting || input.cut ? "The connection to your piano was lost." : "No key was pressed. Join in whenever you like."; continue; }
-      did("song");
+      did("fun");
       ready = true;
       const good = outcome.right >= outcome.notes * 0.85;
       message = `You played ${outcome.right} of ${outcome.notes} notes.`;

@@ -378,6 +378,30 @@ const checks: Record<string, () => Promise<void>> = {
     assert.match((await page.locator('.row[href="#song/hot-cross-buns"] .stars').getAttribute("aria-label"))!, /[123] of 3 stars/);
     assert.match((await page.locator(".head p").first().textContent())!, /You can play 1 song/);
   },
+  async "a long day goes on like a piano lesson: new things, an old song, then fun"() {
+    const at = Date.now(), day = new Date().toLocaleDateString("sv");
+    const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at, times: 1 }]));
+    const page = await start("#course", { welcomed: true, lessons: { ...before, "warm-up": { at, times: 1 } }, songs: { mary: { at: at - 86_400_000, speed: 0.7, right: 0.85 } }, goals: { day, done: ["warm", "new"] }, played: { [day]: 19 * 60_000 } });
+    assert.match((await page.locator("a.hero").getAttribute("href"))!, /^#lesson/);
+    await page.evaluate(() => localStorage.setItem("oddkeys.settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("oddkeys.settings") ?? "{}"), effort: "thorough" })));
+    await page.reload();
+    await page.waitForSelector(".goals");
+    assert.deepEqual(await page.locator(".goals a b").allTextContents(), ["Warm up", "Something new", "A song again", "Train your ear", "Play along"]);
+    assert.equal(await page.locator("a.hero").getAttribute("href"), "#song/mary");
+    // The next lesson is still one click away.
+    assert.match((await page.locator(".goals a").nth(1).getAttribute("href"))!, /^#lesson/);
+  },
+  async "a wrong answer for the ear is shown on the keys, and then comes another question"() {
+    const page = await start("#ear", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 }, "first-ear": { at: Date.now(), times: 1 } } });
+    await page.getByRole("button", { name: "Start" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "choose" && document.querySelector("h1")?.textContent === "Higher or lower?");
+    const wrong = await page.evaluate(() => 1 - (window as any).oddkeys.stage.wants.main);
+    await page.waitForTimeout(500);
+    await page.keyboard.press(String(wrong + 1));
+    await page.waitForFunction(() => /It went (up|down)/.test(document.body.textContent ?? ""));
+    await page.waitForFunction(() => (window as any).oddkeys.progress.ear.lines === 1, undefined, { timeout: 15000 });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "choose");
+  },
   async "a beginner plays along with a real song, and the part grows"() {
     const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
     const page = await start("#songs", { welcomed: true, lessons: before });
@@ -386,7 +410,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.getByRole("button", { name: "Play along" }).waitFor();
     await page.evaluate(robot, { rate: 8, slips: 0 });
     await page.waitForFunction(() => (window as any).oddkeys.progress.along.ode?.step >= 2, undefined, { timeout: 40000 });
-    assert.deepEqual(await page.evaluate(() => (window as any).oddkeys.progress.goals.done), ["song"]);
+    assert.deepEqual(await page.evaluate(() => (window as any).oddkeys.progress.goals.done), ["fun"]);
     // It is a treat, so it says nothing about the lessons.
     assert.equal(await page.evaluate(() => Object.keys((window as any).oddkeys.progress.lessons).length), Object.keys(before).length);
     await page.goto(address + "#along"); await page.reload();

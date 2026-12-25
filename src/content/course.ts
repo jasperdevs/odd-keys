@@ -163,9 +163,9 @@ export const units: Unit[] = [
       {
         id: "first-ear", title: "Use your ears", about: "Two notes, then three", minutes: 6,
         steps: [
-          { do: "ask", title: "Did it go up or down?", text: "Listen, then choose.", answers: ["Down", "Up"], right: 1, why: "The second note was higher. That is further right.", play: { right: "C4h C5h" } },
-          { do: "ask", title: "And now?", text: "Listen, then choose.", answers: ["Down", "Up"], right: 0, why: "The second note was lower. That is further left.", play: { right: "G4h C4h" } },
-          { do: "ask", title: "A smaller move", text: "Listen, then choose.", answers: ["Down", "Up"], right: 1, why: "Only a small move, but it went up.", play: { right: "C4h D4h" } },
+          { do: "ask", title: "Did it go up or down?", text: "Hum both notes, then choose.", answers: ["Down", "Up"], right: 1, why: "The second note was higher. That is further right.", play: { right: "C4h C5h" }, other: { right: 0, why: "The second note was lower. That is further left.", play: { right: "C5h C4h" } } },
+          { do: "ask", title: "And now?", text: "Listen, then choose.", answers: ["Down", "Up"], right: 0, why: "The second note was lower. That is further left.", play: { right: "G4h C4h" }, other: { right: 1, why: "The second note was higher. That is further right.", play: { right: "C4h G4h" } } },
+          { do: "ask", title: "A smaller move", text: "Listen, then choose.", answers: ["Down", "Up"], right: 1, why: "Only a small move, but it went up.", play: { right: "C4h D4h" }, other: { right: 0, why: "Only a small move, but it went down.", play: { right: "D4h C4h" } } },
           { do: "echo", lit: true, phrases: ["C4 G4", "G4 C4", "C4 C4 G4"], title: "Only C and G", text: "Listen and watch the lights, then play the same. The highest key on your piano plays it again." },
           { do: "echo", lit: true, phrases: ["C4 D4", "C4 E4", "E4 C4"], title: "Now C, D, and E", text: "The next key, or one further? Take your time." },
           { do: "echo", lit: true, phrases: ["C4 D4 E4", "E4 D4 C4"], title: "Three notes", text: "Up, and back down." },
@@ -306,8 +306,8 @@ export const units: Unit[] = [
       {
         id: "by-ear", title: "Play by ear", about: "Find tunes without the page", minutes: 7,
         steps: [
-          { do: "ask", title: "Up or down?", text: "Listen, then choose.", answers: ["Down", "Up"], right: 0, why: "It went lower, to the left.", play: { right: "G4q E4 C4h" } },
-          { do: "ask", title: "Same or different?", text: "You hear two short tunes.", answers: ["The same", "Different"], right: 1, why: "The last note was higher.", play: { right: "C4q D4 E4 r|C4q D4 G4 r" } },
+          { do: "ask", title: "Up or down?", text: "Listen, then choose.", answers: ["Down", "Up"], right: 0, why: "It went lower, to the left.", play: { right: "G4q E4 C4h" }, other: { right: 1, why: "It went higher, to the right.", play: { right: "C4q E4 G4h" } } },
+          { do: "ask", title: "Same or different?", text: "You hear two short tunes.", answers: ["The same", "Different"], right: 1, why: "The last note was higher.", play: { right: "C4q D4 E4 r|C4q D4 G4 r" }, other: { right: 0, why: "Both times it was C, D, E.", play: { right: "C4q D4 E4 r|C4q D4 E4 r" } } },
           { do: "echo", phrases: ["C4 D4", "C4 G4", "E4 C4"], title: "Two notes to warm up", text: "Only between C and G. Each key you need is one of five." },
           { do: "echo", lit: true, phrases: ["C4 D4 C4", "C4 E4 G4", "G4 E4 C4"], title: "Three notes", text: "Steps or skips? The keys light up the first time." },
           { do: "echo", lit: true, phrases: ["C4 D4 E4 F4", "G4 F4 E4 C4"], title: "Four notes", text: "They mostly walk from key to key." },

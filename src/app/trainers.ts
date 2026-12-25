@@ -9,6 +9,13 @@ const signOf = (chord: string) => chord.replace("m", " minor");
 /** A tune that moves by at most so many places in its row of keys. */
 function tune(pool: string, count: number, leap: number, dice: Dice): string {
   const keys = pool.split(" ");
+  // On three keys every step is as likely as a skip or the same key again. Otherwise it would always begin the same way, and nobody would have to listen.
+  if (keys.length <= 3) {
+    for (;;) {
+      const made = [keys[0], ...Array.from({ length: count - 1 }, () => any(keys, dice))];
+      if (new Set(made).size > 1) return made.join(" ");
+    }
+  }
   // It starts where the ear has something to hold on to.
   let at = 0;
   const out = [keys[0]];
@@ -51,22 +58,22 @@ const gap = (pool: [string, number[]][], text: string) => (dice: Dice): Step => 
   return { do: "ask", title: "How far apart?", text, answers: pool.map(([name]) => name), right: pool.indexOf(one), why: `${one[0]}, going ${up ? "up" : "down"}.`, play: { right: `${at(a)}h ${at(b)}`, bpm: 80 } };
 };
 
-export interface EarLevel { about: string; needs: string; make: (dice: Dice) => Step }
+export interface EarLevel { about: string; needs: string; /** With few answers a right one can be luck. */ sure?: number; make: (dice: Dice) => Step }
 export const earLevels: EarLevel[] = [
-  { about: "Higher or lower", needs: "first-ear", make: (dice) => { const low = 55 + Math.floor(dice() * 10), size = 2 + Math.floor(dice() * 6), up = dice() < 0.5; const [a, b] = up ? [low, low + size] : [low + size, low]; return { do: "ask", title: "Higher or lower?", text: "Two notes. Where did the second one go?", answers: ["Lower", "Higher"], right: up ? 1 : 0, why: up ? "It went up, to the right." : "It went down, to the left.", play: { right: `${at(a)}h ${at(b)}`, bpm: 80 } }; } },
-  { about: "3 notes on C, D, and E", needs: "first-ear", make: echo("C4 D4 E4", 3, 1, "It starts on C.") },
+  { about: "Higher or lower", sure: 3, needs: "first-ear", make: (dice) => { const low = 55 + Math.floor(dice() * 10), size = 2 + Math.floor(dice() * 6), up = dice() < 0.5; const [a, b] = up ? [low, low + size] : [low + size, low]; return { do: "ask", title: "Higher or lower?", text: "Hum both notes. Where did the second one go?", answers: ["Lower", "Higher"], right: up ? 1 : 0, why: up ? "It went up, to the right." : "It went down, to the left.", play: { right: `${at(a)}h ${at(b)}`, bpm: 80 } }; } },
+  { about: "3 notes on C, D, and E", needs: "first-ear", make: echo("C4 D4 E4", 3, 2, "It starts on C. Hum it before you play.") },
   { about: "3 notes on five keys", needs: "by-ear", make: echo(five, 3, 2, "It starts on C.") },
   { about: "4 notes on five keys", needs: "by-ear", make: echo(five, 4, 2, "It starts on C.") },
-  { about: "Major or minor", needs: "minor-chords", make: color(["Major", "Minor"]) },
-  { about: "C or G", needs: "chords-by-ear", make: path(["C", "G"], 1) },
-  { about: "C, F, or G", needs: "chords-by-ear", make: path(["C", "F", "G"], 1) },
-  { about: "Three chords in a row", needs: "chords-by-ear", make: path(["C", "F", "G"], 3) },
+  { about: "Major or minor", sure: 3, needs: "minor-chords", make: color(["Major", "Minor"]) },
+  { about: "C or G", sure: 3, needs: "chords-by-ear", make: path(["C", "G"], 1) },
+  { about: "C, F, or G", sure: 3, needs: "chords-by-ear", make: path(["C", "F", "G"], 1) },
+  { about: "Three chords in a row", sure: 3, needs: "chords-by-ear", make: path(["C", "F", "G"], 3) },
   { about: "5 notes, up to high C", needs: "c-scale", make: echo("C4 D4 E4 F4 G4 A4 B4 C5", 5, 3, "It starts on C.") },
   { about: "5 notes in G", needs: "g-major", make: echo("G3 A3 B3 C4 D4 E4 F#4 G4", 5, 3, "It starts on the G below middle C. F is sharp.") },
-  { about: "Third, fifth, or octave", needs: "sight-3", make: gap([["Third", [3, 4]], ["Fifth", [7]], ["Octave", [12]]], "A third is one skip. A fifth is thumb to little finger.") },
-  { about: "With A minor", needs: "sing-out", make: path(["Am", "C", "F", "G"], 1) },
-  { about: "Pop songs: three chords in a row", needs: "sing-out", make: path(["Am", "F", "G"], 3) },
-  { about: "Major, minor, or seventh", needs: "seventh-chords", make: color(["Major", "Minor", "Seventh"]) },
+  { about: "Third, fifth, or octave", sure: 3, needs: "sight-3", make: gap([["Third", [3, 4]], ["Fifth", [7]], ["Octave", [12]]], "A third is one skip. A fifth is thumb to little finger.") },
+  { about: "With A minor", sure: 3, needs: "sing-out", make: path(["Am", "C", "F", "G"], 1) },
+  { about: "Pop songs: three chords in a row", sure: 3, needs: "sing-out", make: path(["Am", "F", "G"], 3) },
+  { about: "Major, minor, or seventh", sure: 3, needs: "seventh-chords", make: color(["Major", "Minor", "Seventh"]) },
   { about: "7 notes, up to high C", needs: "seventh-chords", make: echo("C4 D4 E4 F4 G4 A4 B4 C5", 7, 3, "It starts on C.") },
 ];
 

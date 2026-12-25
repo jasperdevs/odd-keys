@@ -61,7 +61,7 @@ A small model in your browser learns from every key which notes, moves, and rhyt
 
 ## Why you come back
 
-Up to 3 small goals for each day, and up to 3 stars for each song. Your first try of a whole song is kept, so that you can hear how far you have come. A missed day costs nothing.
+A plan for each day in the order of a piano lesson, with 3 to 5 small parts, and up to 3 stars for each song. Your first try of a whole song is kept, so that you can hear how far you have come. A missed day costs nothing.
 
 ## Connect your piano
 

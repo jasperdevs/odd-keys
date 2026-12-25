@@ -1,6 +1,7 @@
 import "@fontsource-variable/onest";
 import { along, canJoin, lettersNow, stepNames } from "./along.ts";
 import { alongSongs } from "./easy.ts";
+import { moveOn, planDay, songAgain, type Item } from "./plan.ts";
 import { efforts, type EffortName } from "./effort.ts";
 import { has } from "./compose.ts";
 import { jumped, learning, nextLesson } from "./taught.ts";
@@ -286,8 +287,8 @@ async function course(mine: Scope) {
   const next = nextLesson();
   const warm = warmUp();
   const status = (one: Lesson) => (progress.lessons[one.id] ? "done" : one === next ? "next" : "");
-  const long = (one: Lesson) => { const { days, each } = sittings(one); return days > 1 ? `${days} days, ${each} min each` : `${one.minutes} min`; };
-  const side = (one: Lesson) => { const at = progress.open[one.id]; return [at && !progress.lessons[one.id] ? `${Math.round((at / stepsOf(one).length) * 100)}% done` : long(one)]; };
+  const lasts = (one: Lesson) => { const { days, each } = sittings(one); return days > 1 ? `${days} days, ${each} min each` : `${one.minutes} min`; };
+  const side = (one: Lesson) => { const at = progress.open[one.id]; return [at && !progress.lessons[one.id] ? `${Math.round((at / stepsOf(one).length) * 100)}% done` : lasts(one)]; };
   const minutes = Math.floor((progress.played[today()] ?? 0) / 60_000);
   // A missed day is no drama, so there is no row that can break.
   const days = week().filter(({ played }) => played).length;
@@ -297,28 +298,32 @@ async function course(mine: Scope) {
   const old = catchUp();
   // Whoever stopped for today between two parts isn't sent back to the same piece.
   const rested = !!next && sittings(next).days > 1 && !!progress.paused[next.id] && new Date(progress.paused[next.id]).toLocaleDateString("sv") === today() && newPart(stepsOf(next), progress.open[next.id] ?? 0);
-  const main = back && old
-    ? { to: "#lesson/catch-up", over: `Welcome back, ${old.minutes} min`, title: old.title, about: old.about, share: 0 }
-    : warm
-    ? { to: "#lesson/warm-up", over: `First today, ${warm.minutes} min`, title: warm.title, about: warm.about, share: 0 }
-    : rested ? (canMake() ? { to: "#lesson/for-you", over: "Your part for today is done", title: "Made for you", about: `Something short. ${next!.title} goes on tomorrow.`, share: 0 } : { to: "#rush", over: "Your part for today is done", title: "Note Rush", about: `${next!.title} goes on tomorrow.`, share: 0 })
-    : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${sittings(next).each} min${sittings(next).days > 1 ? " today" : ""}`, title: next.title, about: jumped(next) ? "This one is still missing. Later ones need it." : next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
-    : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "And bring them up to full speed.", share: 1 };
-  // Three small things, only from what is open already. Whoever does them gets better in each way.
+  // The day as a teacher would plan it, only from what is open already.
   const done = doneToday();
-  const tune = songs.filter((one) => progress.songs[one.id] && starsOf(progress.songs[one.id]) < 3).sort((a, b) => progress.songs[a.id].at - progress.songs[b.id].at)[0];
+  const tune = songAgain(songs, progress.songs);
   // Now and then a song that nobody asked for yet, as hard as the lessons are.
   const ready = ["hot-cross-buns", "rolling-waltz", "canon", "fur-elise"].findLastIndex((id) => progress.lessons[id]) + 1;
   const unplayed = songs.filter((one) => !progress.songs[one.id] && !lessons.some((lesson) => lesson.song === one.id));
   const another = unplayed.filter((one) => one.level === ready)[0] ?? unplayed.filter((one) => one.level < ready)[0];
   const swap = another && (!tune || new Date().getDate() % 2 === 0);
   const weakest = (["ear", "rhythm", "reader"] as const).filter((one) => openIn(one)).sort((a, b) => progress[a].level / openIn(a) - progress[b].level / openIn(b))[0];
-  const goals = [
-    warm || done.includes("warm") ? { id: "warm" as Goal, to: warm ? "#lesson/warm-up" : "#course", title: "Warm up", about: "What you know, once more" } : null,
-    next ? { id: "new" as Goal, to: `#lesson/${next.id}`, title: "Something new", about: next.title } : null,
-    swap ? { id: "song" as Goal, to: `#song/${another.id}`, title: "A song you don't have yet", about: another.title } : tune ? { id: "song" as Goal, to: `#song/${tune.id}`, title: "A song again", about: tune.title } : null,
-    weakest ? { id: "train" as Goal, to: { ear: "#ear", rhythm: "#rhythm", reader: "#read" }[weakest], title: drills[weakest].title, about: "Five short ones" } : null,
-  ].filter((one) => one !== null).slice(0, 3);
+  const long = settings.effort === "thorough", sized = (about: string, minutes: number) => (long ? `${minutes} min, ${about}` : about);
+  const goals = planDay([
+    warm || done.includes("warm") ? { id: "warm" as Goal, to: warm ? "#lesson/warm-up" : "#course", title: "Warm up", about: sized(long ? "what you know" : "What you know", warm?.minutes ?? 9), minutes: warm?.minutes ?? 9 } : null,
+    next ? { id: "new" as Goal, to: `#lesson/${next.id}`, title: "Something new", about: sized(next.title, 10), minutes: 10 } : null,
+    swap ? { id: "song" as Goal, to: `#song/${another.id}`, title: "A song you don't have yet", about: sized(another.title, 4), minutes: 4 } : tune ? { id: "song" as Goal, to: `#song/${tune.id}`, title: "A song again", about: sized(tune.title, 4), minutes: 4 } : null,
+    weakest ? { id: "train" as Goal, to: { ear: "#ear", rhythm: "#rhythm", reader: "#read" }[weakest], title: drills[weakest].title, about: sized(long ? "five short ones" : "Five short ones", 3), minutes: 3 } : null,
+    canJoin() ? { id: "fun" as Goal, to: "#along", title: "Play along", about: sized(long ? "just for fun" : "Just for fun", 4), minutes: 4 } : null,
+  ] satisfies (Item | null)[], long, new Date().getDate());
+  const then = moveOn(goals, done, minutes, long);
+  const main = back && old
+    ? { to: "#lesson/catch-up", over: `Welcome back, ${old.minutes} min`, title: old.title, about: old.about, share: 0 }
+    : warm
+    ? { to: "#lesson/warm-up", over: `First today, ${warm.minutes} min`, title: warm.title, about: warm.about, share: 0 }
+    : rested ? (canMake() ? { to: "#lesson/for-you", over: "Your part for today is done", title: "Made for you", about: `Something short. ${next!.title} goes on tomorrow.`, share: 0 } : { to: "#rush", over: "Your part for today is done", title: "Note Rush", about: `${next!.title} goes on tomorrow.`, share: 0 })
+    : then ? { to: then.to, over: "Enough new things for now", title: then.title, about: then.about, share: 0 }
+    : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${sittings(next).each} min${sittings(next).days > 1 ? " today" : ""}`, title: next.title, about: jumped(next) ? "This one is still missing. Later ones need it." : next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
+    : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "And bring them up to full speed.", share: 1 };
   const made = canMake(), catching = !!old && !(back && old);
   const extra = (to: string, title: string, about: string, art: Node | string) => add(el("a", { class: "extra", href: to, "data-title": title }, el("b", {}, title), el("small", {}, about), art));
   stage.page.replaceChildren(
