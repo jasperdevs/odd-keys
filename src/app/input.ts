@@ -18,6 +18,8 @@ class Input {
   piano = "";
   /** The connection was lost, and OddKeys is trying to get it back. */
   waiting = false;
+  /** The microphone hears the piano. It knows which key and when, but not how long, and nothing about the pedal. */
+  listening = false;
   /** Tells whether this piano notices how hard a key is pressed. */
   velocities = new Set<number>();
   private bluetooth: BluetoothPiano | null = null;
@@ -30,9 +32,9 @@ class Input {
   }
   private tell<K extends keyof Events>(kind: K, event: Events[K]) { for (const listener of [...this.listeners[kind]]) listener(event); }
 
-  down(midi: number, velocity: number, source: Source) {
+  down(midi: number, velocity: number, source: Source, time = now()) {
     if (midi < 21 || midi > 108 || this.held.has(midi)) return;
-    const press = { midi, velocity, time: now(), source };
+    const press = { midi, velocity, time, source };
     this.held.set(midi, press);
     if (source === "piano") this.velocities.add(velocity);
     this.tell("down", press);
@@ -54,6 +56,7 @@ class Input {
     const [status, a, b] = message;
     const kind = status & 0xf0;
     // A second tab in the background hears the piano too, but nobody plays in it.
+    if (this.listening) return;
     if (kind === 0x90 && b > 0) { if (!document.hidden) this.down(a, b / 127, "piano"); }
     else if (kind === 0x80 || kind === 0x90) this.up(a, "piano");
     else if (kind === 0xb0 && a === 64) this.pedal(b >= 64);
@@ -80,7 +83,7 @@ class Input {
     // Windows has an input of its own that isn't a piano, and so do virtual cables that nobody plays.
     const inputs = [...this.midi!.inputs.values()].filter((port) => port.state === "connected" && !/through|wavetable/i.test(port.name ?? ""));
     for (const port of inputs) port.onmidimessage = (event) => { if (event.data) this.heard(event.data); };
-    if (this.bluetooth) return;
+    if (this.bluetooth || this.listening) return;
     const name = inputs[0]?.name ?? "";
     if (name !== this.piano) {
       if (!name) this.release();
@@ -105,6 +108,16 @@ class Input {
   canBluetooth = canBluetooth;
   async chooseBluetooth() { return this.use(await chooseBluetooth(this.watch)); }
   async knownBluetooth() { return this.use(await knownBluetooth(this.watch)); }
+
+  listen(on: boolean) {
+    this.release();
+    this.listening = on;
+    this.waiting = false;
+    if (on) { this.bluetooth?.close(); this.bluetooth = null; }
+    this.piano = on ? "Microphone on" : "";
+    if (!on && this.midi) this.look();
+    this.tell("change", undefined);
+  }
 
   /** Plays something on the piano itself, if it listens. */
   send(message: number[]) {

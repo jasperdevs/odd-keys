@@ -1,12 +1,16 @@
 /** What OddKeys remembers, in this browser and nowhere else. */
 import { merge } from "./merge.ts";
 import { blank, type Mind } from "./mind.ts";
+import { kinds, type SoundName } from "./voices.ts";
 export interface Settings {
   /** Who makes the sound of your own keys. */
   mine: "piano" | "computer";
   /** Where examples are played. */
   examples: "computer" | "piano";
   volume: number;
+  /** Which sound this computer makes, and from -1 for dark to 1 for bright. */
+  sound: SoundName;
+  tone: number;
   click: boolean;
   sounds: boolean;
   /** The teacher reads out what is on the screen. */
@@ -20,12 +24,15 @@ export interface Settings {
   letters: boolean;
   falling: boolean;
   /** How the piano was connected last time. */
-  way: "" | "bluetooth" | "cable" | "none";
+  way: "" | "bluetooth" | "cable" | "mic" | "none";
   /** The lowest and the highest key of this piano. Many have fewer than 88. */
   low: number;
   high: number;
   /** How late notes arrive from this piano, in ms. Measured while you play. */
   late: number;
+  /** For the microphone: how far the piano is from the usual pitch, and whether this computer sounds through speakers. */
+  cents: number;
+  speakers: boolean;
 }
 export interface Progress {
   /** What was learned about how you play. See mind.ts. */
@@ -74,8 +81,9 @@ export const hooks = { saved: () => {}, full: () => {} };
 const put = (name: string, text: string) => { try { localStorage.setItem(name, text); return true; } catch { hooks.full(); return false; } };
 
 export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, paused: {}, songs: {}, notes: {}, days: [], minutes: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
-export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, click: true, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, voiceName: "", letters: true, falling: false, way: "", low: 21, high: 108, late: 0 });
+export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, sound: "grand", tone: 0, click: true, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, voiceName: "", letters: true, falling: false, way: "", low: 21, high: 108, late: 0, cents: 0, speakers: false });
 export const settings = load<Settings>("oddkeys.settings", usual());
+if (!Object.hasOwn(kinds, settings.sound)) settings.sound = "grand";
 // No piano is that small. A wrong key was pressed twice when it was measured.
 if (!(settings.low >= 21 && settings.low <= 48)) settings.low = 21;
 if (!(settings.high >= 72 && settings.high <= 108)) settings.high = 108;
@@ -87,13 +95,31 @@ export const saveSettings = () => put("oddkeys.settings", JSON.stringify(setting
 /** What this tab wrote or read last. If something else is there now, another tab was faster. */
 const stored = () => { try { return localStorage.getItem("oddkeys.progress"); } catch { return null; } };
 let mine = stored();
-function joinOthers() {
-  const there = stored();
+function joinOthers(there = stored()) {
   if (!there || there === mine) return;
   mine = there;
   try { Object.assign(progress, merge(progress, { ...nothing(), ...JSON.parse(there) })); } catch { /* nothing to take over */ }
 }
-if (typeof window !== "undefined") window.addEventListener("storage", (event) => { if (event.key === "oddkeys.progress") joinOthers(); });
+if (typeof window !== "undefined") window.addEventListener("storage", (event) => { if (event.key === "oddkeys.progress") { joinOthers(event.newValue); joinOthers(); mend(); } });
+/** Two tabs that save at the same moment can overwrite each other. Whoever knows more then writes it again, not both at once. */
+let mending: ReturnType<typeof setTimeout> | undefined;
+function lacking(): boolean {
+  try {
+    const there: Progress = { ...nothing(), ...JSON.parse(stored() ?? "{}") };
+    return there.begun === progress.begun && (Object.entries(progress.lessons).some(([id, { times }]) => !(there.lessons[id]?.times >= times))
+      || Object.keys(progress.songs).some((id) => !there.songs[id]) || Object.keys(progress.own).some((id) => !(id in there.own)) || progress.days.some((day) => !there.days.includes(day)));
+  } catch { return false; }
+}
+function mend() {
+  clearTimeout(mending);
+  if (lacking()) mending = setTimeout(() => {
+    joinOthers();
+    if (!lacking()) return;
+    const text = JSON.stringify(progress);
+    if (put("oddkeys.progress", text)) mine = text;
+    mend();
+  }, 30 + Math.random() * 200);
+}
 export function save(): boolean {
   joinOthers();
   progress.touched = Date.now();

@@ -162,7 +162,15 @@ export function forecast(step: Step): number {
   return outlook(mind, pick(score, (step.do === "play" ? step.hands : undefined) ?? handsOf(score), bars ? bars[0] - 1 : 0, bars ? bars[1] - 1 : score.bars.length - 1));
 }
 
-export async function run(step: Step, scope: Scope): Promise<More> {
+/** The microphone can't hear when a key comes up, or the pedal. Then you still learn it, and listen for yourself. */
+function byEar(step: Step): Step {
+  if (step.do === "touch") return { do: "press", keys: step.keys, hand: "r", title: step.title, text: `${step.text ?? ""} The microphone can't hear when you let go, so listen for it yourself.`.trim() };
+  if (step.do === "pedal") return { do: "play", music: { right: step.chords.map((chord) => `${words(chord).join("+")}w`).join("|"), pedal: true }, title: step.title, text: `${step.text ?? ""} The microphone can't hear the pedal, so listen for it yourself.`.trim(), view: "sheet" };
+  return step;
+}
+
+export async function run(given: Step, scope: Scope): Promise<More> {
+  const step = input.listening ? byEar(given) : given;
   stage.clear();
   went.well = true;
   if (step.do === "learn") return learn(step.music, step);
@@ -210,7 +218,7 @@ export async function run(step: Step, scope: Scope): Promise<More> {
       let before = 0;
       await scope.promise<void>((done) => scope.onDown(({ midi }) => {
         // Not every piano has 88 keys. Whoever insists has reached the end of theirs.
-        if (midi === key || (midi === before && (low ? midi <= 48 : midi >= 72))) { settings[step.end] = midi; saveSettings(); stage.mark(midi, true); done(); return; }
+        if (input.listening ? (low ? midi <= 48 : midi >= 72) : midi === key || (midi === before && (low ? midi <= 48 : midi >= 72))) { if (!input.listening) { settings[step.end] = midi; saveSettings(); } stage.mark(midi, true); done(); return; }
         before = midi;
         stage.tell(low ? "Further left. If that is your last one, press it again." : "Further right. If that is your last one, press it again.");
       }));

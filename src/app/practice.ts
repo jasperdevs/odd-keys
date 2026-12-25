@@ -292,6 +292,8 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   const { from, to } = lay(part, other);
   const tick = 60000 / (score.bpm * speed) / QUARTER;
   const beatMs = beatTicks(score) * tick;
+  // The microphone needs a moment to know which key it was.
+  const slow = input.listening ? 200 : 0;
   const reach = Math.min(360, Math.max(150, beatMs * 0.42));
   // This near to the beat it sounds in time. Twice as far away it clearly doesn't.
   const close = Math.min(110, Math.max(70, beatMs * 0.14));
@@ -340,7 +342,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     if (loud) forces[loud].push(velocity);
     // How long a short note is, or one that comes again right away, can't be heard well enough to count it.
     const { ticks, start: begins } = best.one.note;
-    if (ticks >= QUARTER && !input.pedalDown && !wanted.some(({ note }) => note.start === begins + ticks && (part.anyKey || note.midi === best.one.note.midi))) down.set(midi, { time, length: ticks * tick });
+    if (ticks >= QUARTER && !input.pedalDown && !input.listening && !wanted.some(({ note }) => note.start === begins + ticks && (part.anyKey || note.midi === best.one.note.midi))) down.set(midi, { time, length: ticks * tick });
     offs.push(best.off + settings.late);
     outcome.offs.push(best.off / reach);
     if (best.off > close) { outcome.late++; if (part.talk) stage.tell("A little late"); } else if (best.off < -close) { outcome.early++; if (part.talk) stage.tell("A little early"); } else stage.tell("");
@@ -362,7 +364,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
       }
       stage.sheet.go(at, false);
       stage.falling.go(at);
-      for (const one of wanted) if (!one.state && time > one.at + settings.late + reach) { one.state = "missed"; trouble(one.note.bar); stage.sheet.mark(one.note.id, "missed"); }
+      for (const one of wanted) if (!one.state && time > one.at + settings.late + reach + slow) { one.state = "missed"; trouble(one.note.bar); stage.sheet.mark(one.note.id, "missed"); }
       while (nextOther < other.length && (other[nextOther].start - at) * tick < LOOK_AHEAD) {
         const note = other[nextOther++];
         sound.note(note.midi, note.ticks * tick * 0.95, 0.4, Math.max(0, (note.start - at) * tick));
@@ -381,7 +383,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     outcome.empty = true;
     return outcome;
   }
-  await scope.wait(reach);
+  await scope.wait(reach + slow);
   stage.wants = { kind: "nothing" };
   stage.light([]);
   // Bluetooth brings every note a bit late. What is always the same is the piano's delay, not yours.

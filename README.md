@@ -53,6 +53,7 @@ A small model in your browser learns from every key which notes, moves, and rhyt
 |---|---|
 | Bluetooth | Chrome or Edge. Turn the piano on and choose it in the browser's list. Don't pair it in your system's settings. |
 | Cable | A browser with Web MIDI: Chrome, Edge, or Firefox. |
+| Microphone | For a piano without MIDI. It hears single notes well and chords less exactly. It can't hear the pedal, or when you let go of a key. The sound stays in your browser. |
 | No piano | The keys on the screen, or the letters A to L. |
 
 **Not in the list?** Turn the piano off and on while the list is open.

@@ -121,3 +121,78 @@ export async function open(browser: Browser, progress: object, problem: (text: s
   page.on("pageerror", (error) => problem(`${page.url()}: ${error.message}`));
   return page;
 }
+
+/** A piano without a cable in a small room, a bit out of tune. Its sound only goes into a pretended microphone, never to the speakers. Runs inside the page, before anything else. */
+export function acoustic({ cents }: { cents: number }) {
+  let context: AudioContext, into: AudioNode, stream: MediaStream;
+  const recordings = new Map<number, Promise<AudioBuffer>>();
+  const ready = () => {
+    if (context) return;
+    context = new AudioContext();
+    const out = context.createMediaStreamDestination();
+    stream = out.stream;
+    const room = context.createConvolver();
+    const echo = context.createBuffer(1, context.sampleRate * 0.5, context.sampleRate);
+    const data = echo.getChannelData(0);
+    data[0] = 1;
+    for (let i = 200; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.02 * Math.exp((-6 * i) / data.length);
+    room.normalize = false;
+    room.buffer = echo;
+    const hiss = context.createBufferSource();
+    const noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+    noise.getChannelData(0).forEach((_, i, all) => { all[i] = (Math.random() - 0.5) * 0.002; });
+    hiss.buffer = noise;
+    hiss.loop = true;
+    hiss.connect(out);
+    hiss.start();
+    room.connect(out);
+    into = room;
+  };
+  const recording = (midi: number) => {
+    if (!recordings.has(midi)) recordings.set(midi, fetch(new URL(`../assets/piano/${midi}.mp3`, location.href)).then((file) => file.arrayBuffer()).then((file) => context.decodeAudioData(file)));
+    return recordings.get(midi)!;
+  };
+  navigator.mediaDevices.getUserMedia = async () => { ready(); await Promise.all(Array.from({ length: 30 }, (_, i) => recording(21 + i * 3))); return stream; };
+  const strike = async (midi: number, ms = 350, velocity = 0.6) => {
+    ready();
+    const near = 21 + Math.round((midi - 21) / 3) * 3;
+    const source = context.createBufferSource();
+    source.buffer = await recording(near);
+    source.detune.value = (midi - near) * 100 + cents;
+    const gain = context.createGain();
+    gain.gain.value = velocity ** 1.2;
+    source.connect(gain).connect(into);
+    source.start();
+    gain.gain.setTargetAtTime(0, context.currentTime + ms / 1000, 0.06);
+    source.stop(context.currentTime + ms / 1000 + 0.5);
+  };
+  (window as any).strike = strike;
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  const diary = { presses: 0, again: 0, stuck: [] as string[], results: [] as string[] };
+  (window as any).diary = diary;
+  (window as any).playAlong = async () => {
+    const { stage, settings, now } = (window as any).oddkeys;
+    for (;;) {
+      const wants = stage.wants;
+      if (wants.kind === "choose") {
+        const result = document.querySelector(".accuracy strong")?.textContent;
+        if (result) diary.results.push(`${document.querySelector("h1")?.textContent} ${result}`);
+        await wait(1100);
+        const at = (wants.main + 0.5) / wants.count;
+        for (let i = 0; i < 6 && stage.wants === wants; i++) { void strike(Math.round(settings.low + at * (settings.high - settings.low))); await wait(1000); }
+      } else if (wants.kind === "keys" && wants.keys.length) {
+        await wait(260);
+        for (let i = 0; stage.wants === wants && i < 12; i++) {
+          if (i) diary.again++;
+          if (i === 5) diary.stuck.push(`${document.querySelector("h1")?.textContent}: ${wants.keys}`);
+          diary.presses++;
+          for (const key of wants.keys) void strike(key, 300, wants.velocity ?? 0.6);
+          for (let t = 0; t < 45 && stage.wants === wants; t++) await wait(20);
+        }
+      } else if (wants.kind === "beat") {
+        for (const note of wants.notes) setTimeout(() => { if (stage.wants === wants) void strike(note.midi, Math.max(120, note.until - note.at)); }, note.at - now());
+        while (stage.wants === wants) await wait(20);
+      } else await wait(20);
+    }
+  };
+}

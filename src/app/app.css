@@ -192,7 +192,7 @@ main { min-height: 0; overflow: hidden; }
 .lesson-key[aria-current] .sign { display: block; align-self: start; padding: 5px 16px; border-radius: 8px; background: #14171a; color: #fff; font-size: 1.0625rem; font-weight: 600; } .lesson-key[aria-current] .sign::before { content: "Start" !important; } .lesson-key[aria-current] .sign svg { display: none; }
 .lesson-key.done[aria-current] .sign { background: #fff; color: #14171a; } .lesson-key.done[aria-current] { border-bottom-color: #59616b; } .lesson-key:not(.done)[aria-current] { border-bottom-color: #a2abb5; }
 
-.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: min(1040px, 100%); }
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; width: min(1040px, 100%); }
 .way { display: grid; align-content: start; gap: 6px; padding: 22px 24px 26px; border: 0; border-radius: 16px; background: var(--quiet-ground); text-align: start; transition: background-color 0.15s; }
 .way:hover:not(:disabled) { background: var(--quiet-over); }
 .way:first-child:not(:disabled) { background: var(--ink); color: var(--paper); }

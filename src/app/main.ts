@@ -15,9 +15,12 @@ import { playLesson, refreshed, stepsOf, warmUp } from "./player.ts";
 import { room } from "./room.ts";
 import type { Score } from "./score.ts";
 import { rush } from "./rush.ts";
+import { microphone } from "./mic.ts";
+import { chooseWay, micProblem, tuneIn } from "./tune.ts";
 import { newPart, sittings } from "./sittings.ts";
 import { Scope, Stop } from "./scope.ts";
 import { recorded, sound } from "./sound.ts";
+import { kinds, type SoundName } from "./voices.ts";
 import { stage } from "./stage.ts";
 import { away, canMake, catchUp, madeForYou } from "./made.ts";
 import { you } from "./you.ts";
@@ -76,7 +79,7 @@ input.on("change", paintPiano);
 paintPiano();
 
 /* Your own keys make a sound, unless the piano does that itself. */
-input.on("down", ({ midi, velocity, source }) => { sound.wake(); if (source !== "piano" || settings.mine === "computer") sound.playedDown(midi, velocity); });
+input.on("down", ({ midi, velocity, source }) => { sound.wake(); if (source !== "piano" || (settings.mine === "computer" && !input.listening)) sound.playedDown(midi, velocity); });
 input.on("down", playing);
 input.on("up", ({ midi }) => sound.playedUp(midi));
 input.on("pedal", (down) => sound.pedal(down));
@@ -94,7 +97,7 @@ input.on("down", ({ source }) => { if (source === "piano") setTimeout(hush, 400)
 let scope = new Scope();
 /** Whether you were asked to connect the Bluetooth piano in this visit. */
 let asked = false;
-const forgotten = () => !asked && settings.way === "bluetooth" && !input.piano && !input.waiting && input.canBluetooth();
+const forgotten = () => !asked && !input.piano && !input.waiting && (settings.way === "bluetooth" ? input.canBluetooth() : settings.way === "mic" && microphone.can);
 const go = (to: string) => { if (location.hash === to) void open(); else location.hash = to; };
 function layout(kind: "play" | "list") {
   app.dataset.page = kind;
@@ -307,21 +310,27 @@ async function connect(mine: Scope) {
     go(first ? `#lesson/${progress.from ? units[progress.from].lessons[0].id : "hello"}` : "#course");
   };
   // Most browsers forget a Bluetooth piano when the page closes. Then one click has to be enough.
-  let quick = again && settings.way === "bluetooth" && !input.piano && input.canBluetooth();
+  let quick = again && !input.piano && (settings.way === "bluetooth" ? input.canBluetooth() : settings.way === "mic" && microphone.can);
   for (;;) {
     stage.clear();
     if (quick) {
-      stage.say("Connect your piano", "Turn it on, click the button, and choose it in the list.");
+      const listens = settings.way === "mic";
+      stage.say(listens ? "Turn the microphone on" : "Connect your piano", listens ? "Click the button, and allow it if the browser asks." : "Turn it on, click the button, and choose it in the list.");
       const next = await mine.promise<"connect" | "other" | "without">((done) => {
         const off = input.on("change", () => { if (input.piano) done("without"); });
         mine.atEnd(off);
         stage.show("own", el("div", { class: "ways quick" },
-          el("button", { type: "button", class: "way main", onclick: () => done("connect") }, el("b", {}, "Connect"), el("small", {}, "One click, then your hands stay on the piano.")),
+          el("button", { type: "button", class: "way main", onclick: () => done("connect") }, el("b", {}, listens ? "Listen to my piano" : "Connect"), el("small", {}, "One click, then your hands stay on the piano.")),
           el("div", {}, el("button", { type: "button", class: "button", onclick: () => done("other") }, "Another way"), el("button", { type: "button", class: "button", onclick: () => done("without") }, "Go on without it"))));
       });
       if (next === "without") { asked = true; return void open(); }
       quick = false;
-      if (next === "connect") {
+      if (next === "connect" && listens) {
+        stage.show("nothing");
+        try { await microphone.start(); asked = true; if (!mine.ended) return location.hash === "#connect" ? go("#course") : void open(); return; } catch (error) { if (mine.ended) return; stage.say("Nothing to hear yet", micProblem(error)); }
+        if (await stage.choose(mine, [{ label: "Go on without it" }, { label: "Try again", main: true }]) === 0) { asked = true; return void open(); }
+        quick = true;
+      } else if (next === "connect") {
         stage.show("nothing");
         stage.say("Looking for your piano...", "Not in the list? Turn the piano off and on while the list is open.");
         try { if (await input.chooseBluetooth()) { asked = true; if (!mine.ended) return location.hash === "#connect" ? go("#course") : void open(); return; } } catch { if (mine.ended) return; }
@@ -332,15 +341,16 @@ async function connect(mine: Scope) {
       continue;
     }
     stage.say(again ? "Which piano?" : "Learn piano, from the first key", again ? (input.piano ? `Connected now: ${input.piano}.` : "Click how it is connected.") : "OddKeys listens to what you play, tells you what comes next, and waits for you. How is your piano connected?");
-    const way = await mine.promise<"bluetooth" | "cable" | "none">((done) => {
-      const card = (kind: "bluetooth" | "cable" | "none", title: string, about: string, able = true) => el("button", { type: "button", class: "way", disabled: !able, onclick: () => done(kind) }, el("b", {}, title), el("small", {}, about));
+    const way = await mine.promise<"bluetooth" | "cable" | "mic" | "none">((done) => {
+      const card = (kind: "bluetooth" | "cable" | "mic" | "none", title: string, about: string, able = true) => el("button", { type: "button", class: "way", disabled: !able, onclick: () => done(kind) }, el("b", {}, title), el("small", {}, about));
       stage.show("own", el("div", { class: "ways" },
         card("bluetooth", "Bluetooth", input.canBluetooth() ? "Turn the piano on. Don't pair it in your system's settings." : "This browser can't do that. Chrome and Edge can.", input.canBluetooth()),
         card("cable", "Cable", "USB from the piano to this computer.", !!navigator.requestMIDIAccess),
+        card("mic", "Microphone", microphone.can ? "For a piano without a cable. It hears chords less exactly." : "This browser can't do that.", microphone.can),
         card("none", "No piano yet", "Use the keys on the screen, or the letters A to L on your keyboard.")));
     });
-    settings.way = way;
-    saveSettings();
+    chooseWay(way);
+    if (way === "mic") { if (await tuneIn(mine)) return finish(); if (mine.ended) return; continue; }
     if (way === "none") return finish();
     stage.show("nothing");
     stage.say("Looking for your piano...", way === "bluetooth" ? "Choose it in the browser's list, then Pair. Not in the list? Turn the piano off and on while the list is open." : "If the browser asks, allow it.");
@@ -459,11 +469,11 @@ function saveCopy() {
 function take(copy: Copy): boolean {
   const old = { files: files(), progress: { ...progress }, settings: { ...settings } };
   // How the piano is connected belongs to this computer and not to the copy.
-  const { way, late, low, high } = settings;
+  const { way, late, low, high, cents, speakers } = settings;
   try { keep(copy.files as Saved[]); } catch { return false; }
   // A new beginning, or the other tabs would bring back what was here.
   Object.assign(progress, copy.progress, { begun: Date.now() });
-  Object.assign(settings, copy.settings, { way, late, low, high });
+  Object.assign(settings, copy.settings, { way, late, low, high, cents, speakers });
   if (!save()) { Object.assign(progress, old.progress); Object.assign(settings, old.settings); keep(old.files); return false; }
   saveSettings();
   location.hash = "#course";
@@ -489,6 +499,8 @@ function openSettings() {
   const line = (title: string, about: string, control: HTMLElement) => el("label", { class: "line" }, el("span", {}, el("b", {}, title), el("small", {}, about)), control);
   const toggle = (key: "letters" | "falling" | "click" | "sounds" | "voice") => el("input", { type: "checkbox", role: "switch", checked: settings[key], onchange: (event: Event) => { settings[key] = (event.target as HTMLInputElement).checked; if (key === "voice") turnVoice(settings.voice); saveSettings(); if (key === "letters") stage.keyboard.names(settings.letters ? "all" : "c"); } });
   const choice = <K extends "mine" | "examples">(key: K, options: [string, string][]) => el("select", { onchange: (event: Event) => { settings[key] = (event.target as HTMLSelectElement).value as never; saveSettings(); if (key === "examples") [60, 64, 67].forEach((midi, i) => sound.note(midi, 700, 0.55, i * 260)); } }, ...options.map(([value, label]) => el("option", { value, selected: settings[key] === value }, label)));
+  // A few notes to compare, from low to high.
+  const taste = () => [48, 60, 64, 67, 72].forEach((midi, i) => sound.note(midi, 900, 0.55, 120 + i * 230));
   let sure = false;
   const note = el("div", { class: "copy-note", role: "status" });
   const own = el("div", { class: "line" });
@@ -505,8 +517,12 @@ function openSettings() {
     el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
     el("div", { class: "scroll" },
     el("h3", {}, "Sound"),
+    ...(input.listening ? [line("Where you hear this computer", "With speakers, OddKeys doesn't listen while it plays or talks.", el("select", { onchange: (event: Event) => { settings.speakers = (event.target as HTMLSelectElement).value === "speakers"; saveSettings(); } }, el("option", { value: "headphones", selected: !settings.speakers }, "Headphones"), el("option", { value: "speakers", selected: settings.speakers }, "Speakers")))] : [
     line("Your own keys", "Who makes the sound when you play. If it is this computer, turn the piano's own volume to 0.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
     line("Examples", "Where OddKeys plays for you. If My piano stays silent, it can't do it.", choice("examples", [["computer", "This computer"], ["piano", "My piano"]])),
+    ]),
+    line("Which sound", "For everything that this computer plays.", el("select", { class: "voices", onchange: (event: Event) => { settings.sound = (event.target as HTMLSelectElement).value as SoundName; saveSettings(); sound.wake(); sound.quiet(); sound.choose(); taste(); } }, ...Object.entries(kinds).map(([value, { title }]) => el("option", { value, selected: settings.sound === value }, title)))),
+    line("Tone", "Left is darker, right is brighter.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: (settings.tone + 1) / 2, oninput: (event: Event) => { settings.tone = Number((event.target as HTMLInputElement).value) * 2 - 1; sound.choose(); saveSettings(); }, onchange: taste })),
     line("Piano volume", "Of this computer's piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.volume, oninput: (event: Event) => { settings.volume = Number((event.target as HTMLInputElement).value); sound.volume(); saveSettings(); }, onchange: () => sound.note(60, 500) })),
     line("Sounds", "High notes when something is done, a low one for a wrong key.", toggle("sounds")),
     el("h3", {}, "Teacher"),
@@ -542,6 +558,7 @@ void (async () => {
   if (progress.welcomed && settings.way !== "none") {
     // A browser that remembers the piano gets a moment to find it before the screen asks for a click.
     if (settings.way === "bluetooth") await Promise.race([input.knownBluetooth().catch(() => false), new Promise((done) => setTimeout(done, 1500))]);
+    else if (settings.way === "mic") await Promise.race([microphone.startIfAllowed(), new Promise((done) => setTimeout(done, 1500))]);
     else void input.cableIfAllowed();
   }
   await open();
@@ -553,5 +570,5 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) void (async () => {
   const send = (files: string[]) => { const own = files.filter((address) => address.startsWith(location.origin)); if (own.length) worker?.postMessage([...new Set(own)]); };
   // What loads a moment later, such as a font, has to be saved too.
   new PerformanceObserver((list) => send(list.getEntries().map((entry) => entry.name).filter((address) => /\.(js|css|woff2|svg)$/.test(address) && !address.endsWith("sw.js")))).observe({ type: "resource", buffered: true });
-  send([location.href.split("#")[0], ...performance.getEntriesByType("resource").map((entry) => entry.name), ...recorded.map(({ url }) => new URL(url, location.href).href)]);
+  send([location.href.split("#")[0], ...performance.getEntriesByType("resource").map((entry) => entry.name), new URL(`${import.meta.env.BASE_URL}assets/ear.js`, location.href).href, ...recorded.map(({ url }) => new URL(url, location.href).href)]);
 })().catch(() => { /* It works without, only not offline. */ });

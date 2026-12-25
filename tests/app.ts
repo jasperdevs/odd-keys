@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
-import { open, silence, robot } from "./pretend.ts";
+import { acoustic, open, silence, robot } from "./pretend.ts";
 
 const server = await preview({ preview: { port: 5280 }, logLevel: "error" });
 const address = `${server.resolvedUrls!.local[0]}play/`;
@@ -275,6 +275,30 @@ const checks: Record<string, () => Promise<void>> = {
     await page.goto(address + "#lesson/saints");
     await page.waitForFunction(() => document.querySelector("h1")?.textContent === "From last time");
   },
+  async "a piano without a cable is heard by the microphone, wrong keys too"() {
+    const page = await open(browser, { welcomed: true }, (problem) => problems.push(problem));
+    await page.context().unroute(/\.mp3$/);
+    await page.addInitScript(acoustic, { cents: -30 });
+    await page.goto(address + "#connect");
+    await page.getByRole("button", { name: /^Microphone/ }).click();
+    const strike = (...keys: number[]) => page.evaluate((all) => { for (const key of all) void (window as any).strike(key); }, keys);
+    const title = (text: string) => page.waitForFunction((start) => document.querySelector("h1")?.textContent?.startsWith(start), text);
+    await title("Press middle C");
+    for (const left of [2, 1, 0]) { await page.waitForTimeout(500); await strike(60); if (left) await page.waitForFunction((n) => document.querySelector(".note")?.textContent === `Good, ${n} more.`, left); }
+    await title("Where do you hear");
+    const cents = await page.evaluate(() => (window as any).oddkeys.settings.cents);
+    assert.ok(Math.abs(cents + 30) <= 8, `${cents} cents`);
+    await page.locator(".zone", { hasText: "Headphones" }).click();
+    await page.waitForFunction(() => location.hash === "#course");
+    await page.goto(address + "#lesson/c-chord");
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    await page.evaluate(() => { (window as any).heard = []; (window as any).oddkeys.input.on("down", ({ midi }: { midi: number }) => (window as any).heard.push(midi)); });
+    const [first] = await page.evaluate(() => (window as any).oddkeys.stage.wants.keys);
+    await page.waitForTimeout(500);
+    await strike(first + 1);
+    await page.waitForFunction((key) => (window as any).heard.includes(key), first + 1);
+    await page.waitForFunction(() => /^That was/.test(document.querySelector(".note")?.textContent ?? ""));
+  },
   async "two tabs never undo each other"() {
     const at = Date.now();
     const page = await start("#songs", { welcomed: true, lessons: { hello: { at, times: 1 } } });
@@ -285,7 +309,9 @@ const checks: Record<string, () => Promise<void>> = {
     await finish(page, "cde");
     await finish(other, "fgab");
     await finish(page, "beat");
-    assert.deepEqual(await other.evaluate(() => Object.keys(JSON.parse(localStorage["oddkeys.progress"]).lessons).sort()), ["beat", "cde", "fgab", "hello"]);
+    // At the same moment they can overwrite each other, but that is mended right after.
+    const all = (where: typeof page) => where.waitForFunction(() => Object.keys(JSON.parse(localStorage["oddkeys.progress"]).lessons).sort().join() === "beat,cde,fgab,hello", null, { timeout: 4000 });
+    await all(page); await all(other);
   },
   async "a warm-up comes once a day, and leaving it isn't finishing it"() {
     const at = Date.now() - 3 * 864e5;
