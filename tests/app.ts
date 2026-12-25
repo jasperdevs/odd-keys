@@ -299,7 +299,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction((key) => (window as any).heard.includes(key), first + 1);
     await page.waitForFunction(() => /^That was/.test(document.querySelector(".note")?.textContent ?? ""));
   },
-  async "a right group of black keys is heard, also when the piano makes its own sound"() {
+  async "nothing plays into right keys, only the end of an exercise is heard"() {
     const page = await start("#lesson/black-keys");
     await page.context().unroute(/\.mp3$/);
     await page.reload();
@@ -311,8 +311,11 @@ const checks: Record<string, () => Promise<void>> = {
     await page.mouse.click(640, 5);
     await page.waitForTimeout(1500);
     await page.evaluate(() => { (window as any).played = 0; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...all) { (window as any).played++; return start.apply(this, all); }; });
-    for (const key of [61, 63]) await send(page, 0x90, key, 70);
-    await page.waitForFunction(() => (window as any).played === 1);
+    const chord = async (keys: number[]) => { for (const key of keys) await send(page, 0x90, key, 70); await page.waitForTimeout(400); for (const key of keys) await send(page, 0x80, key, 0); };
+    await chord([61, 63]);
+    assert.equal(await page.evaluate(() => (window as any).played), 0);
+    for (const keys of [[73, 75], [85, 87], [49, 51], [37, 39]]) await chord(keys);
+    await page.waitForFunction(() => (window as any).played >= 2);
   },
   async "free play names chords, plays along, and plays back what you did"() {
     const page = await start("#songs");

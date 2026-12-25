@@ -87,7 +87,6 @@ const yes = () => praise[praised++ % praise.length];
 
 /** Between two cards: first the keys go up, and after a mistake there is a moment to look at what was right. */
 async function breathe(scope: Scope, well: boolean) {
-  sound.right();
   await scope.wait(well ? 320 : 800);
   for (let i = 0; i < 20 && input.held.size; i++) await scope.wait(80);
 }
@@ -330,7 +329,6 @@ export async function run(given: Step, scope: Scope): Promise<More> {
           if (slips > 1 && at < names.length - 1 && shown < 2) { shown++; await show(); at = -1; slips = 0; }
         }
         stage.tell(yes(), "good");
-        sound.right();
         await scope.wait(450);
       }
       stage.count(step.phrases.length, step.phrases.length);
@@ -417,7 +415,6 @@ async function holdAll(scope: Scope, lights: Light[], dark = false) {
       if (keys.every((key) => input.held.has(key))) done();
     }));
   } finally { life.end(); stage.wants = { kind: "nothing" }; }
-  sound.right();
   stage.tell(yes(), "good");
   await scope.wait(600);
 }
@@ -483,7 +480,6 @@ async function find(step: Extract<Step, { do: "find" }>, scope: Scope) {
     for (const key of good[at]) stage.mark(key, true);
     found.add(at);
     // Somebody who looks at the keys has to hear that it was right.
-    if (found.size < count) sound.right();
     stage.tell(yes(), "good");
     stage.count(found.size, count);
     show();
@@ -624,7 +620,6 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
     });
   });
   if (misses) went.well = false;
-  if (misses <= 9) sound.right();
   stage.tell(misses > 9 ? "Enough for today. This one takes weeks, not minutes." : yes(), "good");
   await scope.wait(misses > 9 ? 1500 : 600);
 }
