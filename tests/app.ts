@@ -133,6 +133,8 @@ const checks: Record<string, () => Promise<void>> = {
       const page = await start("#course", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } } });
       await page.getByRole("button", { name: "Settings" }).click();
       await page.locator("label.line", { hasText: "How thorough" }).locator("select").selectOption(way);
+      assert.ok(await page.locator("dialog.settings").isVisible(), "the settings stay open");
+      assert.match(await page.locator(".week-goal").textContent() ?? "", way === "thorough" ? /30/ : /10/);
       await page.goto(address + "#lesson/left-buns");
       await page.reload();
       assert.equal(await page.evaluate(() => (window as any).oddkeys.settings.effort), way);
