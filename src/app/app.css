@@ -87,7 +87,7 @@ main { min-height: 0; overflow: hidden; }
 .beside > .closeup { order: -1; margin-top: -1px; }
 .big-key { position: absolute; top: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; }
 .big-key.white { left: 0; width: calc(var(--big) - var(--gap)); height: 100%; margin-left: calc(var(--gap) / 2); padding-bottom: 14px; border: 0 solid var(--white-lip); border-bottom-width: 14px; border-radius: 0 0 16px 16px; }
-.big-key.black { width: calc(var(--big) * 0.58); height: 58%; padding-bottom: 14px; border-radius: 0 0 14px 14px; box-shadow: 0 0 0 var(--gap) var(--paper); }
+.big-key.black { width: calc(var(--big) * 0.58); height: 58%; padding-bottom: 14px; border-radius: 0 0 14px 14px; box-shadow: 0 0 0 var(--gap) var(--paper); clip-path: inset(0 -8px -8px); }
 .big-key.white:is(.lit, .good) { border-bottom-color: var(--lit); } .big-key.white.wrong { border-bottom-color: #59616b; } .big-key.white.down { border-bottom-width: 4px; }
 .big-key .letter { font-size: clamp(1.0625rem, calc(var(--big) * 0.24), 1.75rem); font-weight: 600; color: #14171a; }
 .big-key.black .letter { font-size: clamp(0.875rem, calc(var(--big) * 0.18), 1.25rem); color: #fff; }

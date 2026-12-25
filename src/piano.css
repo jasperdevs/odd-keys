@@ -44,7 +44,7 @@
 .key { position: absolute; top: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 /* Flat pieces with gaps, like the teeth in the logo: a white key has a front edge, a black one is cut out of the white ones. */
 .white { height: calc(100% - 4px); padding-bottom: 11px; border-inline: 1px solid var(--paper); border-bottom: 5px solid var(--white-lip); border-radius: 0 0 6px 6px; background: var(--white-key) padding-box; color: #14171a; }
-.black { z-index: 1; height: 61%; padding-bottom: 7px; border-radius: 0 0 5px 5px; background: var(--black-key); box-shadow: 0 0 0 2px var(--paper); color: #fff; }
+.black { z-index: 1; height: 61%; padding-bottom: 7px; border-radius: 0 0 5px 5px; background: var(--black-key); box-shadow: 0 0 0 2px var(--paper); clip-path: inset(0 -2px -2px); color: #fff; }
 .choosing .odd-zone.white { background: var(--white-lip); border-bottom-color: color-mix(in srgb, var(--white-lip) 84%, #14171a); }
 .letter { font-size: clamp(11px, 1.05vw, 20px); font-weight: 600; line-height: 1; color: #59616b; }
 .black .letter { color: #dfe3e8; font-size: 9px; }
