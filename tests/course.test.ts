@@ -1,4 +1,4 @@
-import { lessons } from "../src/content/course.ts";
+import { lessons, units } from "../src/content/course.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { rated, levelOf } from "../src/app/rating.ts";
@@ -6,8 +6,9 @@ import { Deck, nextPace, paced, patience, weakest } from "../src/app/adapt.ts";
 import { nextRound } from "../src/app/rounds.ts";
 import type { Step } from "../src/app/steps.ts";
 import { read, type Score, type SongText } from "../src/app/score.ts";
-import { blank, chance, mixUps, recall, saw, timesNeeded, twin, weakSpots } from "../src/app/mind.ts";
-import { drillFor, tailored } from "../src/app/tailor.ts";
+import { bestOf, compose } from "../src/app/compose.ts";
+import { blank, chance, Freshness, lookAt, mixUps, recall, saw, timesNeeded, twin, weakSpots } from "../src/app/mind.ts";
+import { drillFor, tailored, tune } from "../src/app/tailor.ts";
 import { pack, unpack } from "../src/app/backup.ts";
 import { nothing, usual } from "../src/app/store.ts";
 import { streak } from "../src/app/store.ts";
@@ -89,6 +90,7 @@ test("what you know fades, and lasts longer each time you still know it", () => 
   const before = mind.memory["note:F4"][0];
   saw(mind, [], false, { item: "note:F4", instead: "note:G4", at: 28 * day }); saw(mind, [], false, { item: "note:F4", instead: "note:G4", at: 28 * day });
   assert.ok(mind.memory["note:F4"][0] < before / 2);
+  mind.memory["note:G4"] = [1, 0, 3];
   assert.equal(twin(mind, "note:F4"), "note:G4");
 });
 test("exercises written for one player are full bars on keys that they know", () => {
@@ -102,7 +104,7 @@ test("exercises written for one player are full bars on keys that they know", ()
     for (const bar of score.bars) assert.equal(bar.ticks, 192, spot);
   }
   assert.equal(drillFor("jump:l", () => false), null);
-  const mind = blank(); mind.seen = 100; mind.mixed["note:F4>note:G4"] = 3;
+  const mind = blank(); mind.seen = 100; mind.mixed["note:F4>note:G4"] = 3; mind.memory = { "note:F4": [1, 0, 3], "note:G4": [1, 0, 3] };
   const [step] = tailored(1, undefined, mind, all);
   assert.ok(step.do === "notes" && step.pool === "F4 G4");
 });
@@ -123,6 +125,7 @@ test("what you know is asked once, and what you mix up comes one after the other
 test("a pair counts as mixed up in both directions, but missing one note everywhere doesn't", () => {
   const mind = blank();
   mind.mixed = { "note:E4>note:F4": 1, "note:F4>note:E4": 1, "note:C4>note:D4": 2, "note:C4>note:G4": 2, "note:C4>note:A4": 2 };
+  for (const name of ["C4", "D4", "E4", "F4", "G4", "A4"]) mind.memory[`note:${name}`] = [1, 0, 3];
   assert.deepEqual(mixUps(mind), [["note:E4", "note:F4"]]);
   assert.equal(twin(mind, "note:C4"), null);
 });
@@ -131,6 +134,83 @@ test("what doesn't work yet is not buried under more new things", () => {
   const asked = new Set<string>();
   for (let i = 0; i < 14; i++) { const one = deck.next()!; asked.add(one); deck.answer(one, false); }
   assert.ok(asked.size <= 4, `${asked.size} at once`);
+});
+test("one good day doesn't mean that it is known for months, and one bad day doesn't erase it", () => {
+  const mind = blank();
+  for (let i = 0; i < 105; i++) saw(mind, ["note"], true, { item: "note:C4", at: 1e12 + i * 3000 });
+  assert.ok(mind.memory["note:C4"][0] < 1);
+  mind.memory["note:C4"] = [20, 1e12, 30];
+  for (let i = 0; i < 6; i++) saw(mind, ["note"], false, { item: "note:C4", at: 1e12 + 5 * 864e5 + i * 3000 });
+  assert.ok(mind.memory["note:C4"][0] > 5);
+});
+test("nobody is called tired who plays as well as always", () => {
+  const share = (skill: (i: number) => number) => { let ever = 0; for (let run = 0; run < 150; run++) { const mind = blank(), fresh = new Freshness(); for (let i = 0; i < 700; i++) { const well = Math.random() < skill(i); fresh.add(well, saw(mind, ["hand:r", i % 2 ? "step:r" : "skip:r"], well, { at: 1e12 + i * 1500 })); if (fresh.tired) { ever++; break; } } } return ever / 150; };
+  for (const skill of [0.6, 0.8, 0.9, 0.97]) assert.ok(share(() => skill) < 0.06, `${skill}: ${share(() => skill)}`);
+  assert.ok(share((i) => (i < 400 ? 0.97 : 0.6)) > 0.8);
+});
+test("a mix-up needs two different letters that were both asked", () => {
+  const mind = blank();
+  for (let i = 0; i < 4; i++) saw(mind, ["note"], false, { item: "note:F4", instead: i % 2 ? "note:F5" : "note:G4", at: 1e12 + i });
+  assert.deepEqual(mixUps(mind), []);
+  saw(mind, ["note"], true, { item: "note:F5", at: 1e12 }); saw(mind, ["note"], true, { item: "note:G4", at: 1e12 });
+  assert.deepEqual(mixUps(mind).flat().includes("note:F5"), false);
+});
+test("a weakness stays until it is better, and goes when it is", () => {
+  const mind = blank(); const spot = ["hand:r", "skip:r"];
+  for (let i = 0; i < 200; i++) saw(mind, i % 2 ? spot : ["hand:r", "step:r"], i % 2 ? Math.random() < 0.4 : true, { at: 1e12 + i });
+  assert.ok(weakSpots(mind).includes("skip:r"));
+  assert.ok(!weakSpots(mind).includes("hand:r"), "one hand alone can't be the weaker one");
+  saw(mind, spot, true); saw(mind, spot, true);
+  assert.ok(weakSpots(mind).includes("skip:r"));
+  for (let i = 0; i < 80; i++) saw(mind, spot, true);
+  assert.ok(!weakSpots(mind).includes("skip:r"));
+});
+test("a weaker hand is noticed, and equal hands are left alone", () => {
+  const share = (left: number, right: number) => { let found = 0; for (let run = 0; run < 100; run++) { const mind = blank(); for (let i = 0; i < 500; i++) saw(mind, [i % 2 ? "hand:l" : "hand:r"], Math.random() < (i % 2 ? left : right), { at: 1e12 + i }); if (weakSpots(mind)[0] === "hand:l") found++; } return found / 100; };
+  assert.ok(share(0.8, 0.97) > 0.8);
+  assert.ok(share(0.95, 0.95) < 0.1 && share(0.8, 0.8) < 0.1);
+});
+test("exercises of steps have no leaps, also not at the end", () => {
+  for (let i = 0; i < 300; i++) {
+    const score = read({ id: "x", title: "", by: "", bpm: 80, right: tune(["C4/1", "D4/2", "E4/3", "F4/4", "G4/5"], [1], [["q", "q", "q", "q"]]) });
+    for (const [at, note] of score.notes.entries()) if (at) assert.ok(Math.abs(note.midi - score.notes[at - 1].midi) <= 2);
+    assert.equal(score.notes.at(-1)!.name, "C4");
+  }
+});
+test("every piece that OddKeys writes is music that you can play", () => {
+  const ids = units.flatMap((unit) => unit.lessons.map((one) => one.id));
+  for (const upTo of ["hot-cross-buns", "left-five", "together", "first-waltz", "eighths", "dots", "f-and-g", "g-major", "f-major", "chord-patterns", "minor", "on-your-own"]) {
+    const can = (id: string) => ids.indexOf(id) <= ids.indexOf(upTo);
+    for (let i = 0; i < 250; i++) {
+      const score = compose(can);
+      const full = (score.time[0] * 192) / score.time[1];
+      assert.ok(score.bars.length === 4 || score.bars.length === 8);
+      for (const bar of score.bars) assert.equal(bar.ticks, full);
+      const right = score.notes.filter((note) => note.hand === "r"), left = score.notes.filter((note) => note.hand === "l");
+      for (const hand of [right, left]) {
+        const ends = score.bars.map((bar) => hand.filter((note) => note.start >= bar.start && note.start < bar.start + bar.ticks).reduce((sum, note) => Math.max(sum, note.start + note.ticks - bar.start), 0));
+        if (hand.length) assert.ok(ends.every((end) => end === full), `${upTo}: a bar is not full`);
+      }
+      for (const note of score.notes) assert.ok(note.finger, "no finger");
+      // No hand has to stretch over more than an octave, and the hands don't get in each other's way.
+      for (const hand of [right, left]) if (hand.length) assert.ok(Math.max(...hand.map((note) => note.midi)) - Math.min(...hand.map((note) => note.midi)) <= 12);
+      if (right.length && left.length) assert.ok(Math.max(...left.map((note) => note.midi)) < Math.min(...right.map((note) => note.midi)));
+      if (!can("left-five")) assert.equal(left.length, 0);
+      if (!can("eighths")) assert.ok(score.notes.every((note) => note.ticks >= 48));
+      if (!can("g-major")) assert.ok(score.notes.every((note) => !/[#b]/.test(note.name)));
+      const last = (right.length ? right : left).at(-1)!;
+      assert.equal(last.name.replace(/\d/, ""), score.key.replace("m", ""), "it doesn't end at home");
+    }
+  }
+});
+test("the piece that is chosen fits the player better than any piece", () => {
+  const mind = blank();
+  for (let i = 0; i < 400; i++) { const jump = i % 3 === 0; saw(mind, ["hand:r", jump ? "skip:r" : "step:r"], jump ? i % 2 === 0 : true, { at: Date.now() - 1000 + i, item: `note:${["C4", "D4", "E4", "F4", "G4"][i % 5]}` }); }
+  const skips = (score: ReturnType<typeof compose>) => lookAt(score.notes).filter(({ traits }) => traits.includes("skip:r")).length / score.notes.length;
+  const can = (id: string) => id === "hot-cross-buns";
+  const mean = (all: number[]) => all.reduce((sum, one) => sum + one, 0) / all.length;
+  const chosen = mean(Array.from({ length: 30 }, () => skips(bestOf(mind, can)))), any = mean(Array.from({ length: 300 }, () => skips(compose(can))));
+  assert.ok(chosen > any * 1.3, `${chosen} and ${any}`);
 });
 test("a copy of your progress comes back whole, and nothing else gets in", () => {
   const mine = { ...nothing(), rating: 612, welcomed: true, lessons: { cde: { at: 5, times: 2 } } };

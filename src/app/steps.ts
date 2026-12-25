@@ -235,7 +235,7 @@ export async function run(step: Step, scope: Scope): Promise<More> {
         stage.menuKey(!every.includes(settings.low));
         const well = await untilRight(scope, { ok: (midi) => midi % 12 === pitch, light: () => every, robot: [60 + pitch], near: every, help: step.help, flat, aloud: pretty(letter) });
         deck.answer(letter, well);
-        if (!step.help) notice(["letter"], well, { item: `letter:${letter}`, instead: went.instead === null ? undefined : `letter:${letterOf(went.instead, flat)}`, slow: isSlow(now() - asked) });
+        if (!step.help) notice(letter.length > 1 ? ["letter", "black"] : ["letter"], well, { item: `letter:${letter}`, instead: went.instead === null ? undefined : `letter:${letterOf(went.instead, flat)}`, slow: isSlow(now() - asked) });
         stage.tell(yes(), "good");
         await breathe(scope, well);
       }
@@ -285,7 +285,7 @@ export async function run(step: Step, scope: Scope): Promise<More> {
         stage.zoom(keys, name.includes("b"), big);
         voice.next(name.replace("#", " sharp").replace(/^([A-G])b/, "$1 flat").replace(/m$/, " minor"));
         const well = await holdChord(scope, pitches, keys, step.help && !shown.has(name));
-        if (!step.help || shown.has(name)) notice(["chord"], well, { item: `chord:${name}` });
+        if (!step.help || shown.has(name)) notice(["chord", ["chord:l", 0.5], ["chord:r", 0.5]], well, { item: `chord:${name}` });
         shown.add(name);
         deck.answer(name, well);
         stage.tell(yes(), "good");
@@ -482,7 +482,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   const score = musicOf(step.music);
   const hands = step.hands ?? handsOf(score);
   // Exercises on one key are about the beat itself, so they keep their speed.
-  const speed = step.exact ? step.speed! : step.anyKey ? step.speed ?? 1 : (speedFor(progress.mind, score, pick(score, hands, step.bars ? step.bars[0] - 1 : 0, step.bars ? step.bars[1] - 1 : score.bars.length - 1), step.speed ?? 0.7) ?? paced(step.speed ?? 0.7));
+  const speed = step.exact ? step.speed! : step.anyKey ? step.speed ?? 1 : speedFor(progress.mind, score, pick(score, hands, step.bars ? step.bars[0] - 1 : 0, step.bars ? step.bars[1] - 1 : score.bars.length - 1), paced(step.speed ?? 0.7));
   if (!step.exact && !step.anyKey && step.text && /\d+% (of full speed|now)/.test(step.text)) stage.say(step.title, step.text.replace(/\d+%/, `${Math.round(speed * 100)}%`), `${step.title}.`);
   const from = step.bars ? step.bars[0] - 1 : 0;
   const to = step.bars ? step.bars[1] - 1 : score.bars.length - 1;
@@ -501,7 +501,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   const text = step.balance ? balance(outcome).text : outcome.dynamics ?? said.text;
   if (score.id !== "lesson" && hands === handsOf(score) && from === 0 && to === score.bars.length - 1) {
     const best = progress.songs[score.id];
-    if (!best || outcome.share * speed >= best.right * best.speed) progress.songs[score.id] = { at: Date.now(), speed, right: outcome.share };
+    if (score.id !== "made" && (!best || outcome.share * speed >= best.right * best.speed)) progress.songs[score.id] = { at: Date.now(), speed, right: outcome.share };
     save();
   }
   const slower = Math.max(0.3, Math.round((speed - 0.15) * 20) / 20);

@@ -12,8 +12,8 @@
 - **Controlled from the piano**: The keys split into big buttons. The mouse is needed only to connect.
 - **Rating**: Works as in chess. Accuracy counts the right keys, the rhythm, and the length of the notes.
 - **Repetition**: New things come several times with less help each time, and again after 1, 3, 7, and 16 days.
-- **Your progress**: Stays in the browser, and can be saved as a file and loaded in another one.
-- **Adapts**: A small model in the browser learns from every key which notes, moves, and rhythms are hard for one player. It chooses what comes next, how often, how fast, and when to take a break. It writes short exercises for what goes wrong. Nothing leaves the computer.
+- **Your progress**: Stays in the browser, without an account. In Chrome and Edge a file can keep itself up to date, also in a cloud folder. A copy can be saved and loaded everywhere.
+- **Adapts**: A small model in the browser learns from every key which notes, moves, and rhythms are hard for one player. It chooses what comes next, how often, how fast, and when to take a break. It writes short exercises for what goes wrong. Made for you is an endless supply of new lessons with a newly composed piece. Catch me up reviews everything learned so far. Nothing leaves the computer.
 - **Browsers**: Chrome and Edge for Bluetooth. A cable needs Web MIDI, which Chrome, Edge, and Firefox have.
 - **Your own songs**: Opens MIDI files. One hand or both, part by part, at any speed from 40% to 100%.
 - **Without a piano**: The keys on the screen and the letters A to L also work.

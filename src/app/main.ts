@@ -2,7 +2,8 @@ import "@fontsource-variable/onest";
 import "../tokens.css";
 import "../piano.css";
 import "./app.css";
-import { pack, unpack } from "./backup.ts";
+import { pack, unpack, type Copy } from "./backup.ts";
+import { agreed, canKeep, chooseNew, chooseOld, fileName, insist, keepSafe, unlink, wake } from "./safe.ts";
 import { lessonOf, lessons, units, type Lesson } from "../content/course.ts";
 import { songs } from "../content/songs.ts";
 import { now, setRate } from "./clock.ts";
@@ -16,7 +17,8 @@ import { rush } from "./rush.ts";
 import { Scope, Stop } from "./scope.ts";
 import { recorded, sound } from "./sound.ts";
 import { stage } from "./stage.ts";
-import { noticed } from "./tailor.ts";
+import { away, canMake, catchUp, madeForYou } from "./made.ts";
+import { you } from "./you.ts";
 import { forget, GOAL, playing, progress, save, saveSettings, settings, today, week } from "./store.ts";
 import { face } from "./teacher.ts";
 import { voice } from "./voice.ts";
@@ -47,7 +49,7 @@ function paintVoice() {
 }
 paintVoice();
 const homeLink = el("a", { href: "../", class: "brand", "aria-label": "OddKeys website" }, name());
-const tabs = el("nav", { "aria-label": "Pages" }, el("a", { href: "#course" }, "Course"), el("a", { href: "#songs" }, "Songs"));
+const tabs = el("nav", { "aria-label": "Pages" }, el("a", { href: "#course" }, "Course"), el("a", { href: "#songs" }, "Songs"), el("a", { href: "#you" }, "You"));
 const top = {
   progress(done: number, all: number) {
     bar.hidden = all === 0;
@@ -91,13 +93,6 @@ let scope = new Scope();
 let asked = false;
 const forgotten = () => !asked && settings.way === "bluetooth" && !input.piano && !input.waiting && input.canBluetooth();
 const go = (to: string) => { if (location.hash === to) void open(); else location.hash = to; };
-/** What the model found out, so that nobody has to guess why an exercise comes. */
-function noticing(): HTMLElement | string {
-  const { weak, strong } = noticed();
-  if (!weak.length && !strong.length) return "";
-  const list = (title: string, all: string[]) => (all.length ? el("div", {}, el("h3", {}, title), el("ul", {}, ...all.map((one) => el("li", {}, one)))) : "");
-  return el("section", { class: "noticed" }, el("div", { class: "unit" }, el("h2", {}, "What OddKeys noticed"), el("p", {}, "It learns from every key, only on this computer, and picks your exercises by it.")), el("div", { class: "both" }, list("Comes back more often", weak), list("Goes well", strong)));
-}
 function layout(kind: "play" | "list") {
   app.dataset.page = kind;
   stage.scene.hidden = kind !== "play";
@@ -123,6 +118,7 @@ async function open() {
     else if (page === "lesson") await lesson(about, mine);
     else if (page === "rush") await noteRush(mine);
     else if (page === "songs") await songList(mine);
+    else if (page === "you") await aboutYou(mine);
     else if (page === "song") await practice(decodeURIComponent(about), mine);
     else await course(mine);
   } catch (error) { if (!(error instanceof Stop)) throw error; }
@@ -131,14 +127,16 @@ window.addEventListener("hashchange", () => void open());
 window.addEventListener("keydown", (event) => { if (event.key === "Escape" && !document.querySelector("dialog[open]")) { if (stage.onMenu) stage.onMenu(); else if (app.dataset.page !== "list" && progress.welcomed) go("#course"); } });
 
 async function lesson(id: string, mine: Scope) {
-  const found = id === "warm-up" ? warmUp() : lessonOf(id);
+  const found = id === "warm-up" ? warmUp() : id === "for-you" ? (canMake() ? madeForYou() : null) : id === "catch-up" ? catchUp() : lessonOf(id);
   if (!found) return go("#course");
   layout("play");
   let after = await playLesson(found, mine, top);
+  void keepSafe(packed()).catch(() => undefined);
   if (id === "warm-up") {
     if (after !== "left") refreshed(found);
     while (after === "again") after = await playLesson(found, mine, top);
   }
+  if (id === "catch-up" && after !== "left") refreshed(found);
   if (after === "home" || after === "left") go("#course");
   else if (after === "again") void open();
   else go(`#lesson/${after.lesson}`);
@@ -199,7 +197,12 @@ async function course(mine: Scope) {
   // A missed day is no drama, so there is no row that can break.
   const days = week().filter(({ played }) => played).length;
   const from = progress.ratings.length > 1 ? progress.ratings[Math.max(0, progress.ratings.length - 11)] : null;
-  const main = warm
+  // After some days away, everything comes back first, and not only the next lesson.
+  const back = away() >= 4 && progress.lessons["catch-up"]?.at !== undefined ? new Date(progress.lessons["catch-up"].at).toLocaleDateString("sv") !== today() : away() >= 4;
+  const old = catchUp();
+  const main = back && old
+    ? { to: "#lesson/catch-up", over: `Welcome back, ${old.minutes} min`, title: old.title, about: old.about, share: 0 }
+    : warm
     ? { to: "#lesson/warm-up", over: `First today, ${warm.minutes} min`, title: warm.title, about: warm.about, share: 0 }
     : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${next.minutes} min`, title: next.title, about: next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
     : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "And bring them up to full speed.", share: 1 };
@@ -211,14 +214,16 @@ async function course(mine: Scope) {
         el("div", {}, el("span", {}, "Rating"), progress.runs ? el("span", {}, from !== null && progress.rating !== from ? el("small", {}, `${progress.rating > from ? "+" : "−"}${Math.abs(progress.rating - from)} lately `) : "", el("strong", {}, String(progress.rating))) : el("small", {}, "Play one song with the beat.")),
         el("div", {}, days ? el("span", {}, el("strong", {}, String(days)), " of 7 days") : el("span", {}, "Play today"), el("span", { class: "week" }, ...week().map(({ day, played }) => el("i", { class: `${played ? "played" : ""} ${day === today() ? "now" : ""}` }, "SMTWTFS"[new Date(`${day}T12:00`).getDay()])))),
         el("div", { class: "goal" }, el("span", {}, el("span", {}, "Today"), el("span", {}, `${minutes} of ${GOAL / 60_000} min`)), el("span", { class: "fill" }, el("i", { style: `width:${Math.min(100, ((progress.played[today()] ?? 0) / GOAL) * 100)}%` })))),
+      canMake() ? add(el("a", { class: `rush-card${old && !(back && old) ? " half" : ""}`, href: "#lesson/for-you", "data-title": "Made for you" }, el("span", {}, el("b", {}, "Made for you"), el("small", {}, "A new lesson each time, written from how you play.")))) : "",
+      old && !(back && old) ? add(el("a", { class: `rush-card${canMake() ? " half" : ""}`, href: "#lesson/catch-up", "data-title": "Catch me up" }, el("span", {}, el("b", {}, "Catch me up"), el("small", {}, "What you learned so far, in a few minutes.")))) : "",
       add(el("a", { class: "rush-card", href: "#rush", "data-title": "Note Rush" }, el("span", {}, el("b", {}, "Note Rush"), el("small", {}, "Read as many notes as you can in 90 seconds.")), el("span", {}, el("small", {}, "Best"), el("strong", {}, progress.rush ? String(progress.rush) : "-"))))),
-    noticing(),
     ...units.map((unit, at) => el("section", {},
       el("div", { class: "unit" }, el("h2", {}, el("span", { class: "number" }, `${at + 1}`), unit.title), el("p", {}, unit.about), el("p", {}, `${unit.lessons.filter((one) => progress.lessons[one.id]).length} of ${unit.lessons.length} done`)),
       el("div", { class: "rows" }, ...unit.lessons.map((one) => add(row(`#lesson/${one.id}`, one.title, one.about, side(one), status(one))))))),
     el("p", { class: "foot" }, "OddKeys is free and open source. ", el("a", { href: "https://github.com/jasperdevs/odd-keys" }, "GitHub"), " · ", el("a", { href: "https://discord.gg/SbqR2C2wBC" }, "Discord")),
   );
-  await browse(mine, rows, 0, "Start", [{ label: "Songs", to: "#songs" }, { label: "Note Rush", to: "#rush" }]);
+  void safety().then((card) => { if (card && !mine.ended) stage.page.querySelector(".stats")?.after(card); });
+  await browse(mine, rows, 0, "Start", [{ label: "Songs", to: "#songs" }, canMake() ? { label: "Made for you", to: "#lesson/for-you" } : { label: "Note Rush", to: "#rush" }]);
 }
 
 /* Songs from your own MIDI files stay in this browser. */
@@ -251,6 +256,18 @@ async function songList(mine: Scope) {
   stage.page.ondragover = (event) => event.preventDefault();
   stage.page.ondrop = (event) => { event.preventDefault(); void take(event.dataTransfer?.files[0]); };
   await browse(mine, rows, 0, "Practice", [{ label: "Course", to: "#course" }]);
+}
+
+/** Nothing to choose here, so the piano only scrolls and goes back. */
+async function aboutYou(mine: Scope) {
+  layout("list");
+  stage.page.replaceChildren(...you({ copy: saveCopy }));
+  stage.page.scrollTop = 0;
+  for (;;) {
+    const chosen = await stage.choose(mine, [{ label: "Up" }, { label: "Course", main: true }, { label: "Down" }]);
+    if (chosen === 1) return go("#course");
+    stage.page.scrollBy({ top: (chosen ? 0.75 : -0.75) * stage.page.clientHeight, behavior: calm() ? "auto" : "smooth" });
+  }
 }
 
 /* The one time when you need the mouse: browsers want a click before they show a piano. */
@@ -355,13 +372,49 @@ async function who(mine: Scope) {
   saveSettings();
 }
 
+const packed = () => pack(progress, settings, files());
+const finished = () => lessons.filter((one) => progress.lessons[one.id]).length;
+/** Something about your saved progress that you should know, or nothing. */
+async function safety(): Promise<HTMLElement | null> {
+  // Browsers may delete what a website saved when space gets low. This asks them not to. Only where it doesn't open a question.
+  if (canKeep() && finished()) void navigator.storage?.persist?.().catch(() => undefined);
+  const state = await keepSafe(packed()).catch(() => ({ is: "off" }) as const);
+  const card = (title: string, text: string, ...buttons: HTMLElement[]) => el("div", { class: "rush-card notice" }, el("span", {}, el("b", {}, title), el("small", {}, text)), el("span", { class: "pair" }, ...buttons));
+  const button = (text: string, act: () => unknown, main = false) => el("button", { type: "button", class: `button${main ? " main" : ""}`, onclick: () => void act() }, text);
+  if (state.is === "newer") {
+    const there = lessons.filter((one) => state.copy.progress.lessons[one.id]).length;
+    return card("Your file is from another time", `${state.name} has ${there} finished lessons, this browser has ${finished()}. Which one counts?`,
+      button("The file", () => { agreed(state.copy); take(state.copy); }, there >= finished()), button("This browser", async () => { await insist(packed()); go("#course"); }, there < finished()));
+  }
+  if (state.is === "asleep") return card("Keep saving to your file?", "After a restart, the browser asks once more. Choose to allow it on every visit.", button("Yes", async () => { if (await wake()) go("#course"); }, true), button("Stop", async () => { await unlink(); go("#course"); }));
+  if (state.is === "gone") return card("Your file can't be written", `${state.name} was moved, deleted, or changed. Your progress is still in this browser.`, button("New file", async () => { if (await chooseNew(packed())) go("#course"); }, true), button("Stop", async () => { await unlink(); go("#course"); }));
+  const { copied } = progress;
+  if (state.is === "on" || finished() - copied.lessons < 5 || Date.now() < Math.max(copied.later, copied.at + 3 * 864e5)) return null;
+  const later = button("Not now", () => { progress.copied = { ...copied, later: Date.now() + 5 * 864e5 }; save(); go("#course"); });
+  return card("Keep your progress safe", canKeep() ? "Everything you did is saved in this browser. Choose a file once, and it is also safe if the browser loses it." : "Everything you did is saved in this browser. Save a copy, in case the browser loses it.",
+    ...(canKeep() ? [button("Choose a file", async () => { if (await chooseNew(packed())) go("#course"); }, true)] : [button("Save a copy", () => { saveCopy(); go("#course"); }, true)]), later);
+}
 /** Your progress, settings, and songs as one file. */
 function saveCopy() {
-  const link = el("a", { href: URL.createObjectURL(new Blob([pack(progress, settings, files())], { type: "application/json" })), download: `oddkeys-${today()}.json` });
+  progress.copied = { at: Date.now(), lessons: finished(), later: 0 };
+  save();
+  const link = el("a", { href: URL.createObjectURL(new Blob([packed()], { type: "application/json" })), download: `oddkeys-${today()}.json` });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 /** Shows what is in the file first, because it takes the place of what is here. */
+function take(copy: Copy): boolean {
+  try { keep(copy.files as Saved[]); } catch { return false; }
+  // How the piano is connected belongs to this computer and not to the copy.
+  const { way, late, low, high } = settings;
+  Object.assign(progress, copy.progress);
+  Object.assign(settings, copy.settings, { way, late, low, high });
+  save();
+  saveSettings();
+  location.hash = "#course";
+  location.reload();
+  return true;
+}
 async function loadCopy(file: File | undefined, note: HTMLElement) {
   if (!file) return;
   try {
@@ -371,15 +424,7 @@ async function loadCopy(file: File | undefined, note: HTMLElement) {
     const day = copy.saved && !Number.isNaN(Date.parse(copy.saved)) ? ` from ${new Date(copy.saved).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : "";
     note.replaceChildren(el("span", {}, `This copy${day} has ${done} finished ${done === 1 ? "lesson" : "lessons"} and a rating of ${Math.round(copy.progress.rating)}. It replaces what is saved here: ${count(progress.lessons)} finished, rating ${progress.rating}.`),
       el("button", { type: "button", class: "button main", onclick: () => {
-        try { keep(copy.files as Saved[]); } catch { note.textContent = "There is not enough room for the songs in this browser."; return; }
-        // How the piano is connected belongs to this computer and not to the copy.
-        const { way, late, low, high } = settings;
-        Object.assign(progress, copy.progress);
-        Object.assign(settings, copy.settings, { way, late, low, high });
-        save();
-        saveSettings();
-        location.hash = "#course";
-        location.reload();
+        if (!take(copy)) note.textContent = "There is not enough room for the songs in this browser.";
       } }, "Replace"));
   } catch (error) { note.textContent = (error as Error).message; }
 }
@@ -391,8 +436,16 @@ function openSettings() {
   const choice = <K extends "mine" | "examples">(key: K, options: [string, string][]) => el("select", { onchange: (event: Event) => { settings[key] = (event.target as HTMLSelectElement).value as never; saveSettings(); if (key === "examples") [60, 64, 67].forEach((midi, i) => sound.note(midi, 700, 0.55, i * 260)); } }, ...options.map(([value, label]) => el("option", { value, selected: settings[key] === value }, label)));
   let sure = false;
   const note = el("div", { class: "copy-note", role: "status" });
+  const own = el("div", { class: "line" });
+  const paintOwn = async () => {
+    const name = await fileName();
+    const act = (text: string, what: () => Promise<unknown>) => el("button", { type: "button", class: "button", onclick: () => void what().then(paintOwn, (error: Error) => { note.textContent = error.message; }) }, text);
+    own.replaceChildren(el("span", {}, el("b", {}, "A file that updates itself"), el("small", {}, name ? `${name} gets your progress after each lesson.` : "Choose it once. In a folder of OneDrive, Google Drive, or Dropbox it also reaches your other computers.")),
+      el("span", { class: "pair" }, ...(name ? [act("Stop", unlink)] : [act("New file", () => chooseNew(packed())), act("Use one I have", async () => { if (await chooseOld()) { dialog.close(); go("#course"); } })])));
+  };
+  void paintOwn();
   const chooser = el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (event: Event) => { const from = event.target as HTMLInputElement; void loadCopy(from.files?.[0], note); from.value = ""; } });
-  const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget everything"; return; } forget(); dialog.close(); go("#course"); } }, "Start over");
+  const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget everything"; return; } void unlink(); forget(); dialog.close(); go("#course"); } }, "Start over");
   dialog.append(
     el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
     line("Your own keys", "Who makes the sound when you play. If it is this computer, turn the piano's own volume to 0.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
@@ -406,8 +459,9 @@ function openSettings() {
     line("Letters on the keys", "Turn them off when you know them.", toggle("letters")),
     line("Sounds", "High notes when something is done, a low one for a wrong key.", toggle("sounds")),
     el("div", { class: "line" }, el("span", {}, el("b", {}, "Your progress"), el("small", {}, "It is only saved in this browser. Keep a copy as a file, or take it to another browser.")), el("span", { class: "pair" }, el("button", { type: "button", class: "button", onclick: saveCopy }, "Save a copy"), el("button", { type: "button", class: "button", onclick: () => chooser.click() }, "Load a copy"), chooser)),
+    canKeep() ? own : "",
     note,
-    el("div", { class: "line" }, el("span", {}, el("b", {}, "Start over"), el("small", {}, "Deletes your progress. Save a copy first if you want it back.")), reset),
+    el("div", { class: "line" }, el("span", {}, el("b", {}, "Start over"), el("small", {}, "Deletes your progress here. Save a copy first if you want it back.")), reset),
     el("div", { class: "end" }, el("button", { type: "button", class: "button main", onclick: () => dialog.close() }, "Done")),
   );
   dialog.addEventListener("close", () => dialog.remove());

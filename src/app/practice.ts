@@ -80,6 +80,8 @@ const lightsFor = (notes: Note[]) => notes.map((note) => ({ midi: note.midi, han
 export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
   const { from, to, flat } = lay(part);
   const all = moments(pick(part.score, part.hands, from, to));
+  // A long note may be held to its end before anybody is stuck.
+  let held = 0;
   const traits = new Map(lookAt(pick(part.score, part.hands, from, to)).map(({ note, traits: found }) => [note.id, found]));
   const bars = new Map<number, number>();
   const outcome: Outcome = { notes: all.length, right: 0, wrong: 0, late: 0, early: 0, loose: 0, bars, share: 0, total: new Map(), offs: [], close: 0, touch: { r: [], l: [] }, hit: 0, rhythm: 0, hints: 0, held: null };
@@ -104,8 +106,9 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
     clearTimeout(timer);
     const letters = () => listOf(wanted.filter((key) => !struck.has(key)).map((key) => pretty(letterOf(key, flat))));
     // Whoever is stuck and looks at the keys hears the letter, too.
-    if (help !== "lit") timer = after((help === "stuck" ? patience() : 9000) + (voice.talking ? 2500 : 0), () => { outcome.hints++; light(); voice.next(letters()); });
-    const shown = now();
+    if (help !== "lit") timer = after((help === "stuck" ? patience() : 9000) + (voice.talking ? 2500 : 0) + held, () => { outcome.hints++; light(); voice.next(letters()); });
+    const shown = now() + held;
+    held = Math.min(4000, Math.max(...moment.notes.map((note) => note.ticks)) * (60000 / part.score.bpm / QUARTER));
     let slips = 0;
     let instead: number | null = null;
     const hintsBefore = outcome.hints;
@@ -151,9 +154,11 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
     } finally { life.end(); }
     if (!slips) outcome.right++;
     // With the lights on, a right key says nothing about what you know.
-    if (help !== "lit" && !part.lead) {
-      const well = !slips && outcome.hints === hintsBefore;
-      const slow = isSlow(now() - shown);
+    // After half a minute somebody was away, and not thinking.
+    if (help !== "lit" && !part.lead && now() - shown < 30_000) {
+      const well = !slips;
+      // Needing the light without a wrong key is slow, not wrong.
+      const slow = isSlow(now() - shown) || outcome.hints > hintsBefore;
       for (const note of moment.notes) {
         // In a chord only the keys near the wrong one are to blame.
         const mine = well || moment.notes.length === 1 || instead === null || Math.abs(note.midi - instead) <= 4;
@@ -290,7 +295,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   const reach = Math.min(360, Math.max(150, beatMs * 0.42));
   // This near to the beat it sounds in time. Twice as far away it clearly doesn't.
   const close = Math.min(110, Math.max(70, beatMs * 0.14));
-  const wanted = [...pick(score, part.hands, from, to)].sort((a, b) => a.start - b.start).map((note) => ({ note, at: Infinity, state: "" as "" | "hit" | "missed" }));
+  const wanted = [...pick(score, part.hands, from, to)].sort((a, b) => a.start - b.start).map((note) => ({ note, at: Infinity, off: 0, state: "" as "" | "hit" | "missed" }));
   const bars = new Map<number, number>();
   const outcome: Outcome = { notes: wanted.length, right: 0, wrong: 0, late: 0, early: 0, loose: 0, bars, share: 0, total: new Map(), offs: [], close: 0, touch: { r: [], l: [] }, hit: 0, rhythm: 0, hints: 0, held: null };
   const trouble = (bar: number) => bars.set(bar, (bars.get(bar) ?? 0) + 1);
@@ -311,6 +316,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     if (one) { lengths.push(time - one.time >= one.length * 0.6); down.delete(midi); }
   });
   let played = 0;
+  const keys: { midi: number; time: number }[] = [];
   scope.onDown(({ midi, velocity, time }) => {
     if (!begun) return;
     played++;
@@ -318,6 +324,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     const best = near.sort((a, b) => Math.abs(a.off) - Math.abs(b.off))[0];
     if (!best) {
       if (velocity < 0.1 || !wanted.length || time < wanted[0].at - reach) return;
+      keys.push({ midi, time });
       outcome.wrong++;
       stage.mark(midi, false);
       const current = wanted.find((one) => !one.state);
@@ -326,7 +333,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     }
     // Sometimes both hands have the same key at the same time. Pressing it once is enough.
     const hit = part.anyKey ? [best.one] : wanted.filter((one) => !one.state && one.at === best.one.at && one.note.midi === midi);
-    for (const one of hit) one.state = "hit";
+    for (const one of hit) { one.state = "hit"; one.off = best.off; }
     outcome.right += hit.length;
     outcome.touch[best.one.note.hand].push(velocity);
     const loud = score.bars[best.one.note.bar].loud;
@@ -390,7 +397,12 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   if (!part.anyKey && help !== "lit") {
     const traits = new Map(lookAt(wanted.map(({ note }) => note), { msPerTick: tick }).map(({ note, traits: found }) => [note.id, found]));
     // Whoever stops playing in the middle didn't get the rest wrong.
-    for (const { note, state } of wanted.slice(0, wanted.findLastIndex((one) => one.state === "hit") + 1)) notice(traits.get(note.id) ?? [], state === "hit", score.written ? { item: `note:${note.name}` } : {});
+    for (const { note, state, off, at } of wanted.slice(0, wanted.findLastIndex((one) => one.state === "hit") + 1)) {
+      const hit = state === "hit";
+      // The right key at the wrong time is a question of rhythm. It says nothing against knowing the note.
+      const knows = hit || !keys.some((key) => key.midi === note.midi && Math.abs(key.time - at) < beatMs * 2);
+      notice(traits.get(note.id) ?? [], hit && Math.abs(off) < close * 2, score.written && knows && (hit ? Math.abs(off) < close * 2 : true) ? { item: `note:${note.name}` } : {});
+    }
   }
   scope.end();
   outcome.hit = Math.max(0, (outcome.right - Math.max(0, outcome.wrong - 1) * 0.5) / Math.max(1, outcome.notes));

@@ -1,0 +1,80 @@
+/** Two lessons that aren't in the course: one that is new each time, and one that brings back what you learned before. */
+import { bestOf, has, type Has } from "./compose.ts";
+import { neediest, timesNeeded, weakSpots, type Mind } from "./mind.ts";
+import type { Score } from "./score.ts";
+import { lessons, type Lesson } from "../content/course.ts";
+import { song } from "../content/songs.ts";
+import { learn, type Step } from "./steps.ts";
+import { progress } from "./store.ts";
+import { drillFor, noticed, tailored } from "./tailor.ts";
+
+export const canMake = (can: Has = has) => can("hot-cross-buns");
+const readable = (score: Score, can: Has) => can("read-cg") && (!score.notes.some((note) => note.hand === "l") || can("bass-clef"));
+/** "Jumps, left hand" as somebody would say it. */
+const said = (text: string) => { const pair = /^(.+) get mixed up$/.exec(text); return pair ? `telling ${pair[1]} apart` : (/^The dot|^The |^[A-Z][a-z]+ /.test(text) || text.includes(",") ? text[0].toLowerCase() + text.slice(1) : text).replace(", ", " in the "); };
+
+/** A new lesson each time. */
+export function madeForYou(mind: Mind = progress.mind, can: Has = has): Lesson {
+  const score = bestOf(mind, can);
+  const { weak } = noticed(mind);
+  const steps: Step[] = [{
+    do: "say", title: weak.length ? "Made for you" : "Something new to play",
+    text: weak.length ? `Today: ${weak.slice(0, 2).map(said).join(", and ")}. Then a piece that nobody has played before.` : "OddKeys wrote this just now. The more you play, the better it fits.",
+  }];
+  steps.push(...tailored(2, undefined, mind, can));
+  const known = Object.keys(progress.notes).filter((name) => /^[A-G][#b]?\d$/.test(name));
+  if (can("read-cg") && known.length >= 5 && !steps.some((step) => step.do === "notes")) {
+    const pool = neediest(mind, known.map((name) => `note:${name}`), () => ["note"]).slice(0, 5).map((item) => item.slice(5));
+    steps.push({ do: "notes", pool: pool.join(" "), count: 6, once: true, title: "Read these first", text: "The ones you know least right now." });
+  }
+  const view = readable(score, can) ? "sheet" : "falling";
+  // Half of the time you find the tune by ear first.
+  const tune = score.notes.filter((note) => note.hand === "r").slice(0, 5);
+  if (can("by-ear") && tune.length === 5 && Math.random() < 0.5) steps.push({ do: "echo", phrases: [tune.map((note) => note.name).join(" ")], once: true, title: "Listen for this", text: "This is how your piece starts. Play it back." });
+  steps.push(...learn(score, { parts: [[1, score.bars.length]], intro: "This is your piece. Listen first." }).map((step) => (step.do === "learn" ? step : { ...step, view } as Step)));
+  if (can("your-answer") && Math.random() < 0.4) steps.push({ do: "jam", keys: "C4 D4 E4 F4 G4", music: { left: can("f-and-g") ? "C3+E3+G3w|C3+F3+A3|B2+D3+G3|C3+E3+G3|C3+E3+G3|C3+F3+A3|B2+D3+G3|C3+E3+G3" : "C3+E3+G3w|C3+E3+G3|B2+D3+G3|B2+D3+G3|C3+E3+G3|C3+E3+G3|B2+D3+G3|C3+E3+G3", bpm: 84 }, title: "Now you write one", text: "Any keys from C to G. End on C." });
+  return { id: "for-you", title: "Made for you", about: "A new piece each time", minutes: score.bars.length > 4 ? 7 : 5, steps };
+}
+
+const DAY = 86_400_000;
+/** Whole days since you last played, not counting today. */
+export function away(at = Date.now()): number {
+  const today = new Date(at).toLocaleDateString("sv");
+  const last = progress.days.filter((day) => day !== today).sort().at(-1);
+  return last ? Math.round((Date.parse(`${today}T12:00`) - Date.parse(`${last}T12:00`)) / DAY) : 0;
+}
+
+/** Everything that you learned so far, the parts you have probably forgotten first. */
+export function catchUp(mind: Mind = progress.mind, can: Has = has, at = Date.now()): Lesson | null {
+  const done = lessons.filter((one) => can(one.id));
+  if (done.length < 3) return null;
+  const last = [...done].sort((a, b) => (progress.lessons[a.id]?.at ?? 0) - (progress.lessons[b.id]?.at ?? 0)).at(-1)!;
+  const days = away(at);
+  const steps: Step[] = [{
+    do: "say", title: days > 3 ? "Welcome back" : "Where you are",
+    text: `You have done ${done.length} of ${lessons.length} lessons. The last one was ${last.title}. ${days > 13 ? "Forgetting some of it is normal, and it comes back faster than the first time." : "Now a bit of everything."}`,
+  }];
+  const sure = (item: string, trait: string) => timesNeeded(mind, item, [trait], at) === 1;
+  if (can("all-letters")) {
+    const items = neediest(mind, [..."CDEFGAB"].map((letter) => `letter:${letter}`), () => ["letter"], at).filter((item) => !sure(item, "letter")).slice(0, 5);
+    if (items.length) steps.push({ do: "letters", pool: items.map((item) => item.slice(7)).join(" "), count: items.length + 1, once: true, title: "Letters", text: "Anywhere on the piano." });
+  }
+  if (can("fingers")) steps.push({ do: "press", keys: "C4/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 C4/1", once: true, dark: days < 7, title: "Five fingers, right", text: "Thumb on middle C. Loose wrist." });
+  if (can("left-five")) steps.push({ do: "press", hand: "l", keys: "C3/5 D3/4 E3/3 F3/2 G3/1 F3/2 E3/3 D3/4 C3/5", once: true, dark: days < 7, title: "Five fingers, left", text: "Little finger on C." });
+  if (can("read-cg")) {
+    const known = Object.keys(progress.notes).filter((name) => /^[A-G][#b]?\d$/.test(name));
+    const pool = neediest(mind, (known.length >= 5 ? known : ["C4", "D4", "E4", "F4", "G4"]).map((name) => `note:${name}`), () => ["note"], at).slice(0, 7).map((item) => item.slice(5));
+    steps.push({ do: "notes", pool: pool.join(" "), count: 8, title: "Reading", text: "What fades first comes first." });
+  }
+  if (can("beat")) steps.push({ do: "beat", anyKey: true, once: true, speed: 1, view: can("note-lengths") ? "sheet" : "falling", music: { right: can("eighths") ? "C4q C4e C4 C4q C4|C4h C4q C4e C4|C4w" : "C4q C4 C4h|C4q C4 C4 C4|C4w", bpm: 72 }, title: "The beat", text: "Any key, only in time." });
+  if (can("f-and-g")) steps.push({ do: "chords", pool: can("four-chords") ? "C F G Am Dm Em" : "C F G", count: 6, once: true, title: "Chords", text: "In any order of their keys." });
+  for (const spot of weakSpots(mind).slice(0, 1)) { const drill = drillFor(spot, can); if (drill) steps.push(drill); }
+  const piece = done.filter((one) => one.song && progress.lessons[one.id]).sort((a, b) => progress.lessons[a.id].at - progress.lessons[b.id].at).at(-1);
+  if (piece?.song) {
+    const music = song(piece.song);
+    const bars: [number, number] = [1, Math.min(music.time[0] === 4 ? 8 : 16, music.bars.length)];
+    const view = readable(music, can) ? "sheet" : "falling";
+    steps.push({ do: "play", music, bars, view, title: music.title, text: "At your own pace." }, { do: "beat", music, bars, view, speed: 0.6, title: "And with the beat", text: "If you miss a note, go on." });
+  }
+  return { id: "catch-up", title: "Catch me up", about: "What you learned so far, in a few minutes", minutes: Math.min(10, 2 + steps.length), steps, song: piece?.song };
+}

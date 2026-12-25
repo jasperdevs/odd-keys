@@ -27,7 +27,7 @@ export const patience = (reading = progress.reading) => Math.round(between(2500,
 
 /** Tells the model what happened, and notices when you get tired. */
 export const fresh = new Freshness();
-export function notice(traits: Trait[], well: boolean, about: Parameters<typeof saw>[3] = {}) { fresh.add(saw(progress.mind, traits, well, about)); }
+export function notice(traits: Trait[], well: boolean, about: Parameters<typeof saw>[3] = {}) { fresh.add(well, saw(progress.mind, traits, well, about)); }
 /** Longer than you usually need: right, but not fluent yet. */
 export const isSlow = (ms: number) => ms > Math.max(2500, progress.reading * 1.8);
 

@@ -2,27 +2,27 @@
 import { mixUps, strongSpots, weakSpots, type Mind } from "./mind.ts";
 import type { Lesson } from "../content/course.ts";
 import type { Step } from "./steps.ts";
+import { has as known } from "./compose.ts";
 import { progress } from "./store.ts";
 
 const right = ["C4/1", "D4/2", "E4/3", "F4/4", "G4/5"];
 const left = ["C3/5", "D3/4", "E3/3", "F3/2", "G3/1"];
 const roll = (most: number) => Math.floor(Math.random() * most);
 
-/** A tune on five keys that moves mostly in one way. It starts and ends at home. */
+/** A tune on five keys that moves mostly in one way. It ends at home without a leap, because it is written from its end to its start. */
 export function tune(keys: string[], away: number[], rhythm: string[][], count = 4): string {
   let at = 0;
   const bars: string[] = [];
-  for (let bar = 0; bar < count; bar++) {
-    const last = bar === count - 1;
-    const lengths = last ? ["w"] : rhythm[(bar + roll(rhythm.length)) % rhythm.length];
-    bars.push(lengths.map((length) => {
-      if (last) at = keys[0].startsWith("C") ? 0 : at;
+  for (let bar = count - 1; bar >= 0; bar--) {
+    const lengths = bar === count - 1 ? ["w"] : rhythm[(bar + roll(rhythm.length)) % rhythm.length];
+    const words = [...lengths].reverse().map((length) => {
       const [name, finger] = keys[at].split("/");
-      const ways = away.flatMap((far) => [at + far, at - far]).filter((next) => next >= 0 && next < keys.length && next !== at);
+      const ways = away.flatMap((far) => [at + far, at - far]).filter((next) => next >= 0 && next < keys.length);
       const word = `${name}${length}/${finger}`;
-      at = ways.length ? ways[roll(ways.length)] : at === 0 ? keys.length - 1 : 0;
+      at = ways.length ? ways[roll(ways.length)] : at;
       return word;
-    }).join(" "));
+    });
+    bars.unshift(words.reverse().join(" "));
   }
   return bars.join("|");
 }
@@ -49,7 +49,7 @@ export function drillFor(spot: string, has: (lesson: string) => boolean): Step |
     case "hand": return play(`For you: the ${side} hand alone`, "This hand misses more than the other one. Take your time.", tune(keys, [1, 2], quarters));
     case "short": return has("eighths") ? beat("For you: eighth notes", "Two for every beat. Say 1 and 2 and.", tune(right, [1], eighths)) : null;
     case "dot": return has("dots") ? beat("For you: the dot", "Long, then short. Count 1 and 2 and.", tune(right, [1], dots)) : null;
-    case "black": return has("sharps-flats") ? { do: "letters", pool: "F# C# G# Bb Eb", count: 8, title: "For you: black keys", text: "Sharp is one to the right, flat is one to the left." } : null;
+    case "black": return has("sharps-flats") ? { do: "letters", pool: "F# C# G# Bb Eb", count: 8, once: true, title: "For you: black keys", text: "Sharp is one to the right, flat is one to the left." } : null;
     case "chord": return has("f-and-g") ? { do: "chords", pool: has("build-chords") ? "C F G Am Dm Em" : "C F G", count: 8, title: "For you: chords", text: "In any order of their keys." } : null;
     case "both": {
       if (!has("together")) return null;
@@ -60,10 +60,13 @@ export function drillFor(spot: string, has: (lesson: string) => boolean): Step |
   }
 }
 
+/** The same exercise doesn't come at the end of every lesson. */
+let lately: string[] = [];
 /** What went wrong lately, as exercises. What you mix up comes first, because that is quickly fixed. */
-export function tailored(most: number, lesson?: Lesson, mind: Mind = progress.mind, has: (id: string) => boolean = (id) => !!progress.lessons[id]): Step[] {
+export function tailored(most: number, lesson?: Lesson, mind: Mind = progress.mind, has: (id: string) => boolean = known): Step[] {
   if (mind.seen < 60) return [];
   const out: Step[] = [];
+  const wanted = (step: Step) => { const title = "title" in step ? step.title : ""; return !lately.includes(title); };
   const pair = mixUps(mind).find(([one, other]) => one.split(":")[0] === other.split(":")[0] && one.slice(0, 5) !== "chord");
   if (pair) {
     const pool = pair.map((item) => item.slice(item.indexOf(":") + 1)).join(" ");
@@ -74,9 +77,11 @@ export function tailored(most: number, lesson?: Lesson, mind: Mind = progress.mi
   }
   for (const spot of weakSpots(mind)) {
     const drill = drillFor(spot, (id) => has(id) || id === lesson?.id);
-    if (drill && !out.some((step) => step.do === drill.do && "pool" in step && "pool" in drill && step.pool === drill.pool)) out.push(drill);
+    if (drill && wanted(drill) && !out.some((step) => step.do === drill.do && "pool" in step && "pool" in drill && step.pool === drill.pool)) out.push(drill);
   }
-  return out.slice(0, most);
+  const chosen = out.slice(0, most);
+  if (mind === progress.mind) for (const step of chosen) if ("title" in step) lately = [step.title, ...lately].slice(0, 2);
+  return chosen;
 }
 
 const names: Record<string, [weak: string, strong: string]> = {

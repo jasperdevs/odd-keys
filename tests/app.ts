@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
-import { open, silence } from "./pretend.ts";
+import { open, silence, robot } from "./pretend.ts";
 
 const server = await preview({ preview: { port: 5280 }, logLevel: "error" });
 const address = `${server.resolvedUrls!.local[0]}play/`;
@@ -149,7 +149,8 @@ const checks: Record<string, () => Promise<void>> = {
     await press(page, 100);
     const wanted = async () => { await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys"); return page.evaluate(() => (window as any).oddkeys.stage.wants.keys[0] as number); };
     for (let i = 0; i < 4; i++) await press(page, await wanted());
-    for (let i = 0; i < 3; i++) await press(page, await wanted() + 1);
+    // Far away, because the key before counts as a correction and not as a mistake.
+    for (let i = 0; i < 3; i++) { await wanted(); await press(page, 30); }
     await title(page, "A new best");
     assert.equal(await page.evaluate(() => (window as any).oddkeys.progress.rush), 4);
   },
@@ -226,6 +227,41 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => (window as any).oddkeys?.progress.rating === 655 && !document.querySelector("dialog"));
     assert.equal(await page.evaluate(() => (window as any).oddkeys.settings.way), "cable");
   },
+  async "a file keeps itself up to date, and never loses what another computer wrote"() {
+    const done = Object.fromEntries(["hello", "black-keys", "black-tune", "find-c", "cde"].map((id) => [id, { at: Date.now(), times: 1 }]));
+    const page = await open(browser, { welcomed: true, lessons: done }, (problem) => problems.push(problem));
+    page.setDefaultTimeout(8000);
+    // A real file, in the folder that a browser gives each website. Only the window to choose it is pretended.
+    await page.addInitScript(() => { const one = async () => (await navigator.storage.getDirectory()).getFileHandle("OddKeys.json", { create: true }); Object.assign(window, { showSaveFilePicker: one, showOpenFilePicker: async () => [await one()] }); });
+    const inFile = () => page.evaluate(async () => { const text = await (await (await (await navigator.storage.getDirectory()).getFileHandle("OddKeys.json", { create: true })).getFile()).text(); return text ? Object.keys(JSON.parse(text).progress.lessons).length : 0; });
+    const lessonsHere = () => page.evaluate(() => Object.keys((window as any).oddkeys.progress.lessons).length);
+    await page.goto(address + "#course");
+    // After 5 lessons it reminds you.
+    await page.getByRole("button", { name: "Choose a file" }).click();
+    await page.waitForFunction(() => !document.querySelector(".notice"));
+    assert.equal(await inFile(), 5);
+    await page.evaluate(() => { const { progress } = (window as any).oddkeys; progress.lessons.fgab = { at: Date.now(), times: 1 }; localStorage["oddkeys.progress"] = JSON.stringify(progress); });
+    await page.goto(address + "#songs"); await page.goto(address + "#course"); await page.reload();
+    for (let i = 0; i < 40 && await inFile() !== 6; i++) await page.waitForTimeout(100);
+    assert.equal(await inFile(), 6);
+    // Another computer goes on in the same file.
+    await page.evaluate(async () => { const file = await (await navigator.storage.getDirectory()).getFileHandle("OddKeys.json"); const copy = JSON.parse(await (await file.getFile()).text()); copy.saved = new Date(Date.now() + 1000).toISOString(); copy.progress.lessons.beat = { at: Date.now(), times: 1 }; const out = await file.createWritable(); await out.write(JSON.stringify(copy)); await out.close(); });
+    await page.goto(address + "#songs"); await page.goto(address + "#course");
+    await page.getByText("Your file is from another time").waitFor();
+    assert.equal(await inFile(), 7);
+    await page.getByRole("button", { name: "The file" }).click();
+    await page.waitForFunction(() => Object.keys((window as any).oddkeys?.progress.lessons ?? {}).length === 7);
+    await page.waitForTimeout(500);
+    assert.equal(await lessonsHere(), 7);
+    assert.equal(await page.locator(".notice").count(), 0);
+    // Starting over leaves the file alone.
+    await page.locator('[aria-label="Settings"]').click();
+    await page.getByText("OddKeys.json gets your progress").waitFor();
+    await page.getByRole("button", { name: "Start over" }).click(); await page.getByRole("button", { name: "Forget everything" }).click();
+    await page.waitForTimeout(600);
+    assert.equal(await lessonsHere(), 0);
+    assert.equal(await inFile(), 7);
+  },
   async "a warm-up comes once a day, and leaving it isn't finishing it"() {
     const at = Date.now() - 3 * 864e5;
     const old = Object.fromEntries(["hello", "black-keys", "find-c", "cde", "fgab", "all-letters"].map((id) => [id, { at, times: 1 }]));
@@ -289,6 +325,33 @@ const checks: Record<string, () => Promise<void>> = {
     await press(page, 80);
     await page.waitForFunction((hash) => location.hash === hash, chosen);
   },
+  async "a lesson made for you ends, and the next one is different"() {
+    const page = await start("#lesson/for-you", { welcomed: true, lessons: { "hot-cross-buns": { at: 1, times: 1 } } });
+    await page.evaluate(robot, { rate: 12, slips: 0 });
+    const piece = () => page.evaluate(() => (window as any).oddkeys.stage.wants.notes?.map((note: { midi: number }) => note.midi).join());
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat", undefined, { timeout: 40000 });
+    const first = await piece();
+    await page.waitForFunction(() => document.querySelector("h1")?.textContent === "You played something new", undefined, { timeout: 40000 });
+    await page.waitForFunction((before) => { const { wants } = (window as any).oddkeys.stage; return wants.kind === "beat" && wants.notes.map((note: { midi: number }) => note.midi).join() !== before; }, first, { timeout: 40000 });
+    assert.equal(await page.evaluate(() => (window as any).oddkeys.progress.songs.made), undefined);
+  },
+  async "after some days away, it offers to catch you up"() {
+    const day = (ago: number) => new Date(Date.now() - ago * 864e5).toLocaleDateString("sv");
+    const page = await start("#course", { welcomed: true, days: [day(8)], lessons: Object.fromEntries(["hello", "black-keys", "all-letters", "fingers", "beat"].map((id) => [id, { at: Date.now() - 8 * 864e5, times: 1 }])) });
+    await page.waitForFunction(() => document.querySelector(".hero")?.getAttribute("href") === "#lesson/catch-up");
+    await page.evaluate(robot, { rate: 12, slips: 0 });
+    await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Caught up", undefined, { timeout: 40000 });
+    await page.waitForFunction(() => location.hash === "#course" && document.querySelector(".hero")?.getAttribute("href") !== "#lesson/catch-up");
+  },
+  async "the page about you says what you did, and the piano leaves it"() {
+    const day = new Date().toLocaleDateString("sv");
+    const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
+    const text = await page.locator(".page").innerText();
+    for (const part of ["25 min", "1 of 83", "1 of 33", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    await page.waitForTimeout(500);
+    await press(page, 64);
+    await page.waitForFunction(() => location.hash === "#course");
+  },
   async "a MIDI file can be practiced, and is still there later"() {
     const page = await start("#songs");
     const letters = (word: string) => [...word].map((letter) => letter.charCodeAt(0));
@@ -330,7 +393,7 @@ const checks: Record<string, () => Promise<void>> = {
   async "nothing is wider than a phone"() {
     const page = await start("#course");
     await page.setViewportSize({ width: 390, height: 780 });
-    for (const hash of ["#course", "#songs", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect"]) {
+    for (const hash of ["#course", "#songs", "#you", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect"]) {
       await page.goto(address + hash); await page.waitForTimeout(500);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, hash);
     }

@@ -24,7 +24,7 @@ async function save(page: Page, name: string) {
   writeFileSync(new URL(`${name}.webp`, to), Buffer.from(webp, "base64"));
 }
 
-const done = Object.fromEntries(["hello", "black-keys", "find-c", "cde", "fgab", "all-letters", "fingers", "beat"].map((id) => [id, { at: Date.now(), times: 1 }]));
+const done = Object.fromEntries(["hello", "black-keys", "black-tune", "find-c", "cde", "fgab", "all-letters", "sit", "fingers", "steps-skips", "beat", "hot-cross-buns"].map((id) => [id, { at: Date.now(), times: 1 }]));
 await Promise.all((["light", "dark"] as const).map(async (colorScheme) => {
   const begin = async (at: string, extra = {}) => {
     const page = await open(browser, { welcomed: true, ...extra }, console.log, { viewport: { width: 1080, height: 720 }, deviceScaleFactor: 2, colorScheme, reducedMotion: "reduce" });

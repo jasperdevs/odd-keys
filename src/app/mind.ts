@@ -14,14 +14,19 @@ export interface Mind {
   /** "note:F4>note:G4": how often the second was pressed for the first. Fades. */
   mixed: Record<string, number>;
   seen: number;
+  /** What is hard right now. It stays here until it goes clearly better, not only for one bar. */
+  weak?: string[];
+  /** How much went well with each hand lately, and from how many keys. */
+  hands?: Partial<Record<Hand, [share: number, times: number]>>;
 }
 export type Trait = string | [name: string, amount: number];
-export const blank = (): Mind => ({ weights: {}, memory: {}, mixed: {}, seen: 0 });
+export const blank = (): Mind => ({ weights: {}, memory: {}, mixed: {}, seen: 0, weak: [] });
 
 const DAY = 86_400_000;
 const between = (low: number, value: number, high: number) => Math.min(high, Math.max(low, value));
 const squash = (value: number) => 1 / (1 + Math.exp(-value));
 const START = 1.1;
+const SPOT = /^(step|skip|jump|chord|outer):[lr]$|^(both|black|short|dot)$/;
 
 /** How much of it is still there, from 0 to 1. Something new is 0. */
 export function recall(mind: Mind, item: string, at: number): number {
@@ -38,7 +43,7 @@ export function chance(mind: Mind, traits: Trait[], item?: string, at = Date.now
   return squash(sum);
 }
 
-/** One key later: corrects the weights, and the memory of the item. "slow" means right, but only after thinking. */
+/** One key later: corrects the weights, and the memory of the item. "slow" means right, but only after thinking. Returns what it expected. */
 export function saw(mind: Mind, traits: Trait[], well: boolean, { item, instead, slow = false, at = Date.now() }: { item?: string; instead?: string; slow?: boolean; at?: number } = {}): number {
   const all = parts(traits, item);
   const guess = chance(mind, traits, item, at);
@@ -48,20 +53,31 @@ export function saw(mind: Mind, traits: Trait[], well: boolean, { item, instead,
   for (const [name, amount] of all) {
     const one = (mind.weights[name] ??= [0, 0]);
     // The first corrections are big, later ones small, but it never stops learning.
-    one[0] = between(-4, one[0] + off * amount * share * (0.05 + 0.75 / (1 + one[1] * 0.12)), 4);
+    one[0] = between(-4, one[0] + off * amount * share * (0.1 + 0.7 / (1 + one[1] * 0.12)), 4);
     one[1]++;
   }
   if (item) {
     const left = recall(mind, item, at);
     const [half, , times] = mind.memory[item] ?? [0.4, 0, 0];
-    // Knowing it after a long pause says much. Knowing it again right away says little.
-    const next = well ? half * (1.06 + (slow ? 0.9 : 1.9) * (times ? 1 - left : 0)) : half * 0.5;
-    mind.memory[item] = [between(0.1, next, 180), at, times + 1];
+    // Knowing it after a night says much. Knowing it again right away says nothing about tomorrow, and neither does missing it twice in a row.
+    const soon = times > 0 && at - mind.memory[item][1] < DAY / 48;
+    const next = well ? half * (1 + (slow ? 0.9 : 1.9) * (times ? 1 - left : 0)) : half * (soon ? 0.95 : 0.5);
+    mind.memory[item] = [between(0.2, next, 180), at, times + 1];
     for (const key of Object.keys(mind.mixed)) if (key.startsWith(`${item}>`)) { mind.mixed[key] *= well ? 0.8 : 0.97; if (mind.mixed[key] < 0.2) delete mind.mixed[key]; }
     if (!well && instead && instead !== item) mind.mixed[`${item}>${instead}`] = (mind.mixed[`${item}>${instead}`] ?? 0) + 1;
   }
   mind.seen++;
-  return off;
+  for (const hand of ["l", "r"] as const) if (traits.includes(`hand:${hand}`)) {
+    const [share, times] = (mind.hands ??= {})[hand] ?? [0.9, 0];
+    mind.hands[hand] = [share + ((well ? 1 : 0) - share) * Math.max(0.012, 1 / (times + 10)), times + 1];
+  }
+  const weak = new Set(mind.weak ?? []);
+  for (const [name] of all) if (SPOT.test(name)) {
+    const [weight, times] = mind.weights[name];
+    if (times >= 12 && weight < -0.4 && guess < 0.8) weak.add(name); else if (weight > -0.15 || guess > 0.86) weak.delete(name);
+  }
+  mind.weak = [...weak];
+  return guess;
 }
 
 /** How often something has to go well today: once if it is known, more often if it is new or shaky. */
@@ -74,7 +90,9 @@ export function timesNeeded(mind: Mind, item: string, traits: Trait[] = [], at =
 /** What is about to be forgotten or was never sure comes first. */
 export const neediest = (mind: Mind, items: string[], traits: (item: string) => Trait[] = () => [], at = Date.now()) =>
   items.map((item) => ({ item, sure: chance(mind, traits(item), item, at) })).sort((a, b) => a.sure - b.sure).map(({ item }) => item);
-/** Two that you take for each other, the most frequent first. Missing one in all directions is not a mix-up, so a pair has to stand out. */
+const bare = (item: string) => item.replace(/\d+$/, "");
+/** Two that you take for each other, the most frequent first. Missing one in all directions is not a mix-up, so a pair has to stand out.
+    Both must have been asked before, and the same letter in another octave is a different problem. */
 export function mixUps(mind: Mind): [string, string][] {
   const wrong: Record<string, number> = {};
   const pairs = new Map<string, number>();
@@ -84,7 +102,7 @@ export function mixUps(mind: Mind): [string, string][] {
     const pair = [one, other].sort().join(">");
     pairs.set(pair, (pairs.get(pair) ?? 0) + times);
   }
-  return [...pairs.entries()].filter(([pair, times]) => { const [one, other] = pair.split(">"); return times >= 1.8 && times >= 0.55 * ((wrong[one] ?? 0) + (wrong[other] ?? 0)); })
+  return [...pairs.entries()].filter(([pair, times]) => { const [one, other] = pair.split(">"); return !!mind.memory[one] && !!mind.memory[other] && bare(one) !== bare(other) && times >= 1.8 && times >= 0.55 * ((wrong[one] ?? 0) + (wrong[other] ?? 0)); })
     .sort((a, b) => b[1] - a[1]).map(([pair]) => pair.split(">") as [string, string]);
 }
 /** What this one gets mixed up with, if anything. */
@@ -123,29 +141,40 @@ export function outlook(mind: Mind, notes: Note[], speed?: { msPerTick: number }
   const all = lookAt(notes, speed);
   return all.length ? all.reduce((sum, { note, traits }) => sum + chance(mind, traits, `note:${note.name}`), 0) / all.length : 1;
 }
-/** The highest speed that will most likely go well, not far from what the lesson suggests. Null as long as it is only a guess. */
-export function speedFor(mind: Mind, score: Score, notes: Note[], suggested: number): number | null {
-  if ((mind.weights.beat?.[1] ?? 0) < 60 || !notes.length) return null;
-  const low = Math.max(0.3, suggested - 0.25);
-  for (let speed = Math.min(1, suggested + 0.2); speed > low; speed -= 0.05) {
-    if (outlook(mind, notes, { msPerTick: 60000 / (score.bpm * speed) / 48 }) >= 0.86) return Math.round(speed * 20) / 20;
-  }
-  return Math.round(low * 20) / 20;
+/** A piece that is harder for you than the ones before starts a little slower, and an easier one a little faster. Only a little, because it is a forecast. */
+export function speedFor(mind: Mind, score: Score, notes: Note[], speed: number): number {
+  if ((mind.weights.beat?.[1] ?? 0) < 60 || !notes.length) return speed;
+  const sure = outlook(mind, notes, { msPerTick: 60000 / (score.bpm * speed) / 48 });
+  return Math.round(between(0.3, speed + (sure > 0.94 ? 0.05 : sure < 0.6 ? -0.1 : sure < 0.75 ? -0.05 : 0), 1) * 20) / 20;
 }
 
 /** Kinds of difficulty that go worse than the rest, the worst first. */
 export function weakSpots(mind: Mind): string[] {
-  return Object.entries(mind.weights).filter(([name, [weight, times]]) => /^(step|skip|jump|chord|outer|hand):|^(both|black|short|dot)$/.test(name) && times >= 12 && weight < -0.4).sort((a, b) => a[1][0] - b[1][0]).map(([name]) => name);
+  const weight = (name: string) => mind.weights[name]?.[0] ?? 0;
+  const spots = (mind.weak ?? []).filter((name) => SPOT.test(name)).sort((a, b) => weight(a) - weight(b));
+  // A hand is only the weak one if the other one is clearly better.
+  const { l, r } = mind.hands ?? {};
+  const gap = l && r && l[1] >= 40 && r[1] >= 40 ? r[0] - l[0] : 0;
+  // The less even the playing, the more a difference can be chance.
+  const chanceful = l && r ? 3.2 * Math.sqrt((l[0] * (1 - l[0]) + r[0] * (1 - r[0])) * 0.006) : 0;
+  return Math.abs(gap) > Math.max(0.06, chanceful) ? [gap > 0 ? "hand:l" : "hand:r", ...spots] : spots;
 }
 export function strongSpots(mind: Mind): string[] {
-  return Object.entries(mind.weights).filter(([name, [weight, times]]) => /^(step|skip|jump|chord):|^(both|black|short|dot)$/.test(name) && times >= 25 && weight > 0.45).sort((a, b) => b[1][0] - a[1][0]).map(([name]) => name);
+  return Object.entries(mind.weights).filter(([name, [weight, times]]) => /^(step|skip|jump|chord):[lr]$|^(both|black|short|dot)$/.test(name) && times >= 25 && weight > 0.45).sort((a, b) => b[1][0] - a[1][0]).map(([name]) => name);
 }
 
-/** Notices when things go clearly worse than they should: then you are tired, and not worse. */
+/** Notices when keys go wrong that you surely can do: then you are tired, and not worse. Things that are hard for you don't count. */
 export class Freshness {
-  private drift = 0;
+  private sum = 0;
+  private noise = 0;
   private count = 0;
-  add(off: number) { this.count++; this.drift = this.drift * 0.94 + off * 0.06; }
-  get tired() { return this.count >= 50 && this.drift < -0.2; }
-  rest() { this.count = 0; this.drift = 0; }
+  add(well: boolean, sure: number) {
+    if (sure < 0.8) return;
+    this.count++;
+    this.sum = this.sum * 0.95 + (well ? 1 : 0) - sure;
+    // As much as chance alone would make of it.
+    this.noise = this.noise * 0.95 ** 2 + sure * (1 - sure);
+  }
+  get tired() { return this.count >= 40 && this.sum < -5.6 * Math.sqrt(this.noise); }
+  rest() { this.count = 0; this.sum = 0; this.noise = 0; }
 }

@@ -45,7 +45,7 @@
 
 ## It learns how you play
 
-A small model in your browser learns from every key which notes, moves, and rhythms are hard for you. It chooses what comes next, how often, and how fast, and it writes short exercises from your own mistakes. Nothing leaves your computer. The code is in [`src/app/mind.ts`](src/app/mind.ts).
+A small model in your browser learns from every key which notes, moves, and rhythms are hard for you. It chooses what comes next, how often, and how fast, and it writes short exercises from your own mistakes. **Made for you** is a new lesson each time, with a piece composed for what you can do. **Catch me up** brings back what you learned, after a break or whenever you like. **You** shows your time, your rating, and which notes you can read. Nothing leaves your computer. The code is in [`src/app/mind.ts`](src/app/mind.ts).
 
 ## Connect your piano
 
