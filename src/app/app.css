@@ -344,3 +344,7 @@ main { min-height: 0; overflow: hidden; }
 .notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-top: 24px; padding: 18px 24px; border-radius: 16px; background: var(--quiet-ground); } .notice > span:first-child { display: grid; gap: 2px; } .notice b { font: 400 1.5rem/1.2 var(--font-heading); } .notice small { font-size: 1rem; } .notice .pair { display: flex; flex-wrap: wrap; gap: 8px; } .notice > span:first-child { flex: 1 1 320px; }
 .notice .button:not(.main) { background: var(--quiet-over); }
 @media (max-width: 640px) { .rush-line { gap: 8px; } .rush-line small { margin-left: 0.25em; font-size: 0.8125rem; } .lives { gap: 5px; } .lives i { width: 14px; height: 14px; } }
+.free { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 16px 20px; }
+.pick { display: grid; gap: 6px; font-size: 1rem; } .pick[hidden] { display: none; } .pick span { font-weight: 550; }
+.pick select { min-height: 48px; padding: 4px 14px; border: 0; border-radius: 10px; background: var(--quiet-ground); color: var(--ink); } .pick input { width: 170px; height: 48px; margin: 0; accent-color: currentColor; }
+.free .button:disabled { opacity: 0.5; cursor: default; }

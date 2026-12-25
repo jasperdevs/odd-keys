@@ -330,6 +330,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
           if (slips > 1 && at < names.length - 1 && shown < 2) { shown++; await show(); at = -1; slips = 0; }
         }
         stage.tell(yes(), "good");
+        sound.right();
         await scope.wait(450);
       }
       stage.count(step.phrases.length, step.phrases.length);
@@ -476,10 +477,12 @@ async function find(step: Extract<Step, { do: "find" }>, scope: Scope) {
       stage.tell(step.group ? (isBlack(midi) ? `That is a group of ${step.group === 2 ? 3 : 2}.` : "Only the black keys this time.") : explain(midi, good.flat()), "wrong", step.group ? (slips++ ? (isBlack(midi) ? "Wrong group." : "Black keys.") : "") : slips++ ? brief(midi, good.flat(), true) : "");
       return;
     }
-    if (found.has(at)) { stage.tell("You had that one. Find another."); return; }
+    if (found.has(at)) { stage.tell("You had that one. Find another."); voice.say("Another one.", 120); return; }
     if (!good[at].every((key) => input.held.has(key))) { stage.mark(midi, true); if (step.group) stage.tell(`Press all ${step.group} at once.`); return; }
     for (const key of good[at]) stage.mark(key, true);
     found.add(at);
+    // Somebody who looks at the keys has to hear that it was right.
+    if (found.size < count) sound.right();
     stage.tell(yes(), "good");
     stage.count(found.size, count);
     show();

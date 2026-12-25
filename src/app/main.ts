@@ -19,6 +19,7 @@ import { microphone } from "./mic.ts";
 import { chooseWay, micProblem, tuneIn } from "./tune.ts";
 import { newPart, sittings } from "./sittings.ts";
 import { Scope, Stop } from "./scope.ts";
+import { free } from "./free.ts";
 import { recorded, sound } from "./sound.ts";
 import { kinds, type SoundName } from "./voices.ts";
 import { stage } from "./stage.ts";
@@ -123,6 +124,7 @@ async function open() {
     if (page === "connect" || !progress.welcomed || forgotten()) await connect(mine);
     else if (page === "lesson") await lesson(about, mine);
     else if (page === "rush") await noteRush(mine);
+    else if (page === "free") await freePlay(mine);
     else if (page === "songs") await songList(mine);
     else if (page === "you") await aboutYou(mine);
     else if (page === "song") await practice(decodeURIComponent(about), mine);
@@ -157,6 +159,13 @@ async function noteRush(mine: Scope) {
     try { if (await rush(life) === "home") leave = true; } catch (error) { if (!(error instanceof Stop) || mine.ended) throw error; } finally { life.end(); }
   }
   go("#course");
+}
+
+async function freePlay(mine: Scope) {
+  layout("play");
+  top.name("Free play", "Songs");
+  stage.onMenu = () => go("#songs");
+  await free(mine);
 }
 
 async function practice(id: string, mine: Scope) {
@@ -270,6 +279,7 @@ async function songList(mine: Scope) {
   stage.page.replaceChildren(
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, "Practice any of them: one hand or both, part by part, as slowly as you like."),
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a MIDI file"), chooser, problem, art.note()),
+    el("section", {}, el("div", { class: "rows" }, add(row("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", [])))),
     own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title)), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), progress.songs[one.id]?.right >= 0.8 ? "done" : "")))))),
   );
@@ -518,7 +528,7 @@ function openSettings() {
     el("div", { class: "scroll" },
     el("h3", {}, "Sound"),
     ...(input.listening ? [line("Where you hear this computer", "With speakers, OddKeys doesn't listen while it plays or talks.", el("select", { onchange: (event: Event) => { settings.speakers = (event.target as HTMLSelectElement).value === "speakers"; saveSettings(); } }, el("option", { value: "headphones", selected: !settings.speakers }, "Headphones"), el("option", { value: "speakers", selected: settings.speakers }, "Speakers")))] : [
-    line("Your own keys", "Who makes the sound when you play. If it is this computer, turn the piano's own volume to 0.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
+    line("Your own keys", "Who makes the sound when you play. If it is this computer, turn the piano's own volume to 0. If you hear nothing from your keys, change this.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
     line("Examples", "Where OddKeys plays for you. If My piano stays silent, it can't do it.", choice("examples", [["computer", "This computer"], ["piano", "My piano"]])),
     ]),
     line("Which sound", "For everything that this computer plays.", el("select", { class: "voices", onchange: (event: Event) => { settings.sound = (event.target as HTMLSelectElement).value as SoundName; saveSettings(); sound.wake(); sound.quiet(); sound.choose(); taste(); } }, ...Object.entries(kinds).map(([value, { title }]) => el("option", { value, selected: settings.sound === value }, title)))),

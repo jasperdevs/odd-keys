@@ -299,6 +299,43 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction((key) => (window as any).heard.includes(key), first + 1);
     await page.waitForFunction(() => /^That was/.test(document.querySelector(".note")?.textContent ?? ""));
   },
+  async "a right group of black keys is heard, also when the piano makes its own sound"() {
+    const page = await start("#lesson/black-keys");
+    await page.context().unroute(/\.mp3$/);
+    await page.reload();
+    await page.evaluate(() => { (window as any).oddkeys.settings.mine = "piano"; });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "choose");
+    await page.waitForTimeout(700);
+    await press(page, 72);
+    await title(page, "Find groups of two");
+    await page.mouse.click(640, 5);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { (window as any).played = 0; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...all) { (window as any).played++; return start.apply(this, all); }; });
+    for (const key of [61, 63]) await send(page, 0x90, key, 70);
+    await page.waitForFunction(() => (window as any).played === 1);
+  },
+  async "free play names chords, plays along, and plays back what you did"() {
+    const page = await start("#songs");
+    await page.context().unroute(/\.mp3$/);
+    await page.reload();
+    await page.locator('a[href="#free"]').click();
+    await page.waitForTimeout(1500);
+    await title(page, "Free play");
+    for (const key of [57, 60, 64, 67]) await send(page, 0x90, key, 70);
+    await title(page, "Am7");
+    for (const key of [57, 60, 64, 67]) await send(page, 0x80, key, 0);
+    await page.evaluate(() => { (window as any).played = 0; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...all) { (window as any).played++; return start.apply(this, all); }; });
+    await page.getByRole("button", { name: "Hear it back" }).click();
+    await page.waitForFunction(() => (window as any).played === 4);
+    await page.getByRole("button", { name: "Hear it back" }).waitFor();
+    await page.getByLabel("Plays along").selectOption("waltz");
+    await page.waitForFunction(() => (window as any).played > 9);
+    // The lowest key is only a key here.
+    await press(page, 21);
+    assert.equal(await page.evaluate(() => location.hash), "#free");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => location.hash === "#songs");
+  },
   async "two tabs never undo each other"() {
     const at = Date.now();
     const page = await start("#songs", { welcomed: true, lessons: { hello: { at, times: 1 } } });
@@ -444,7 +481,7 @@ const checks: Record<string, () => Promise<void>> = {
   async "nothing is wider than a phone"() {
     const page = await start("#course");
     await page.setViewportSize({ width: 390, height: 780 });
-    for (const hash of ["#course", "#songs", "#you", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect"]) {
+    for (const hash of ["#course", "#songs", "#you", "#song/ode", "#lesson/f-and-g", "#lesson/fingers", "#rush", "#connect", "#free"]) {
       await page.goto(address + hash); await page.waitForTimeout(500);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, hash);
     }
