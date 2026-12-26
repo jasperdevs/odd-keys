@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { handAt, moveTo } from "../src/app/hand.ts";
-import { midiOf } from "../src/app/score.ts";
+import { midiOf, pick } from "../src/app/score.ts";
+import { placesOf } from "../src/app/place.ts";
+import { songs } from "../src/content/songs.ts";
 import { lessons } from "../src/content/course.ts";
 
 const notes = (keys: string) => keys.split(" ").map((one) => one.split("/")).map(([name, finger]) => ({ midi: midiOf(name), finger: finger ? Number(finger) : undefined }));
@@ -40,4 +42,17 @@ test("a thumb that goes under is never called lifting the hand", () => {
   assert.match(say("E4/3", "G4/1"), /Move your hand/);
   assert.match(say("E4/3", "E4/2"), /takes over/);
   assert.match(say("B4/3", "C4/1"), /Move your hand/);
+});
+test("no finger lies where the hand can't reach, in any song", () => {
+  for (const { id, score } of songs) for (const side of ["r", "l"] as const) for (let from = 0; from < score.bars.length; from += 4) {
+    const own = pick(score, side, from, Math.min(score.bars.length, from + 4) - 1), begin = Math.min(...own.map(({ start }) => start));
+    for (const { fingers } of placesOf(own, score.notes)) {
+      const keys = fingers.filter((midi) => midi !== null);
+      assert.ok(Math.max(...keys) - Math.min(...keys) <= 14, `${id}, bar ${from + 1}, ${side}`);
+      for (const note of own) if (note.start === begin && note.finger && note.finger < 6) assert.equal(fingers[note.finger - 1], note.midi, `${id}, bar ${from + 1}, ${side}`);
+    }
+  }
+});
+test("when the hands take turns, each has its own fingers", () => {
+  for (const { id, steps } of lessons) for (const step of steps) if (step.do === "press" && /\/\d/.test(step.keys) && !step.hand && !(step.together && step.keys.split(" ").length === 2)) assert.ok(step.split, `${id}: ${step.title}`);
 });

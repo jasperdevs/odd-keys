@@ -7,10 +7,11 @@ export type Fingers = (number | null)[];
 
 const next = (midi: number, way: number) => { do midi += way; while (isBlack(midi)); return midi; };
 
-/** One hand without moving: every finger keeps its key, in order, and nothing is stretched beyond an octave. */
+const wide = (fingers: Fingers) => { const keys = fingers.filter((midi) => midi !== null); return Math.max(...keys) - Math.min(...keys); };
+/** One hand without moving: every finger keeps its key, in order, and nothing is stretched beyond an octave, also not the fingers that only rest. */
 function fits(keys: Map<number, number>, side: Hand): boolean {
   const all = [...keys].sort(([a], [b]) => a - b), way = side === "r" ? 1 : -1;
-  return all.every(([finger, midi], i) => !i || (midi - all[i - 1][1]) * way >= finger - all[i - 1][0]) && Math.abs(all[all.length - 1][1] - all[0][1]) <= 12;
+  return all.every(([finger, midi], i) => !i || (midi - all[i - 1][1]) * way >= finger - all[i - 1][0]) && wide(whole(keys, side)) <= (Math.abs(all[all.length - 1][1] - all[0][1]) === 12 ? 12 : 14);
 }
 /** The fingers that have nothing to play lie on the white keys beside the others. */
 function whole(keys: Map<number, number>, side: Hand): Fingers {
@@ -66,7 +67,9 @@ export function drawHand(tips: Spot[], active: number[], side: Hand, big: number
   const wide = wideOf(big), way = side === "r" ? 1 : -1;
   // The knuckles stand a little closer together than the fingertips, in an arch.
   const step = Math.min(wide * 1.3, Math.max(wide * 1.02, (Math.abs(tips[4].x - tips[1].x) / 3) * 0.86));
-  const middle = (tips[1].x + tips[2].x + tips[3].x + tips[4].x) / 4 - way * wide * 0.1, top = low + wide * 0.75;
+  // A thumb that reaches far takes the whole hand along.
+  const reach = Math.max(0, Math.abs(tips[1].x - tips[0].x) - wide * 1.6);
+  const middle = (tips[1].x + tips[2].x + tips[3].x + tips[4].x) / 4 - way * (wide * 0.1 + Math.min(reach * 0.25, wide * 0.7)), top = low + wide * 0.75;
   const inner = middle - way * (step * 1.5 + wide * 0.5), outer = middle + way * (step * 1.5 + wide * 0.44), end = top + Math.max(wide * 5, 170);
   const roots = [0, 0.1, 0, 0.12, 0.42].map((down, i) => (i ? { x: middle + way * (i - 2.5) * step, y: top + down * wide } : { x: inner + way * wide * 0.75, y: top + wide * 1.9 }));
   const thick = [1.16, 1.04, 1.06, 1.02, 0.92], thin = [0.98, 0.88, 0.9, 0.88, 0.8];

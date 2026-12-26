@@ -81,10 +81,10 @@ export const units: Unit[] = [
       {
         id: "sit", title: "Sit well", about: "Bench, shoulders, heavy arms", minutes: 2,
         steps: [
-          { do: "say", picture: "sit", title: "Move the bench", text: "Sit in front of the middle of the keys, on the front half of the bench, feet flat on the floor. Your elbows are level with the keys, or a little higher. Sit far enough back that they hang freely." },
+          { do: "say", picture: "sit", title: "Move the bench", text: "Sit in front of the middle of the keys, on the front half of the bench. Put your feet flat on the floor. Your elbows are level with the keys, or a little higher. Sit far enough back that they hang freely." },
           { do: "say", title: "Let your shoulders fall", text: "Lift them, hold, and drop them. Raised shoulders, a tight jaw, or a stiff thumb are signs of tension. Breathe out and let go." },
           { do: "say", title: "Pain is a stop sign", text: "If anything hurts, tingles, or goes numb, stop for today. If it stays or comes back, see a doctor." },
-          { do: "press", keys: "E4 E4 E4", hand: "r", once: true, title: "Heavy arm, soft wrist", heed: "Right hand, middle finger. Let the arm sink in, then let the wrist float up.", text: "Let your right arm sink into the key with your middle finger, three times. Then let the wrist float up." },
+          { do: "press", keys: "E4/3 E4/3 E4/3", hand: "r", once: true, title: "Heavy arm, soft wrist", heed: "Right hand, middle finger. Let the arm sink in, then let the wrist float up.", text: "Let your right arm sink into the key with your middle finger, three times. Then let the wrist float up." },
         ],
       },
       {
@@ -871,7 +871,7 @@ export const units: Unit[] = [
           { do: "notes", pool: "C4 D4 E4 A3 B3", key: "bass", count: 10, times: 2, title: "Above the bass staff", text: "The left hand goes past middle C here. D sits just above the first short line. E is on the second one." },
           { do: "press", keys: "C4/3 E4/1", hand: "l", title: "The left hand has two", text: "Fingers 3 and 1." },
           { do: "press", keys: "G4/1 C5/2 E5/4", hand: "r", title: "The right hand has three", text: "Fingers 1, 2, and 4." },
-          { do: "press", keys: "C4/3 E4/1 G4/1 C5/2 E5/4", title: "Five keys make a bar", text: "Two with the left hand, three with the right." },
+          { do: "press", keys: "C4/3 E4/1 G4/1 C5/2 E5/4", split: 2, title: "Five keys make a bar", text: "Two with the left hand, three with the right." },
           { do: "play", music: { left: "C4+E4w/31|C4+D4/21|B3+D4/31|C4+E4/31", right: "G4+C5+E5w/124|A4+D5+F5/124|G4+D5+F5/124|G4+C5+E5/124" }, view: "sheet", title: "First as chords", text: "All five at once. That way your hands learn where to go." },
           { do: "listen", music: song("prelude"), bars: [1, 11], title: "Prelude in C", text: "Each bar has one chord. You play its pattern twice, then the next one comes." },
           { do: "play", music: song("prelude"), once: true, bars: [1, 4], title: "Bars 1 to 4", text: "Left, left, then the three notes on the right twice. Then all of it again. Change the pedal at the start of every bar." },
@@ -897,7 +897,7 @@ export const units: Unit[] = [
         steps: [
           { do: "say", title: "3/8", text: "Now an eighth is one beat, and a bar has three. Two sixteenths fill one beat.", sheet: { right: "E5e C5 A4|E5s D5 C5 B4 A4e", time: [3, 8] } },
           { do: "press", keys: "E5/5 D#5/4 E5/5 D#5/4 E5/5 B4/2 D5/4 C5/3 A4/1", hand: "r", title: "The nine notes everyone knows", text: "Back and forth between E and D sharp, then down." },
-          { do: "press", keys: "A2/5 E3/2 A3/1 C4/1 E4/2 A4/4", title: "The answer rolls up", text: "Three notes left, three notes right. Don't hold the left hand stretched. Let it move to each key." },
+          { do: "press", keys: "A2/5 E3/2 A3/1 C4/1 E4/2 A4/4", split: 3, title: "The answer rolls up", text: "Three notes left, three notes right. Don't hold the left hand stretched. Let it move to each key." },
           { do: "play", music: { right: "E5s/5 D#5/4 E5/5 B4/2 D5/4 C5/3|A4e/1 rs C4/1 E4/2 A4/4|B4e/5 rs E4/1 G#4/2 B4/4|C5q/5 re", left: "R|A2s/5 E3/2 A3/1 r re|E2s/5 E3/2 G#3/1 r re|A2s/5 E3/2 A3/1 r re", time: [3, 8], key: "Am" }, view: "sheet", title: "From hand to hand", text: "Now join the two. The left hand starts the wave, and the right hand ends it." },
           { do: "learn", music: song("fur-elise"), parts: [[1, 5], [6, 9], [10, 17]], speeds: [0.5, 0.7], intro: "Beethoven, 1810. In 3/8 you count three eighths in a bar. Press the pedal with each low left hand note. Lift it when the left hand rests." },
         ],

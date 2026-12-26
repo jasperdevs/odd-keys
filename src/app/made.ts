@@ -61,7 +61,7 @@ export function catchUp(mind: Mind = progress.mind, can: Has = has, at = Date.no
     const items = neediest(mind, [..."CDEFGAB"].map((letter) => `letter:${letter}`), () => ["letter"], at).filter((item) => !sure(item, "letter")).slice(0, 5);
     if (items.length) steps.push({ do: "letters", pool: items.map((item) => item.slice(7)).join(" "), count: items.length + 1, once: true, title: "Letters", text: "Anywhere on the piano." });
   }
-  if (can("fingers")) steps.push({ do: "press", keys: "C4/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 C4/1", once: true, dark: days < 7, title: "Five fingers, right", text: "Thumb on middle C. Loose wrist." });
+  if (can("fingers")) steps.push({ do: "press", hand: "r", keys: "C4/1 D4/2 E4/3 F4/4 G4/5 F4/4 E4/3 D4/2 C4/1", once: true, dark: days < 7, title: "Five fingers, right", text: "Thumb on middle C. Loose wrist." });
   if (can("left-five")) steps.push({ do: "press", hand: "l", keys: "C3/5 D3/4 E3/3 F3/2 G3/1 F3/2 E3/3 D3/4 C3/5", once: true, dark: days < 7, title: "Five fingers, left", text: "Little finger on C." });
   if (can("read-cg")) {
     const known = notesMet(can);

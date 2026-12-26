@@ -219,7 +219,7 @@ export const technique: Unit = {
       steps: [
         { do: "ask", title: "Is this even?", text: "Listen, then choose.", answers: ["Even", "Uneven"], right: 1, why: "Every second note came late.", play: { right: "C4e./1 D4s/2 E4e./3 F4s/1 G4e./2 A4s/3 B4e./4 C5s/5|C5w/5", bpm: 90 } },
         { do: "ask", title: "And this?", text: "Listen, then choose.", answers: ["Even", "Uneven"], right: 0, why: "All notes were equally long.", play: { right: "C4e/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/5|C5w/5", bpm: 90 } },
-        { do: "touch", how: "joined", keys: "D4/2 E4/3 F4/1 G4/2 F4/1 E4/3 D4/2", title: "No gap at the thumb", text: "Most bumps happen where the thumb goes under. Hold E until F sounds." },
+        { do: "touch", how: "joined", keys: "D4/2 E4/3 F4/1 G4/2 F4/1 E4/3 D4/2", hand: "r", title: "No gap at the thumb", text: "Most bumps happen where the thumb goes under. Hold E until F sounds." },
         { do: "say", title: "Change the rhythm on purpose", text: "Play long and short, then short and long. Each finger gets a turn at being quick, and each one gets time to rest." },
         { do: "beat", music: longShort("r"), speed: 0.6, view: "sheet", title: "Long, short", text: "Right hand. 60% of full speed." },
         { do: "beat", music: shortLong("r"), speed: 0.6, view: "sheet", title: "Short, long", text: "The same keys. Now the first of each pair is the quick one." },

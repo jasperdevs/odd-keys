@@ -52,7 +52,7 @@ export type Step =
   /** Something to know. Any key goes on. */
   | (Said & { do: "say"; light?: (number | string | Light)[]; sheet?: Music; names?: boolean; fingers?: boolean; /** Without the time signature. */ plain?: boolean; /** A drawing of the body or the hands. */ picture?: Picture; play?: Music; button?: string })
   /** Press these keys, one after the other, or all at once. */
-  | (Said & { do: "press"; keys: string; hand?: Hand; together?: boolean; dark?: boolean; velocity?: number; /** What to play from memory, in words. Without it the letters are listed, and here they would be the answer. */ ask?: string })
+  | (Said & { do: "press"; keys: string; hand?: Hand; /** So many keys are for the left hand, and the rest for the right. */ split?: number; together?: boolean; dark?: boolean; velocity?: number; /** What to play from memory, in words. Without it the letters are listed, and here they would be the answer. */ ask?: string })
   /** Find every key with this letter, or groups of black keys. */
   | (Said & { do: "find"; letter?: string; group?: 2 | 3; count: number; help?: boolean })
   /** The lowest and the highest key. */
@@ -246,23 +246,23 @@ export async function run(given: Step, scope: Scope): Promise<More> {
     }
     case "press": {
       const parts = words(step.keys).map((word) => word.split("/"));
-      const lights = parts.map(([name, finger]) => ({ midi: midiOf(name), hand: step.hand, finger: finger ? Number(finger) : undefined }));
+      const lights = parts.map(([name, finger], i) => ({ midi: midiOf(name), hand: step.split ? (i < step.split ? "l" as const : "r" as const) : step.hand, finger: finger ? Number(finger) : undefined }));
       // Two keys with both hands: the lower one is for the left.
       const pair = step.together && !step.hand && lights.length === 2 && lights.every(({ finger }) => finger) && lights[0].midi < lights[1].midi;
       if (pair) { lights[0].hand = "l"; lights[1].hand = "r"; }
       const two = pair ? lights.map((one) => handAt([one], one.hand!)[0]) : [];
-      const alone = fromMemory(step), hands = step.hand && !alone ? handAt(lights, step.hand) : [];
+      const alone = fromMemory(step), hands = alone ? [] : step.split ? [...handAt(lights.slice(0, step.split), "l"), ...handAt(lights.slice(step.split), "r")] : step.hand ? handAt(lights, step.hand) : [];
       stage.zoom([...lights.map(({ midi }) => midi), ...onKeys([...hands, ...two])], /[A-G]b/.test(step.keys), undefined, hands.length + two.length > 0);
       if (!alone) two.forEach((fingers, i) => stage.closeup.hold(fingers, i ? "r" : "l"));
       if (alone) stage.bare();
-      if (hands.length) { stage.closeup.hold(hands[0], step.hand); saw([{ side: step.hand!, fingers: hands[hands.length - 1], first: [], key: 0 }]); }
+      if (hands.length) for (const at of step.split ? [0, step.split] : [0]) { const side = lights[at].hand!; stage.closeup.hold(hands[at], side); saw([{ side, fingers: hands[lights.findLastIndex(({ hand }) => hand === side)], first: [], key: 0 }]); }
       if (step.together) { await holdAll(scope, lights, step.dark); return; }
       for (const [i, light] of lights.entries()) {
         stage.count(i, lights.length);
         went.asked = parts[i].join("/");
-        const moves = i > 0 && hands[i] !== hands[i - 1];
-        if (hands.length) stage.closeup.hold(hands[i], step.hand);
-        if (moves && !step.dark) stage.tell(moveTo(lights[i - 1], light, step.hand!, pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))));
+        const moves = i > 0 && light.hand === lights[i - 1].hand && hands[i] !== hands[i - 1];
+        if (hands.length) stage.closeup.hold(hands[i], light.hand);
+        if (moves && !step.dark) stage.tell(moveTo(lights[i - 1], light, light.hand!, pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))));
         await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: /[A-G]b/.test(step.keys), aloud: alone ? undefined : `${pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))}${(i === 0 || moves) && light.finger ? `, finger ${light.finger}` : ""}` });
         stage.tell("");
       }
