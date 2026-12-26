@@ -106,5 +106,11 @@ export class Falling {
       }
     }
     pen.globalAlpha = 1;
+    // They come out of the dark at the top. Taking the ink away here is cheaper than a mask on the page.
+    const dark = pen.createLinearGradient(0, 0, 0, height * 0.38);
+    dark.addColorStop(0, "#000"); dark.addColorStop(0.4, "rgb(0 0 0 / 0.45)"); dark.addColorStop(1, "rgb(0 0 0 / 0)");
+    pen.globalCompositeOperation = "destination-out";
+    pen.fillStyle = dark; pen.fillRect(0, 0, width, height * 0.38);
+    pen.globalCompositeOperation = "source-over";
   }
 }

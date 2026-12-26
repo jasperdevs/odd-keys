@@ -1,7 +1,7 @@
 /** The screen you play on: text, sheet music, falling notes, and the 88 keys. Every page has the same piano at the bottom. */
 import { after, now } from "./clock.ts";
 import { Closeup } from "./closeup.ts";
-import { el, icons } from "./dom.ts";
+import { calm as still, el, icons } from "./dom.ts";
 import { Falling } from "./falling.ts";
 import { input } from "./input.ts";
 import { Keyboard, place, type Light, type Zone } from "./keyboard.ts";
@@ -77,6 +77,8 @@ class Stage {
 
   /** The title and the text of a screen. The teacher reads them out. */
   say(title: string, text = "", aloud = [title, text].filter(Boolean).map((one) => (/[.?!]$/.test(one) ? one : `${one}.`)).join(" ")) {
+    // New words come in softly. The same ones stay as they are.
+    if (title !== this.title.textContent && !still()) for (const one of [this.title, this.text]) one.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: one === this.title ? 320 : 460, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
     this.title.textContent = title;
     this.text.textContent = text;
     this.text.hidden = !text;

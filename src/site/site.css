@@ -145,3 +145,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .rows li { flex-direction: column; align-items: start; }
   .choir button:nth-child(n + 9) { display: none; }
 }
+
+/* The same lamp as in the app. */
+.first { background: radial-gradient(70% 62% at 50% -4%, #2d3640, #1a1e23 46%, transparent), #0c0e10; } .first::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 140px; background: linear-gradient(transparent, var(--paper)); }
+.bursts i { opacity: 0.55; } .demo { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 40px 90px -20px rgb(0 0 0 / 0.8), 0 0 140px -20px rgb(214 230 255 / 0.22); }
+.first .button.primary, .last .button.primary { box-shadow: 0 0 44px -6px rgb(255 255 255 / 0.4); }
+.last { background: radial-gradient(60% 90% at 50% 100%, #2a323b, transparent), var(--paper); } .page-head { background: radial-gradient(60% 120% at 30% -10%, #2a323b, transparent), var(--paper); }

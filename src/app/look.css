@@ -210,3 +210,45 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 @media (max-width: 760px) { .free { padding: 20px; width: 100%; } .free > * { flex: 1 1 100%; } .free .button { justify-content: center; } .page section { padding-top: 36px; } }
 .extra small { text-wrap: balance; }
 .head + .extras .extra small { max-width: min(24em, 100% - 60px); }
+
+/* Cinema: one lamp above the stage, dark corners, and a little film grain, which also keeps the soft light free of stripes. Nothing here moves while you play. */
+html:root { --lit: rgb(255 255 255 / 0.05); --lit-more: rgb(255 255 255 / 0.09); --rim: inset 0 1px 0 rgb(255 255 255 / 0.07); --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='.09'/%3E%3C/svg%3E"); }
+body { background: var(--grain), radial-gradient(75% 85% at 50% -8%, #2a323b, #181c21 48%, rgb(12 14 16 / 0) 100%), #0a0c0e; }
+header, .lesson-head, .zones:not([hidden]), .scene:has(> .middle.nothing), .scene:has(> .middle > .fall), #app:has(.scene:not([hidden]) > .middle.nothing) .zones { background: none; }
+.bar, .xp-bar { background: rgb(255 255 255 / 0.1); } .bar { overflow: visible; } .bar i { box-shadow: 0 0 12px rgb(52 208 106 / 0.55); }
+header nav a[aria-current], .icon:hover, .chip.on:hover, .xp:hover, .lost, .zone { background: var(--lit-more); }
+/* Surfaces are glass in that light, with a bright upper rim. */
+.page > .hero, .notice, .goals a, .extra, .way:not(:first-child), .sign-card, .free { background: var(--lit); box-shadow: var(--rim), 0 18px 40px -18px rgb(0 0 0 / 0.55); }
+.page > .hero:hover, .goals a:hover, .extra:hover, .sign-card:hover, .way:not(:first-child):hover:not(:disabled), .row:hover { background: var(--lit-more); }
+.extra[aria-current], .row[aria-current], .sign-card[aria-current] { background: var(--lit-more); box-shadow: inset 0 0 0 2px #fff, 0 0 34px -6px rgb(255 255 255 / 0.22); }
+.button:not(.main), .notice .button:not(.main) { background: rgb(255 255 255 / 0.1); } .button:not(.main):hover, .notice .button:not(.main):hover, .lost:hover { background: rgb(255 255 255 / 0.17); }
+.head > .button { background: #fff; } .head > .button:hover { background: #dfe4ea; }
+.zone { box-shadow: var(--rim), 0 10px 24px -14px rgb(0 0 0 / 0.7); } .zone:hover { background: rgb(255 255 255 / 0.14); } .zone.chosen, .zone:active { background: rgb(255 255 255 / 0.22); }
+.zone.main { background: linear-gradient(#fff, #e3e8ee); box-shadow: 0 0 40px -4px rgb(255 255 255 / 0.28); } .zone.main:is(:hover, .chosen) { background: #dfe4ea; }
+.zone:only-child, .zone.main:only-child { background: none; box-shadow: none; }
+@media (min-width: 1100px) { .page .head .tiles { background: var(--lit); box-shadow: var(--rim), 0 18px 40px -18px rgb(0 0 0 / 0.55); } }
+/* The teacher stands in a spotlight. */
+.page > .hero { overflow: hidden; } .page > .hero::before { content: ""; position: absolute; inset: -40% -12% -30% 38%; background: radial-gradient(50% 50% at 50% 50%, rgb(214 230 255 / 0.2), rgb(214 230 255 / 0.07) 50%, transparent); pointer-events: none; }
+.hero .teacher .white, .extra .teacher .white { fill: #15181c !important; } .extra:hover .teacher .white, .extra[aria-current] .teacher .white { fill: #15181c !important; }
+.hero .go, .button.main { box-shadow: 0 0 36px -6px rgb(255 255 255 / 0.35); }
+.face { position: relative; } .face::before { content: ""; position: absolute; z-index: -1; inset: -26%; background: radial-gradient(50% 50% at 50% 50%, rgb(214 230 255 / 0.13), transparent); pointer-events: none; }
+/* Paper under a lamp. */
+.middle.sheet { background: radial-gradient(90% 130% at 50% 0%, #fff 45%, #e6eaef); box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8), 0 0 70px -20px rgb(214 230 255 / 0.28); } .middle.sheet > .sheet { background: none; }
+/* The keys come out from under the lid, so they are dark at the top. */
+.keys::after { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; height: 34px; background: linear-gradient(rgb(6 7 8 / 0.5), rgb(6 7 8 / 0)); pointer-events: none; }
+.keys { border-top-color: #000; } .board { background: none; }
+.big-key.white { background-image: linear-gradient(#aeb6bf, #dde2e7 16%, var(--white-key) 48%); } .big-key.lit.white { background-image: linear-gradient(#7f93a8, #a9bbce 18%, var(--lit-white) 50%); }
+.big-key.good, .fall .big-key.good { background-image: linear-gradient(#b6fbce, var(--right) 46%); } .big-key.wrong { background-image: linear-gradient(#ff8d84, var(--wrong) 46%); }
+.big-key.black, .fall .big-key.black:not(.lit, .good, .wrong) { background: linear-gradient(#0d0f11, #262c33 78%, #3a424b); } .big-key.black.good { background: linear-gradient(#b6fbce, var(--right) 46%); } .big-key.black.wrong { background: linear-gradient(#ff8d84, var(--wrong) 46%); } .big-key.lit.black:not(.good, .wrong) { background: linear-gradient(#56657a, #8fa2b6); }
+/* What a lesson brought gets its moment. */
+.earned { position: relative; } .earned::before { content: ""; position: absolute; z-index: -1; inset: -70% -50%; background: radial-gradient(50% 50% at 50% 50%, rgb(52 208 106 / 0.24), rgb(52 208 106 / 0.07) 50%, transparent); pointer-events: none; } .middle:has(.earned) { isolation: isolate; }
+.accuracy strong { text-shadow: 0 0 60px rgb(214 230 255 / 0.3); }
+@media (prefers-reduced-motion: no-preference) {
+  .scene, .beside, .fall, .result, .free, .ways { animation: scene-in 0.32s ease-out; } @keyframes scene-in { from { opacity: 0; } }
+  .page > * { animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; } .page > :nth-child(2) { animation-delay: 0.06s; } .page > :nth-child(n + 3) { animation-delay: 0.12s; } @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  .page > .hero::before { animation: lamp 1.6s ease-out; } @keyframes lamp { from { opacity: 0; } }
+  .earned::before { animation: bloom 1.4s cubic-bezier(0.16, 1, 0.3, 1); } @keyframes bloom { from { opacity: 0; transform: scale(0.4); } 40% { opacity: 1.6; } }
+  .earned strong { animation: land 0.7s cubic-bezier(0.16, 1, 0.3, 1); } @keyframes land { from { opacity: 0; transform: scale(1.35); } }
+}
+.free .button:disabled { box-shadow: none; }
+@media (max-width: 760px) { .page > .hero::before { inset: -45% -45% auto auto; width: 330px; height: 330px; } }
