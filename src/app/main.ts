@@ -586,7 +586,7 @@ async function safety(): Promise<HTMLElement | null> {
   const { copied } = progress;
   if (state.is === "on" || finished() - copied.lessons < 5 || Date.now() < Math.max(copied.later, copied.at + 3 * 864e5)) return null;
   const later = button("Not now", () => { progress.copied = { ...copied, later: Date.now() + 5 * 864e5 }; save(); go("#course"); });
-  return card("Keep your progress safe", canKeep() ? "Everything you did is saved in this browser. Choose a file once, and it is also safe if the browser loses it. Do you have one from another computer? Use that." : "Everything you did is saved in this browser. Save a copy, in case the browser loses it.",
+  return card("Keep your progress safe", canKeep() ? "Save it to a file once. Then it is safe if this browser loses it." : "Save a copy, in case this browser loses it.",
     ...(canKeep() ? [button("New file", async () => { if (await chooseNew(today())) go("#course"); }, true), button("Use one I have", async () => { if (await chooseOld()) go("#course"); })] : [button("Save a copy", () => { saveCopy(); go("#course"); }, true)]), later);
 }
 /** Your progress, settings, and songs as one file. */

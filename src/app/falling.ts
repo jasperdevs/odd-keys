@@ -93,9 +93,12 @@ export class Falling {
       const alight = !other && this.done.has(note.id) && input.held.has(note.midi) && bottom >= height - 4;
       pen.globalAlpha = alight ? 1 : this.done.has(note.id) ? 0.25 : other ? 0.35 : 1;
       pen.beginPath();
-      pen.roundRect(x, top, w, Math.max(6, bottom - top), Math.min(7, w / 5));
-      if (note.hand === "r") { pen.fillStyle = alight ? right : other ? quiet : main; pen.fill(); }
-      else { pen.fillStyle = alight ? right : paper; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = other ? quiet : main; pen.stroke(); }
+      pen.roundRect(x, top, w, Math.max(6, bottom - top), Math.min(11, w / 4, Math.max(6, bottom - top) / 2.4));
+      // Light from above, like on the keys.
+      const gloss = (light: string, deep: string) => { const both = pen.createLinearGradient(0, top, 0, Math.max(top + 6, bottom)); both.addColorStop(0, light); both.addColorStop(1, deep); return both; };
+      const lit = gloss("#a5f5c1", right);
+      if (note.hand === "r") { pen.fillStyle = alight ? lit : other ? quiet : gloss(main, `color-mix(in srgb, ${main} 84%, #5d7690)`); pen.fill(); }
+      else { pen.fillStyle = alight ? lit : paper; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = other ? quiet : main; pen.stroke(); }
       // A short block gets a smaller sign, not none.
       const size = Math.min(small, bottom - top - 7);
       if (!other && size >= 11 && bottom > size + 10) {

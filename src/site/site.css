@@ -151,3 +151,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bursts i { opacity: 0.55; } .demo { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 40px 90px -20px rgb(0 0 0 / 0.8), 0 0 140px -20px rgb(214 230 255 / 0.22); }
 .first .button.primary, .last .button.primary { box-shadow: 0 0 44px -6px rgb(255 255 255 / 0.4); }
 .last { background: radial-gradient(60% 90% at 50% 100%, #2a323b, transparent), var(--paper); } .page-head { background: radial-gradient(60% 120% at 30% -10%, #2a323b, transparent), var(--paper); }
+/* Buttons are made like piano keys, as in the app. */
+.button { transition: transform 0.36s cubic-bezier(0.3, 1.9, 0.5, 1), box-shadow 0.36s cubic-bezier(0.3, 1.9, 0.5, 1); border: 0; background: linear-gradient(#3a424c, #2c333b); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.16), 0 4px 0 #0d0f12, 0 10px 14px -4px rgb(0 0 0 / 0.5); } .button:hover { background: linear-gradient(#454e59, #363e47); }
+.first .button:not(.primary) { background: linear-gradient(#3a424c, #2c333b); color: #fff; } .first .button:not(.primary):hover { background: linear-gradient(#454e59, #363e47); }
+.button.primary, .first .button.primary, .last .button.primary { background: linear-gradient(#fff 30%, #e4e9ef); color: #14171a; box-shadow: inset 0 2px 0 #fff, 0 4px 0 #9aa5b1, 0 8px 34px -2px rgb(214 230 255 / 0.36); } .button.primary:hover { background: linear-gradient(#fff 60%, #eef2f6); }
+.button:active, .first .button.primary:active, .last .button.primary:active { transform: translateY(4px); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.3), 0 0 0 #0d0f12; transition-duration: 0.05s; }
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } }

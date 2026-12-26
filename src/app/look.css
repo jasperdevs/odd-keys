@@ -252,3 +252,47 @@ header nav a[aria-current], .icon:hover, .chip.on:hover, .xp:hover, .lost, .zone
 }
 .free .button:disabled { box-shadow: none; }
 @media (max-width: 760px) { .page > .hero::before { inset: -45% -45% auto auto; width: 330px; height: 330px; } }
+
+/* Less on the screen. What works already doesn't have to say so, and what you don't need now stays quiet. */
+[data-page="play"] .chip.on, [data-page="list"] .voice { display: none; }
+.key .letter { color: #69727c; font-weight: 500; } .key.black .letter { opacity: 0.6; } .key:is(.lit, .good, .wrong, .down) .letter { color: #14171a; font-weight: 700; opacity: 1; }
+.choosing .odd-zone.white { background: #dfe3e8; }
+.settings :is(.line, .copy-note) + .line, .settings h2 { border-color: transparent; }
+.zone:not(.main) b { font-weight: 550; } .zone small { opacity: 0.55; }
+.head .art { opacity: 0.6; }
+
+/* Everything you can press is made like a piano key: light on top, a front edge below. It sinks at once and springs back. */
+html:root { --spring: cubic-bezier(0.3, 1.9, 0.5, 1); --gloss: inset 0 1.5px 0 rgb(255 255 255 / 0.16); --edge: #0d0f12; }
+.button, .zone, .lost, .goals a, .extra, .way, .sign-card, .hero .go, .free .button { --sink: 4px; position: relative; border: 0; transition: transform 0.36s var(--spring), box-shadow 0.36s var(--spring), background-color var(--soft); }
+.button:not(.main), .notice .button:not(.main), .lost, .zone { background: linear-gradient(#3a424c, #2c333b); box-shadow: var(--gloss), 0 var(--sink) 0 var(--edge), 0 calc(var(--sink) + 6px) 14px -4px rgb(0 0 0 / 0.5); }
+.button:not(.main):hover, .notice .button:not(.main):hover, .lost:hover, .zone:hover { background: linear-gradient(#454e59, #363e47); }
+.button.main, .hero .go, .zone.main, .head > .button, .way:first-child:not(:disabled) { background: linear-gradient(#fff 30%, #e4e9ef); color: #14171a; box-shadow: inset 0 2px 0 #fff, 0 var(--sink) 0 #9aa5b1, 0 calc(var(--sink) + 4px) 26px -2px rgb(214 230 255 / 0.3); }
+.button.main:hover, .hero:hover .go, .zone.main:is(:hover, .chosen), .head > .button:hover, .way:first-child:hover:not(:disabled) { background: linear-gradient(#fff 60%, #eef2f6); }
+.button { min-height: 44px; font-weight: 600; } .zones { padding-bottom: 16px; } .zone { border-radius: 18px; }
+.goals a, .extra, .way:not(:first-child), .sign-card { background: linear-gradient(#262c33, #1e2328); box-shadow: var(--gloss), 0 var(--sink) 0 var(--edge), 0 calc(var(--sink) + 12px) 26px -10px rgb(0 0 0 / 0.55); }
+.goals a:hover, .extra:hover, .way:not(:first-child):hover:not(:disabled), .sign-card:hover { background: linear-gradient(#303740, #262c33); }
+.extra[aria-current], .sign-card[aria-current] { background: linear-gradient(#303740, #262c33); box-shadow: inset 0 0 0 2px #fff, 0 var(--sink) 0 #9aa5b1, 0 10px 34px -6px rgb(255 255 255 / 0.2); }
+.button:active, .lost:active, .zone:active, .zone.chosen, .goals a:active, .extra:active, .way:active:not(:disabled), .sign-card:active, .hero:active .go { --sink: 0px; transform: translateY(4px); transition-duration: 0.05s; }
+.zone:only-child, .zone.main:only-child { background: none; box-shadow: none; color: var(--quiet); }
+.button:disabled, .free .button:disabled { --sink: 0px; background: rgb(255 255 255 / 0.06); box-shadow: none; }
+.icon, header nav a, .xp { transition: transform 0.36s var(--spring), background-color var(--soft), color var(--soft); } .icon:active, header nav a:active, .xp:active { transform: scale(0.88); transition-duration: 0.05s; }
+.row { transition: transform 0.36s var(--spring), background-color var(--soft); } .row:active { transform: scale(0.985); transition-duration: 0.05s; }
+/* Lesson keys go down like the real ones. */
+.lesson-key { transition: transform 0.36s var(--spring), background-color var(--soft); } .lesson-key:active { transform: translateY(5px); transition-duration: 0.05s; }
+/* The keys: rounder, and a spring when you let go. */
+.big-key.white { border-radius: 0 0 18px 18px; transition: border-bottom-width 0.3s var(--spring); } .big-key.white.down { transition-duration: 0.04s; }
+.big-key.black::after { content: ""; position: absolute; inset: 0 16% auto; height: 82%; border-radius: 0 0 10px 10px; background: linear-gradient(rgb(255 255 255 / 0), rgb(255 255 255 / 0.13)); pointer-events: none; }
+.big-key.lit .tag { background-image: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 60%); }
+/* Bars, dots, ticks, and switches are round, full, and glossy. */
+.bar { height: 7px; border-radius: 4px; } .bar i, .fill i, .track i, .xp-bar i { background: linear-gradient(#7df0a6, var(--right) 55%, #27b058) !important; } .bars .worst .fill i { background: linear-gradient(#ff9d95, var(--wrong) 55%) !important; }
+.bar i { border-radius: 4px; transition: width 0.7s var(--spring); } .fill, .track { height: 12px !important; border-radius: 6px !important; } .fill i { border-radius: 6px; }
+.dots i { transition: width 0.36s var(--spring), background-color var(--soft); } .dots:not(.beats) .now { width: 28px; border-radius: 5px; }
+.lesson-key.done .sign, .goals .have .tick { background: linear-gradient(#7df0a6, var(--right) 60%); color: #0c2a17; } .lesson-key.done[aria-current] .sign { background: #fff; }
+[role="switch"] { width: 50px; height: 30px; border-radius: 15px; box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.3); } [role="switch"]::before { width: 24px; height: 24px; top: 3px; left: 3px; background: linear-gradient(#fff, #dfe5eb); box-shadow: 0 2px 4px rgb(0 0 0 / 0.35); transition: transform 0.36s var(--spring); } [role="switch"]:checked { background: linear-gradient(#27b058, var(--right)); }
+.earned strong { background: linear-gradient(#b0fbc9, var(--right) 60%); background-clip: text; -webkit-text-fill-color: transparent; padding-inline: 0.08em; margin-inline: -0.08em; } .earned strong small { letter-spacing: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .big-key.lit .tag { animation: pop 0.34s var(--spring); } @keyframes pop { from { transform: scale(0.55); } }
+  .zone { animation: zone-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; } @keyframes zone-in { from { opacity: 0; transform: translateY(10px); } }
+}
+@media (prefers-reduced-motion: reduce) { .button, .zone, .lost, .goals a, .extra, .way, .sign-card, .icon, .row, .lesson-key, .big-key.white, .bar i, .dots i, [role="switch"]::before { transition: none !important; } }
+@media (max-width: 760px) { .zones { gap: 5px; } .zone { padding-inline: 3px; } .zones:has(> .zone:nth-child(7)) .zone { border-radius: 12px; } .zones:has(> .zone:nth-child(7)) .zone b { font-size: 0.75rem; line-height: 1.2; letter-spacing: -0.02em; } }
