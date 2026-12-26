@@ -158,7 +158,6 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 }
 /* The light of a right key: strong at first, then calm for as long as the key is down. Only opacity moves. */
 .beam { position: fixed; z-index: 30; pointer-events: none; opacity: 0.6; background: linear-gradient(to top, rgb(52 208 106 / 0.44), rgb(52 208 106 / 0.19) 35%, rgb(52 208 106 / 0)); transition: opacity 0.17s; animation: hit 0.26s ease-out; }
-.beam.front { background: linear-gradient(to bottom, rgb(52 208 106 / 0.44), rgb(52 208 106 / 0.19) 35%, rgb(52 208 106 / 0)); }
 .beam.strong { background: linear-gradient(to top, rgb(52 208 106 / 0.69), rgb(52 208 106 / 0.28) 35%, rgb(52 208 106 / 0)); }
 .beam.strong::after { content: ""; position: absolute; inset: auto 0 -4px; height: 5px; border-radius: 3px; background: #f2fff6; box-shadow: 0 0 14px 1px var(--right); }
 .beam.leaves { opacity: 0; }
@@ -170,3 +169,9 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 .lesson-key b { overflow-wrap: normal; hyphens: manual; }
 @media (min-width: 901px) and (max-width: 1120px) { .lesson-key { padding-inline: 10px; } .lesson-key b { font-size: 1rem; } }
 @media (max-width: 370px) { header nav a { padding: 0 8px; font-size: 0.875rem; } header nav { margin-left: 0; } #app[data-page="list"] .chip { display: none; } }
+/* A pressed key is one color down to its front edge, and glows in its own round shape. */
+.big-key.white.good { border-bottom-color: #25a552; } .big-key.white.wrong { border-bottom-color: #cf453c; }
+.beside .big-key.white.good { box-shadow: 0 3px 16px rgb(52 208 106 / 0.55); } .beside .big-key.white.wrong { box-shadow: 0 3px 16px rgb(255 90 79 / 0.45); }
+/* No hard sides on the beam. */
+.beam { mask: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent); } .beam.strong { mask: none; background: none; }
+.beam.strong::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(52 208 106 / 0.69), rgb(52 208 106 / 0.28) 35%, rgb(52 208 106 / 0)); mask: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent); }

@@ -15,13 +15,14 @@ export function shine(key: HTMLElement, midi: number): void {
   if (!box.width) return;
   // The last key of a chord lights up the others once more, without a second light on top.
   for (const one of beams) if (one.key === key && !one.gone) { one.gone = true; one.light.remove(); }
-  // Where notes fall, they hit the top of the key. Elsewhere the words are up there, so the light comes from the front of the key.
-  const dark = !!key.closest(".fall"), front = key.classList.contains("big-key") && !dark;
+  const dark = !!key.closest(".fall");
+  // A large key without falling notes glows by itself, in its own shape. See .big-key.good in look.css.
+  if (key.classList.contains("big-key") && !dark) return;
   const far = dark ? Math.min(170, box.width * 1.1) : Math.min(46, box.width * 0.34);
   const light = document.createElement("i");
-  light.className = `beam${dark ? " strong" : ""}${front ? " front" : ""}`;
+  light.className = `beam${dark ? " strong" : ""}`;
   light.setAttribute("aria-hidden", "true");
-  light.style.cssText = `left:${box.left}px;top:${front ? box.bottom : box.top - far}px;width:${box.width}px;height:${far}px`;
+  light.style.cssText = `left:${box.left}px;top:${box.top - far}px;width:${box.width}px;height:${far}px`;
   document.body.append(light);
   beams.push({ key, midi, light, since: performance.now(), gone: false });
   watching ||= window.setInterval(watch, 40);

@@ -454,7 +454,7 @@ const checks: Record<string, () => Promise<void>> = {
     const page = await start("#lesson/left-buns", { welcomed: true, open: { "left-buns": 1 } });
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
     const wanted = await page.evaluate(() => (window as any).oddkeys.stage.wants.keys[0] as number);
-    const bright = () => page.evaluate(() => document.querySelector(".beam:not(.leaves)") !== null);
+    const bright = () => page.evaluate(() => document.querySelector(".beam:not(.leaves), .beside .big-key.good") !== null);
     await send(page, 0x90, wanted + 1, 80); await page.waitForTimeout(150);
     assert.equal(await bright(), false);
     await send(page, 0x80, wanted + 1, 0);
