@@ -245,7 +245,9 @@ function rootOf(step: Step, lesson: Lesson): Lesson | null {
   const all = here < 0 ? lessons.filter((one) => progress.lessons[one.id]) : lessons.slice(0, here);
   const asked = went.asked;
   const same = "pool" in step && asked ? all.find((one) => one.steps.some((other) => other.do === step.do && "pool" in other && other.pool.split(" ").includes(asked))) : undefined;
-  const last = all.at(-1);
+  // For keys, the last lesson that used the same hand.
+  const hand = step.do === "press" && step.hand ? all.findLast((one) => one.steps.some((other) => other.do === "press" && other.hand === step.hand)) : undefined;
+  const last = hand ?? all.at(-1);
   // The scales after it don't build on it.
   return same ?? (last && last.id !== "on-your-own" ? last : null);
 }

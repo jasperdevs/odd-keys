@@ -13,7 +13,7 @@ export const leftHand: Unit = {
     {
       id: "bass-fg", title: "The bass clef", about: "Its own two notes to hold on to", minutes: 5,
       steps: [
-        { do: "say", title: "Another clef, another place", text: "This is the bass clef. It is for the lower half of the piano, mostly for your left hand. The lines look the same, but the notes on them have other names.", sheet: { left: "R" } },
+        { do: "say", title: "Another clef, another place", text: "This is the bass clef. It is for the lower half of the piano, mostly for your left hand. The lines look the same, but the notes on them have other names.", sheet: { left: "F3w" }, plain: true },
         { do: "press", keys: "C3/5 F3/2 G3/1", hand: "l", title: "Place your left hand", text: "Little finger on the C below middle C. Finger 2 is on F, and the thumb is on G." },
         { do: "say", title: "The two dots point at F", text: "A note on the line between the dots is F. Finger 2 plays it.", sheet: { left: "F3w" }, names: true, light: ["F3"] },
         { do: "say", title: "G is right above it", text: "In the space above the F line. Your thumb is on it.", sheet: { left: "F3h G3" }, names: true, light: ["F3", "G3"] },

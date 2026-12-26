@@ -34,14 +34,18 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
     case "press": {
       if (round.dark ? until(2 + Math.max(0, more), 1 + Math.max(0, more), 3 + Math.max(0, more)) : until(Math.max(2, (sure ? 2 : 3) + more), Math.max(1, (sure ? 1 : 2) + more), 5 + hard + more)) return null;
       const flat = /[A-G]b/.test(step.keys);
-      const letters = step.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), flat)));
+      const keys = step.keys.trim().split(/\s+/).map((key) => key.split("/"));
+      // Where another finger takes over the same key, that is the exercise. So the fingers stay written there.
+      const takes = keys.map(([name, finger], i) => [keys[i - 1], keys[i + 1]].some((one) => one && one[0] === name && one[1] !== finger));
+      const letters = keys.map(([name, finger], i) => `${pretty(letterOf(midiOf(name), flat))}${takes[i] && finger ? ` ${finger}` : ""}`);
+      const hint = takes.includes(true) && step.heed ? `${step.heed} ` : "";
       const left = step.hand === "l" && !/left hand/i.test(step.ask ?? "") ? "Left hand. " : "";
       const what = step.ask ? `${left}${step.ask} ` : letters.length > 1 ? `${left}${letters.join(", ")}. ` : left;
-      return { ...step, round, dark: true, text: `${what}${round.at === 1 ? "Again, and the lights wait a little." : "Once more, from memory."}` };
+      return { ...step, round, dark: true, text: `${what}${hint}${round.at === 1 ? "Again, and the lights wait a little." : "Once more, from memory."}` };
     }
     case "find":
       if (same(step, after) && clean) return null;
-      if (step.help) return { ...step, round, help: false, count: Math.min(step.count, 4), text: "Now without the lights." };
+      if (step.help) return { ...step, round, help: false, count: Math.min(step.count, 4), title: step.count > 4 ? step.title.replace(/\ball \d+ of them/i, "any 4 of them").replace(/\b\d+\b/, "4") : step.title, text: "Now without the lights." };
       return until(1, 1, 3) ? null : { ...step, round, text: "Once more, without a wrong key." };
     case "echo":
       // The lights only go when it went well with them.

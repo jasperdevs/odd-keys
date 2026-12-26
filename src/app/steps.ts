@@ -236,7 +236,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       if (step.together) { await holdAll(scope, lights, step.dark); return; }
       for (const [i, light] of lights.entries()) {
         stage.count(i, lights.length);
-        went.asked = parts[i][0];
+        went.asked = parts[i].join("/");
         await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: /[A-G]b/.test(step.keys), aloud: alone ? undefined : `${pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))}${i === 0 && light.finger ? `, finger ${light.finger}` : ""}` });
         stage.tell("");
       }
@@ -409,7 +409,9 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         /** Plays it up to one note, while you may already try. */
         const play = (last: number, wait: number) => names.slice(0, last + 1).forEach((name, k) => sound.note(midiOf(name), gap * 0.9, 0.6, wait + k * gap));
         await scope.until(Promise.all([voice.ready(), sound.ready(names.map(midiOf))]));
-        stage.tell("Listen.");
+        // Without a first note, finding the start would only be a guess.
+        stage.tell(step.lit ? "Listen." : `Listen. It starts on ${pretty(letterOf(midiOf(names[0]), names[0].includes("b")))}.`);
+        if (!step.lit) stage.light([midiOf(names[0])]);
         stage.wants = { kind: "nothing" };
         await scope.wait(500);
         for (const name of names) {
@@ -610,13 +612,18 @@ async function find(step: Extract<Step, { do: "find" }>, scope: Scope) {
   await scope.wait(700);
 }
 
+/** The piece that was just played with the beat, and how fast it may be next. */
+let lastRun: { piece: string; top: number } | null = null;
 async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<More> {
   const score = musicOf(step.music);
   const hands = step.hands ?? handsOf(score);
   // Exercises on one key are about the beat itself, so they keep their speed.
-  const speed = step.exact ? step.speed! : step.anyKey ? step.speed ?? 1 : Math.max(slowestFor(score, step.speed ?? 0.7), speedFor(progress.mind, score, pick(score, hands, step.bars ? step.bars[0] - 1 : 0, step.bars ? step.bars[1] - 1 : score.bars.length - 1), paced(step.speed ?? 0.7)));
+  const piece = JSON.stringify([score.id === "lesson" ? step.music : score.id, hands, step.bars ?? null]);
+  const planned = step.exact ? step.speed! : step.anyKey ? step.speed ?? 1 : Math.max(slowestFor(score, step.speed ?? 0.7), speedFor(progress.mind, score, pick(score, hands, step.bars ? step.bars[0] - 1 : 0, step.bars ? step.bars[1] - 1 : score.bars.length - 1), paced(step.speed ?? 0.7)));
+  // The same piece never jumps ahead: a small step up after a good run, and none after a bad one.
+  const speed = !step.exact && !step.anyKey && lastRun?.piece === piece ? Math.min(planned, lastRun.top) : planned;
   went.speed = speed;
-  if (!step.exact && !step.anyKey && step.text && /\d+% (of full speed|now)/.test(step.text)) stage.say(step.title, step.text.replace(/\d+%/, `${Math.round(speed * 100)}%`), `${step.title}.`);
+  if (!step.anyKey && step.text && /\d+% (of full speed|now)/.test(step.text)) stage.say(step.title, step.text.replace(/\d+%/, `${Math.round(speed * 100)}%`), `${step.title}.`);
   const from = step.bars ? step.bars[0] - 1 : 0;
   const to = step.bars ? step.bars[1] - 1 : score.bars.length - 1;
   const outcome = await beatMode(scope, { score, hands, from, to, speed, help: step.help, anyKey: step.anyKey, names: step.names, fingers: true, view: step.view, talk: lessonLevel < 600 });
@@ -631,6 +638,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
     }
   }
   went.well = isGood(outcome);
+  lastRun = { piece, top: Math.min(1, Math.round((speed + (!isGood(outcome) ? 0 : outcome.share >= 0.95 ? 0.15 : 0.1)) * 20) / 20) };
   const said = review(outcome, score);
   const title = said.title;
   const text = !isGood(outcome) ? said.text : step.balance ? balance(outcome).text : outcome.dynamics ?? said.text;
@@ -670,6 +678,8 @@ function balance({ touch }: Outcome): { good: boolean; text: string } {
 let lessonLevel = 400;
 export const setLevel = (level: number) => { lessonLevel = level; };
 
+/** How hard you usually press. It is measured once, and again when it doesn't seem to fit. */
+let touchOf: { middle: number; flat: boolean; at: number } | null = null;
 async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
   const pointer = el("i");
   const meter = el("div", { class: "meter" }, el("span", {}, "soft"), el("div", {}, pointer), el("span", {}, "loud"));
@@ -680,7 +690,7 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
     stage.wants = { kind: "keys", keys: [60], together: false, velocity: robot };
     const life = scope.child();
     let slips = 0;
-    life.atEnd(() => { if (slips > 3) went.well = false; });
+    life.atEnd(() => { if (slips > 3) { went.well = false; touchOf = null; } });
     return life.promise<number>((done) => life.onDown(({ velocity, midi }) => {
       pointer.style.left = `${velocity * 100}%`;
       const problem = slips++ < 6 ? check(velocity) : "";
@@ -690,6 +700,7 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
       done(velocity);
     })).finally(() => life.end());
   };
+  if (!touchOf || Date.now() - touchOf.at > 600_000) {
   word.textContent = "As usual";
   voice.next("First 5 times, as you always do.");
   stage.tell("First, press any key 5 times as you always do.");
@@ -697,6 +708,9 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
   const middle = [...usual].sort((a, b) => a - b)[2];
   // Some keyboards send the same strength for every key. Then there is nothing to measure.
   const flat = input.held.size > 0 && input.velocities.size < 2 && usual.every((one) => one === middle);
+  touchOf = { middle, flat, at: Date.now() };
+  }
+  const { middle, flat } = touchOf;
   const soft = Math.max(0.12, middle * 0.72);
   const loud = Math.min(0.88, middle * 1.28);
   const names = { p: "Soft", f: "Loud", m: "In between" } as const;

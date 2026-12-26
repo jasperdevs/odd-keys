@@ -93,13 +93,16 @@ export class Falling {
       const alight = !other && this.done.has(note.id) && input.held.has(note.midi) && bottom >= height - 4;
       pen.globalAlpha = alight ? 1 : this.done.has(note.id) ? 0.25 : other ? 0.35 : 1;
       pen.beginPath();
-      pen.roundRect(x, top, w, Math.max(6, bottom - top), Math.min(10, w / 5));
+      pen.roundRect(x, top, w, Math.max(6, bottom - top), Math.min(7, w / 5));
       if (note.hand === "r") { pen.fillStyle = alight ? right : other ? quiet : main; pen.fill(); }
       else { pen.fillStyle = alight ? right : paper; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = other ? quiet : main; pen.stroke(); }
-      if (!other && bottom - top > small + 6 && bottom > small + 10) {
+      // A short block gets a smaller sign, not none.
+      const size = Math.min(small, bottom - top - 7);
+      if (!other && size >= 11 && bottom > size + 10) {
+        pen.font = `600 ${size}px "Onest Variable", system-ui, sans-serif`;
         pen.fillStyle = alight ? "#14171a" : note.hand === "r" ? onMain : ink;
         const text = this.letters ? pretty(letterOf(note.midi, this.flat)) : note.finger ? String(note.finger) : "";
-        if (!isBlack(note.midi) || w > small * 1.3) pen.fillText(text, x + w / 2, Math.min(bottom - 6, height + 2));
+        if (!isBlack(note.midi) || w > size * 1.3) pen.fillText(text, x + w / 2, Math.min(bottom - 6, height + 2));
       }
     }
     pen.globalAlpha = 1;

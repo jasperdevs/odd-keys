@@ -454,14 +454,14 @@ const checks: Record<string, () => Promise<void>> = {
     const page = await start("#lesson/left-buns", { welcomed: true, open: { "left-buns": 1 } });
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
     const wanted = await page.evaluate(() => (window as any).oddkeys.stage.wants.keys[0] as number);
-    const bright = () => page.evaluate(() => { const one = document.querySelector<HTMLCanvasElement>("canvas.sparks"); return !!one && one.getContext("2d")!.getImageData(0, 0, one.width, one.height).data.some((value) => value > 0); });
+    const bright = () => page.evaluate(() => { const one = document.querySelector<HTMLCanvasElement>("canvas.beams"); return !!one && one.getContext("2d")!.getImageData(0, 0, one.width, one.height).data.some((value) => value > 0); });
     await send(page, 0x90, wanted + 1, 80); await page.waitForTimeout(150);
     assert.equal(await bright(), false);
     await send(page, 0x80, wanted + 1, 0);
     await send(page, 0x90, wanted, 80); await page.waitForTimeout(900);
     assert.equal(await bright(), true);
     // It must not catch the mouse.
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("canvas.sparks")!).pointerEvents), "none");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("canvas.beams")!).pointerEvents), "none");
     await send(page, 0x80, wanted, 0); await page.waitForTimeout(1500);
     assert.equal(await bright(), false);
   },

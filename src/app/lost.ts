@@ -31,7 +31,8 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
     }
     case "press": {
       const all = words(step.keys), flat = /[A-G]b/.test(step.keys);
-      const at = Math.max(0, all.findIndex((one) => one.split("/")[0] === asked));
+      // The same key can come twice with another finger, so the finger counts, too.
+      const at = Math.max(0, all.includes(asked ?? "") ? all.indexOf(asked!) : all.findIndex((one) => one.split("/")[0] === asked?.split("/")[0]));
       const [name, finger] = all[at].split("/"), midi = midiOf(name), named = !/[#b]/.test(name) || !learning() || has("by-touch") || !!progress.open["by-touch"];
       const near = all.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 3).join(" ");
       return [

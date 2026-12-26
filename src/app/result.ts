@@ -1,7 +1,7 @@
 /** How a run with the beat went: accuracy, rating, notes, timing, and every bar. */
 import { effort } from "./effort.ts";
 import { el } from "./dom.ts";
-import { barName, type Outcome } from "./practice.ts";
+import { barName, hardest, type Outcome } from "./practice.ts";
 import { signed, type Result } from "./rating.ts";
 import type { Score } from "./score.ts";
 import type { Scope } from "./scope.ts";
@@ -9,17 +9,14 @@ import { stage } from "./stage.ts";
 import { sound } from "./sound.ts";
 
 export type Next = "slower" | "faster" | "again" | "bar" | "on";
+export { hardest };
 export interface Shown { outcome: Outcome; score: Score; from: number; to: number; speed: number; slower: number; /** The next higher speed, if there is one. */ faster?: number; /** Where it goes on if this faster try went wrong. */ safe?: number; result: Result; title: string; text: string; onlyBar?: boolean; tries?: number; goods?: number; need?: number; /** Plays back what you played, and then how it goes. */ hear?: () => Promise<void> }
 export const isGood = (outcome: Outcome) => outcome.share >= effort().notes && outcome.rhythm >= effort().rhythm;
 
-/** The bar with the most trouble, if one stands out. */
-export function hardest(outcome: Outcome): number | null {
-  const [bar, slips] = [...outcome.bars].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
-  return slips >= 2 && outcome.total.size > 1 ? bar : null;
-}
-
 export async function showResult(scope: Scope, { outcome, score, from, to, speed, slower, faster, safe, result, title, text: about, onlyBar = true, tries = 0, goods = 0, need = 1, hear }: Shown, seen = false): Promise<Next> {
   const good = isGood(outcome);
+  // At the lowest speed there is nothing slower to choose.
+  const canSlow = slower < speed - 0.001;
   // Once can be luck. The second time shows that it stays.
   const done = good && goods + 1 >= need;
   // After three times nobody has to stay. Whoever wants to can go on repeating.
@@ -27,8 +24,8 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
   // Slow is for getting it right. Once it is right, slower than you can only makes it dull.
   const ready = good && faster !== undefined && outcome.share >= 0.9, back = !good && safe !== undefined;
   const push = ready && !done && !enough && outcome.share >= 0.95;
-  const text = back ? `${about} That was a bit too fast. Back to ${Math.round(safe * 100)}%.` : push ? `${about} Now a bit faster.` : enough ? `${about} Do it again as often as you like, or go on.` : !good && tries - goods >= 1 ? `${about} Slower, and let your hand go loose.` : good && !done ? `${about} Do it once more, so that it stays.` : about;
-  const tooFast = !back && !outcome.why?.place && (outcome.share < 0.55 || tries - goods === 1);
+  const text = back ? `${about} That was a bit too fast. Back to ${Math.round(safe * 100)}%.` : push ? `${about} Now a bit faster.` : enough ? `${about} Do it again as often as you like, or go on.` : !good && canSlow && tries - goods >= 1 ? `${about} Slower, and let your hand go loose.` : good && !done ? `${about} Do it once more, so that it stays.` : about;
+  const tooFast = canSlow && !back && !outcome.why?.place && (outcome.share < 0.55 || tries - goods === 1);
   stage.clear();
   stage.menuKey(false);
   if (!seen) { if (good) sound.done(); else sound.over(); }
@@ -61,7 +58,7 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
   const slow = !good && !enough && tooFast;
   const choices: { label: string; about?: string; main?: boolean; is: Next | "hear" }[] = [
     ...(hear && outcome.take && outcome.take.keys.length > 3 ? [{ label: "Hear yourself", about: "And how it goes", is: "hear" as const }] : []),
-    worst !== null && !slow ? { label: `Fix bar ${barName(score, worst)}`, is: "bar" } : { label: "Slower", about: `${Math.round(slower * 100)}%`, main: slow, is: "slower" },
+    ...[worst !== null && !slow ? { label: `Fix bar ${barName(score, worst)}`, is: "bar" as const } : canSlow ? { label: "Slower", about: `${Math.round(slower * 100)}%`, main: slow, is: "slower" as const } : null].filter((one) => one !== null),
     { label: "Again", about: `${Math.round((back ? safe : speed) * 100)}%`, main: !push && !done && !enough && (good || !tooFast), is: "again" },
     ...(ready ? [{ label: "Faster", about: `${Math.round(faster * 100)}%`, main: push, is: "faster" as const }] : []),
     { label: "Go on", main: done || enough, is: "on" },

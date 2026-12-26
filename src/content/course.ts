@@ -325,7 +325,7 @@ export const units: Unit[] = [
         steps: [
           { do: "ask", title: "Up or down?", text: "Listen, then choose.", answers: ["Down", "Up"], right: 0, why: "It went lower, to the left.", play: { right: "G4q E4 C4h" }, other: { right: 1, why: "It went higher, to the right.", play: { right: "C4q E4 G4h" } } },
           { do: "ask", title: "Same or different?", text: "You hear two short tunes.", answers: ["The same", "Different"], right: 1, why: "The last note was higher.", play: { right: "C4q D4 E4 r|C4q D4 G4 r" }, other: { right: 0, why: "Both times it was C, D, E.", play: { right: "C4q D4 E4 r|C4q D4 E4 r" } } },
-          { do: "echo", phrases: ["C4 D4", "C4 G4", "E4 C4"], title: "Two notes to warm up", text: "Right thumb on middle C, one finger for each key. Each key you need is one of these five." },
+          { do: "echo", lit: true, phrases: ["C4 D4", "C4 G4", "E4 C4"], title: "Two notes to warm up", text: "Right thumb on middle C, one finger for each key. Each key you need is one of these five." },
           { do: "echo", lit: true, phrases: ["C4 D4 C4", "C4 E4 G4", "G4 E4 C4"], title: "Three notes", text: "Steps or skips? The keys light up the first time." },
           { do: "echo", lit: true, phrases: ["C4 D4 E4 F4", "G4 F4 E4 C4"], title: "Four notes", text: "They mostly walk from key to key." },
           { do: "say", title: "Homework", text: "After this lesson, find the start of a song you know, from any key. Wrong keys are part of it." },
@@ -337,7 +337,7 @@ export const units: Unit[] = [
           { do: "echo", lit: true, once: true, phrases: ["C4 D4 E4", "G4 E4 D4", "C4 D4 E4 G4 E4 D4"], title: "The question", text: "First in two halves, then all of it. It stops on D, so it sounds open." },
           { do: "listen", view: "falling", music: { right: "C4q/1 D4 E4 G4|E4h/3 D4/2|E4q/3 F4 E4 D4|C4w/1", bpm: 80 }, title: "One possible answer", text: "The second half ends on C. That sounds like home." },
           { do: "jam", keys: "C4 D4 E4 F4 G4", music: { left: "C3+E3+G3w|C3+E3+G3|B2+D3+G3|B2+D3+G3|C3+E3+G3|C3+E3+G3|B2+D3+G3|C3+E3+G3", bpm: 84 }, title: "Your own", text: "Any keys from C to G. Leave gaps, repeat what you like, and end on C." },
-          { do: "say", title: "Keep the best one", text: "Find your favorite bit again and play it three times. Change one note if you like. That is composing." },
+          { do: "jam", keys: "C4 D4 E4 F4 G4", music: { left: "C3+E3+G3w|C3+E3+G3|B2+D3+G3|B2+D3+G3|C3+E3+G3|C3+E3+G3|B2+D3+G3|C3+E3+G3", bpm: 84 }, title: "Keep the best one", text: "Find your favorite bit again and play it three times. Change one note if you like. That is composing." },
         ],
       },
     ],

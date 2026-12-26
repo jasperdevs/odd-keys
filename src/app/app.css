@@ -415,3 +415,6 @@ main { min-height: 0; overflow: hidden; }
 .fall .closeup { --paper: #14171a; }
 .fall .closeup::before { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; height: 4px; background: #7b858f; }
 .scene:has(> .middle > .fall) .dots { --note: #fff; --on-note: #14171a; } .scene:has(> .middle > .fall) .dots.beats i:not(.now) { background: #353c44; color: #fff; }
+/* On black the black keys need a color of their own, or they look like holes. */
+.fall .big-key.black:not(.lit, .good, .wrong) { background: #2f363e; }
+.fall .big-key.good { background: linear-gradient(#8ff0b0, var(--right) 40%); }

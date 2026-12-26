@@ -45,7 +45,7 @@ export function explain(played: number, wanted: number[], flat = false): string 
   const [was, is] = [played, target].map((midi) => (isBlack(midi) && !named ? "a black key" : pretty(letterOf(midi, flat))));
   const away = target - played;
   if (isBlack(target) && !named) return `That was ${was}. The right one is a black key further ${away > 0 ? "right" : "left"}.`;
-  if (away % 12 === 0) return `Right letter, wrong place. This ${is} is ${Math.abs(away) === 12 ? "one group" : `${Math.abs(away / 12)} groups`} further ${away > 0 ? "right" : "left"}.`;
+  if (away % 12 === 0) return `Right letter, wrong place. You need ${Math.abs(away) === 12 ? `the next ${is}` : `a ${is} further away,`} to the ${away > 0 ? "right" : "left"}.`;
   let whites = 0;
   for (let midi = Math.min(played, target) + 1; midi <= Math.max(played, target); midi++) if (!isBlack(midi)) whites++;
   if (away < 0 && isBlack(played) && !isBlack(target)) whites++;
@@ -547,6 +547,15 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   return outcome;
 }
 
+/** The bar with the most trouble, but only if it clearly stands out. When everything went wrong, no single bar is to blame. */
+export function hardest(outcome: Pick<Outcome, "bars" | "total">): number | null {
+  const [[bar, slips] = [0, 0], [, next] = [0, 0]] = [...outcome.bars].sort((a, b) => b[1] - a[1]);
+  if (slips < 2 || slips <= next || outcome.total.size < 2) return null;
+  const sum = (all: Iterable<number>) => [...all].reduce((one, other) => one + other, 0);
+  const share = slips / Math.max(1, outcome.total.get(bar) ?? slips), usual = sum(outcome.bars.values()) / Math.max(1, sum(outcome.total.values()));
+  return share > usual * 1.3 ? bar : null;
+}
+
 /** One sentence about how it went, in beat mode. */
 export function review(outcome: Outcome, score: Score): { title: string; text: string } {
   const { right, notes, late, early, share, hit, rhythm, held } = outcome;
@@ -556,8 +565,8 @@ export function review(outcome: Outcome, score: Score): { title: string; text: s
   if (hit >= 0.9 && held !== null && held < 0.6) return { title: "In time, but cut short", text: "Hold each key until the next note comes." };
   const off = late > early * 2 && late > notes * 0.2 ? " Many came late. Look a little ahead." : early > late * 2 && early > notes * 0.2 ? " Many came early. Wait for the click." : "";
   const title = share > 0.97 ? (off || early || late ? "Every note, nearly in time" : "Every note, in time") : share >= 0.8 ? "That works" : share >= 0.55 ? "Getting there" : "Too fast for now";
-  const worst = [...outcome.bars].sort((a, b) => b[1] - a[1])[0];
-  const where = share < 0.97 && worst && worst[1] > 1 ? ` Bar ${barName(score, worst[0])} is the hardest one.` : "";
+  const worst = hardest(outcome);
+  const where = share < 0.97 && worst !== null ? ` Bar ${barName(score, worst)} is the hardest one.` : "";
   return { title, text: `You hit ${right} of ${notes} notes.${off || where}` };
 }
 
