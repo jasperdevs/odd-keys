@@ -1,4 +1,5 @@
 /** Notes that fall onto their keys. How long a bar is says how long you hold the key. */
+import { input } from "./input.ts";
 import { place as onPiano } from "./keyboard.ts";
 import { isBlack, letterOf, pretty, QUARTER, type Note } from "./score.ts";
 
@@ -21,6 +22,7 @@ export class Falling {
   constructor() {
     this.canvas.className = "falling";
     this.canvas.setAttribute("aria-hidden", "true");
+    input.on("up", () => { if (this.done.size) this.draw(); });
     new ResizeObserver(() => this.draw()).observe(this.canvas);
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.draw());
   }
@@ -62,7 +64,7 @@ export class Falling {
     const pen = this.canvas.getContext("2d")!;
     const style = getComputedStyle(this.canvas);
     const color = (name: string) => style.getPropertyValue(name).trim();
-    const [main, onMain, ink, lineColor, paper, quiet] = ["--note", "--on-note", "--ink", "--line", "--paper", "--quiet"].map(color);
+    const [main, onMain, ink, lineColor, paper, quiet, right] = ["--note", "--on-note", "--ink", "--line", "--paper", "--quiet", "--right"].map(color);
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(0, 0, width, height);
     if (!this.notes.length) return;
@@ -87,13 +89,15 @@ export class Falling {
       const x = left * width + 1;
       const w = share * width - 2;
       const other = this.quiet.has(note.id);
-      pen.globalAlpha = this.done.has(note.id) ? 0.25 : other ? 0.35 : 1;
+      // A block that was hit stays green for as long as you hold it.
+      const alight = !other && this.done.has(note.id) && input.held.has(note.midi) && bottom >= height - 4;
+      pen.globalAlpha = alight ? 1 : this.done.has(note.id) ? 0.25 : other ? 0.35 : 1;
       pen.beginPath();
       pen.roundRect(x, top, w, Math.max(6, bottom - top), Math.min(10, w / 5));
-      if (note.hand === "r") { pen.fillStyle = other ? quiet : main; pen.fill(); }
-      else { pen.fillStyle = paper; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = other ? quiet : main; pen.stroke(); }
+      if (note.hand === "r") { pen.fillStyle = alight ? right : other ? quiet : main; pen.fill(); }
+      else { pen.fillStyle = alight ? right : paper; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = other ? quiet : main; pen.stroke(); }
       if (!other && bottom - top > small + 6 && bottom > small + 10) {
-        pen.fillStyle = note.hand === "r" ? onMain : ink;
+        pen.fillStyle = alight ? "#14171a" : note.hand === "r" ? onMain : ink;
         const text = this.letters ? pretty(letterOf(note.midi, this.flat)) : note.finger ? String(note.finger) : "";
         if (!isBlack(note.midi) || w > small * 1.3) pen.fillText(text, x + w / 2, Math.min(bottom - 6, height + 2));
       }

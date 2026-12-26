@@ -5,7 +5,7 @@ import { preview } from "vite";
 import { lessons } from "../src/content/course.ts";
 import { acoustic, open, silence, robot } from "./pretend.ts";
 
-const server = await preview({ preview: { port: 5280 }, logLevel: "error" });
+const server = await preview({ ...(process.env.BUILT ? { build: { outDir: process.env.BUILT } } : {}), preview: { port: 5280 }, logLevel: "error" });
 const address = `${server.resolvedUrls!.local[0]}play/`;
 /** Windows speaks for the browser, so muting the browser doesn't silence the teacher. No test may ever talk to somebody who sits at this computer. */
 const browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : "chrome", headless: true, args: ["--mute-audio", "--disable-speech-api"] });
@@ -449,6 +449,21 @@ const checks: Record<string, () => Promise<void>> = {
     // Where nothing runs, there is nothing to start over.
     await page.goto(address + "#songs"); await page.waitForTimeout(500);
     assert.equal(await button.isVisible(), false);
+  },
+  async "a right key gives off light while it is held, a wrong one doesn't, and nothing stays behind"() {
+    const page = await start("#lesson/left-buns", { welcomed: true, open: { "left-buns": 1 } });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    const wanted = await page.evaluate(() => (window as any).oddkeys.stage.wants.keys[0] as number);
+    const bright = () => page.evaluate(() => { const one = document.querySelector<HTMLCanvasElement>("canvas.sparks"); return !!one && one.getContext("2d")!.getImageData(0, 0, one.width, one.height).data.some((value) => value > 0); });
+    await send(page, 0x90, wanted + 1, 80); await page.waitForTimeout(150);
+    assert.equal(await bright(), false);
+    await send(page, 0x80, wanted + 1, 0);
+    await send(page, 0x90, wanted, 80); await page.waitForTimeout(900);
+    assert.equal(await bright(), true);
+    // It must not catch the mouse.
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("canvas.sparks")!).pointerEvents), "none");
+    await send(page, 0x80, wanted, 0); await page.waitForTimeout(1500);
+    assert.equal(await bright(), false);
   },
   async "a right key stays green as long as it is held"() {
     const page = await start("#lesson/fingers", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } }, open: { fingers: 1 } });
