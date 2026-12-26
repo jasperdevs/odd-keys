@@ -163,7 +163,8 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
             begun ||= now();
             struck.add(midi);
             outcome.touch[notes[0].hand].push(velocity);
-            stage.mark(key, true);
+            const lasts = Math.max(...notes.map((note) => note.ticks));
+            stage.mark(key, true, lasts * (60000 / part.score.bpm / QUARTER), lasts >= 2 * QUARTER);
             for (const note of notes) { stage.falling.finish(note); stage.sheet.mark(note.id, "good"); }
             const stays = wanted.filter((key) => !struck.has(key) && input.held.has(key));
             if (stays.length && struck.size + stays.length === wanted.length) stage.tell(`Let go of ${letters()}, then press it again.`, "wrong");
@@ -458,7 +459,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     offs.push(best.off + settings.late);
     outcome.offs.push(best.off / reach);
     if (best.off > close) { outcome.late++; if (part.talk) stage.tell("A little late"); } else if (best.off < -close) { outcome.early++; if (part.talk) stage.tell("A little early"); } else stage.tell("");
-    stage.mark(midi, true);
+    stage.mark(midi, true, ticks * tick, ticks >= 2 * QUARTER);
     one.ids = hit.map(({ note }) => note.id);
     for (const { note } of hit) { stage.falling.finish(note); stage.sheet.mark(note.id, "good"); }
   });

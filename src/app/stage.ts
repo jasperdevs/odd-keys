@@ -94,10 +94,10 @@ class Stage {
     // Somebody who looks at the keys has to hear what went wrong.
     if (kind === "wrong" && aloud) voice.say(aloud, 120);
   }
-  /** Shows on both pianos whether a key was right. */
-  mark(midi: number, right: boolean) {
-    this.keyboard.mark(midi, right);
-    this.closeup.mark(midi, right);
+  /** Shows on both pianos whether a key was right. With the length of the note, the light is full when it was held long enough. */
+  mark(midi: number, right: boolean, length = 0, long = false) {
+    this.keyboard.mark(midi, right, length, long);
+    this.closeup.mark(midi, right, length, long);
     // With the beat a flash on every note would only disturb.
     if (this.wants.kind === "keys") flash(right);
     if (right && (this.wants.kind === "keys" || this.wants.kind === "beat")) key();

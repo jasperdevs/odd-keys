@@ -100,7 +100,7 @@ export class Falling {
       // Light from above, like on the keys.
       const gloss = (light: string, deep: string) => { const both = pen.createLinearGradient(0, top, 0, Math.max(top + 6, bottom)); both.addColorStop(0, light); both.addColorStop(1, deep); return both; };
       const lit = gloss("#a5f5c1", right);
-      if (note.hand === "r") { pen.fillStyle = alight ? lit : other ? quiet : gloss(main, `color-mix(in srgb, ${main} 86%, #77777d)`); pen.fill(); }
+      if (note.hand === "r") { pen.fillStyle = alight ? lit : other ? quiet : gloss(main, `color-mix(in srgb, ${main} 86%, #77777d)`); if (alight) { pen.shadowColor = right; pen.shadowBlur = 22 * ratio; } pen.fill(); pen.shadowBlur = 0; }
       else { pen.fillStyle = alight ? lit : paper; pen.fill(); pen.lineWidth = 2.5; pen.strokeStyle = other ? quiet : main; pen.stroke(); }
       // A short block gets a smaller sign, not none.
       const size = Math.min(small, bottom - top - 7);

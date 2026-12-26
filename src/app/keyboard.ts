@@ -100,7 +100,7 @@ export class Keyboard {
     }
   }
   /** A short sign on a key that was just pressed. */
-  mark(midi: number, right: boolean) { glow(this.keys.get(midi), midi, right); }
+  mark(midi: number, right: boolean, length = 0, long = false) { glow(this.keys.get(midi), midi, right, length, long); }
   /** On a narrow screen only a part of the piano can be seen, so it moves to where you play. */
   show(midis: number[]) {
     const view = this.root.closest<HTMLElement>(".board");

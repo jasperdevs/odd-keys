@@ -476,6 +476,23 @@ const checks: Record<string, () => Promise<void>> = {
     await page.mouse.up(); await page.waitForTimeout(700);
     assert.equal(await page.locator(".beam").count(), 0);
   },
+  async "the light grows while a key is held, and a hard press gives more of it"() {
+    const page = await start("#lesson/mary", { welcomed: true, open: { mary: 1 } });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    const press = async (velocity: number) => {
+      const midi = await page.evaluate(() => (window as any).oddkeys.stage.wants.keys[0] as number);
+      await send(page, 0x90, midi, velocity); await page.waitForSelector(".beam:not(.leaves)", { state: "attached" });
+      return midi;
+    };
+    const look = () => page.evaluate(() => { const one = document.querySelector(".beam:not(.leaves)")!; return { size: Number(getComputedStyle(one, "::before").scale.split(" ")[1] ?? 1), light: Number(getComputedStyle(one).opacity) }; });
+    const soft = await press(30), early = await look();
+    await page.waitForTimeout(700);
+    const late = await look();
+    assert.ok(late.size > early.size + 0.1, `${early.size} and then ${late.size}`);
+    await send(page, 0x80, soft, 0); await page.waitForFunction(() => !document.querySelector(".beam"));
+    await press(120);
+    assert.ok((await look()).light > late.light + 0.1);
+  },
   async "a right key stays green as long as it is held"() {
     const page = await start("#lesson/fingers", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } }, open: { fingers: 1 } });
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");

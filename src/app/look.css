@@ -152,13 +152,21 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 @media (min-width: 901px) and (max-width: 1120px) { .lesson-key { padding-inline: 10px; } .lesson-key b { font-size: 1rem; } }
 @media (max-width: 370px) { header nav a { padding: 0 8px; font-size: 0.875rem; } header nav { margin-left: 0; } #app[data-page="list"] .chip { display: none; } }
 /* A pressed key is one color down to its front edge, and glows in its own round shape. */
-/* The light of a right key: a beam, a white hot edge where it was hit, and a bloom around that. Strong at first, then calm for as long as the key is down. Only opacity and size move, so slow computers keep up. */
-.beam { position: fixed; z-index: 30; pointer-events: none; transition: opacity 0.2s; }
-.beam::before { content: ""; position: absolute; inset: 0; transform-origin: bottom; background: linear-gradient(to top, rgb(110 240 155 / 0.85), rgb(52 208 106 / 0.42) 30%, rgb(52 208 106 / 0)); mask: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); opacity: 0.72; animation: beam-rise 0.34s cubic-bezier(0.2, 0.8, 0.3, 1); }
-.beam::after { content: ""; position: absolute; left: 50%; bottom: -13px; width: calc(100% + 56px); height: 28px; margin-left: calc(-50% - 28px); background: radial-gradient(50% 9% at 50% 50%, #fff 55%, rgb(255 255 255 / 0)), radial-gradient(50% 50% at 50% 50%, rgb(150 255 190 / 0.9), rgb(52 208 106 / 0.35) 45%, rgb(52 208 106 / 0) 100%); opacity: 0.85; animation: beam-hit 0.34s ease-out; }
-.beam.leaves { opacity: 0; }
-@keyframes beam-rise { from { opacity: 1; transform: scaleY(0.35); } 45% { opacity: 1; transform: scaleY(1.12); } }
-@keyframes beam-hit { from { opacity: 1; transform: scale(1.5, 2.2); } }
+/* The light of a right key: a beam that climbs while the key is down, a white edge where it was hit, and a bloom around that. Let go, it lifts off.
+   --full is how long it takes to fill up, --hard how hard the key was pressed, --held how full it was at the end. Only opacity and size move, so slow computers keep up. */
+.beam { --hard: 0.5; --held: 0; --full: 2400ms; position: fixed; z-index: 30; pointer-events: none; opacity: calc(0.72 + 0.28 * var(--hard)); }
+.beam::before { content: ""; position: absolute; inset: 0; transform-origin: bottom; background: linear-gradient(to top, rgb(130 246 170 / 0.9), rgb(52 208 106 / 0.46) 34%, rgb(52 208 106 / 0)); mask: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); animation: beam-grow var(--full) cubic-bezier(0.3, 0.3, 0.6, 1) both, beam-rise 0.34s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.beam::after { content: ""; position: absolute; left: 50%; bottom: -13px; width: calc(100% + 56px); height: 28px; margin-left: calc(-50% - 28px); background: radial-gradient(50% 9% at 50% 50%, #fff 55%, rgb(255 255 255 / 0)), radial-gradient(50% 50% at 50% 50%, rgb(150 255 190 / 0.9), rgb(52 208 106 / 0.35) 45%, rgb(52 208 106 / 0) 100%); animation: beam-bloom var(--full) ease-out both, beam-hit 0.34s ease-out; }
+.beam.long::after { animation: beam-bloom var(--full) ease-out both, beam-hit 0.34s ease-out, beam-full 0.55s ease-out var(--full); }
+.beam.leaves { opacity: 0; transform: translateY(calc(var(--held) * -32%)) scaleX(calc(1 - 0.3 * var(--held))); transition: opacity calc(0.18s + 0.27s * var(--held)) ease-out, transform 0.46s cubic-bezier(0.2, 0.7, 0.3, 1); }
+/* The edge belongs to the key, so it goes out there and doesn't rise. */
+.beam.leaves::before { mask: radial-gradient(50% 50%, #000 20%, transparent); }
+.beam.leaves::after { animation: beam-out 0.09s forwards; } @keyframes beam-out { to { opacity: 0; } }
+@keyframes beam-grow { from { scale: 1 0.3; opacity: 0.55; } to { scale: 1 1; opacity: 1; } }
+@keyframes beam-rise { from { opacity: 1; transform: scaleY(0.6); } 45% { opacity: 1; transform: scaleY(calc(1.1 + 0.35 * var(--hard))); } }
+@keyframes beam-bloom { from { scale: 1 1; opacity: 0.7; } to { scale: 1.12 1.6; opacity: 1; } }
+@keyframes beam-hit { from { opacity: 1; transform: scale(calc(1.2 + 0.6 * var(--hard)), calc(1.6 + 1.4 * var(--hard))); } }
+@keyframes beam-full { 30% { opacity: 1; transform: scale(1.35, 2.6); } }
 
 /* Lists fade out at both ends instead of being cut. */
 .page { mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 36px), transparent); padding-top: 10px; scroll-padding-block: 24px 48px; }

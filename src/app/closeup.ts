@@ -60,5 +60,5 @@ export class Closeup {
       write(key.lastElementChild!, light || (!isBlack(midi) && !this.bare) ? pretty(letterOf(midi, this.flat)) : "");
     }
   }
-  mark(midi: number, right: boolean) { glow(this.keys.get(midi), midi, right); }
+  mark(midi: number, right: boolean, length = 0, long = false) { glow(this.keys.get(midi), midi, right, length, long); }
 }
