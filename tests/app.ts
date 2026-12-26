@@ -913,14 +913,10 @@ const one = async ([name, check]: [string, () => Promise<void>]) => {
   try { await check(); console.log(`  ok  ${name}, ${Math.round((Date.now() - from) / 1000)} s`); } catch (error) { bad++; console.log(` FAIL ${name}\n      ${(error as Error).message.split("\n").slice(0, 14).join("\n      ")}`); }
 };
 /** These play in time, so nothing else may take the computer's attention. */
-const exact = /loop repeats|wrong time/;
+const exact = /loop repeats|wrong time|microphone/;
 const all = Object.entries(checks).filter(([name]) => !process.argv[2] || name.includes(process.argv[2]));
 const queue = all.filter(([name]) => !exact.test(name));
-// The microphone listens in real time. On a slow computer the other checks would take the time that it needs.
-const alone = queue.filter(([name]) => /microphone/.test(name));
-for (const next of alone) queue.splice(queue.indexOf(next), 1);
 await Promise.all(Array.from({ length: 8 }, async () => { for (let next = queue.shift(); next; next = queue.shift()) await one(next); }));
-for (const next of alone) await one(next);
 for (const context of browser.contexts()) await context.close();
 for (const check of all.filter(([name]) => exact.test(name))) await one(check);
 for (const problem of problems) console.log(problem);
