@@ -69,10 +69,10 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     const about = { score, hands: hands[hand], from, to, fingers: true, band: settings.band };
     try {
       const picked = redo ?? await stage.choose(life, [
-        { label: part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "All of it", about: "Change" },
-        { label: called[hands[hand]], about: hands.length < 2 ? "Only this one" : style !== "written" && hands[hand] !== "r" ? lefts.find((one) => one.id === style)!.label : "Change" },
-        { label: `Speed ${Math.round(speeds[speed] * 100)}%`, about: "Change" },
-        { label: settings.band ? "Band on" : "Band off", about: "Change" },
+        { label: part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "All of it", quiet: true },
+        { label: called[hands[hand]], about: hands.length < 2 ? "Only this one" : style !== "written" && hands[hand] !== "r" ? lefts.find((one) => one.id === style)!.label : undefined, quiet: true },
+        { label: `Speed ${Math.round(speeds[speed] * 100)}%`, quiet: true },
+        { label: settings.band ? "Band on" : "Band off", quiet: true },
         { label: "Listen", main: main === 3 },
         { label: "At my pace", main: main === 4 },
         { label: "Fix a bit", about: "Again and again" },

@@ -2,13 +2,13 @@
    Music stands on white paper, the keys are lit, and only the next step is bright. It loads last, so it has the last word. */
 html:root {
   color-scheme: dark;
-  --paper: #121417; --ink: #f4f5f7; --quiet: #a0a8b2; --line: #2a2f36;
-  --stage: #121417; --stage-raised: #23282e;
-  --quiet-ground: #1b1f24; --quiet-over: #2b3138; --raised: #1b1f24;
-  --main: #f4f5f7; --main-over: #ffffff; --on-main: #14171a; --name: #ffffff;
-  --note: #f4f5f7; --on-note: #14171a; --right-ink: #34d06a; --star: #ffc83d;
-  --white-key: #eef0f3; --white-lip: #c9d0d7; --lit-white: #b9c9da; --black-key: #14171a;
-  --deep: #0b0d0f; --soft: 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+  --paper: #141416; --ink: #f5f5f6; --quiet: #a7a7a9; --line: #2e2e30;
+  --stage: #141416; --stage-raised: #272729;
+  --quiet-ground: #1e1e20; --quiet-over: #303032; --raised: #1e1e20;
+  --main: #f5f5f6; --main-over: #ffffff; --on-main: #161618; --name: #ffffff;
+  --note: #f5f5f6; --on-note: #161618; --right-ink: #34d06a; --star: #ffc83d;
+  --white-key: #f0f0f1; --white-lip: #cfcfd0; --lit-white: #b9c9da; --black-key: #161618;
+  --deep: #0d0d0f; --soft: 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 /* The loud letters are for the name and the title of a page. Everything else is easy to read. */
@@ -24,18 +24,18 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 .name { height: 28px; }
 .where b { font-size: 1rem; } .where small { color: var(--quiet); }
 .bar { inset: auto 20px 0; height: 4px; background: var(--stage-raised); }
-.icon { border-radius: 50%; color: #d5dae0; transition: background-color var(--soft); } .icon:hover { color: #fff; }
+.icon { border-radius: 50%; color: #d9d9da; transition: background-color var(--soft); } .icon:hover { color: #fff; }
 .restart:not([hidden]) { border-radius: 20px; padding-inline: 14px; font-size: var(--size-quiet); }
 .chip { border-radius: 20px; } .chip.on { color: var(--quiet); }
 .xp { border-radius: 20px; } .xp b { font-weight: 550; } .xp-bar { width: 64px; height: 6px; }
 
 /* Buttons */
 .button { min-height: 42px; padding: 6px 20px; border-radius: 21px; background: var(--quiet-over); }
-.button:hover { background: #39414a; }
+.button:hover { background: #404042; }
 .zones { gap: 8px; padding: 10px 12px 12px; min-height: 84px; }
 .zone { border-radius: 16px; background: var(--stage-raised); transition: background-color var(--soft), transform 0.08s; }
-.zone:hover { background: #30363e; } .zone.chosen, .zone:active { background: #434b55; }
-.zone.main { background: #fff; } .zone.main:is(:hover, .chosen) { background: #dfe4ea; }
+.zone:hover { background: #353537; } .zone.chosen, .zone:active { background: #4a4a4c; }
+.zone.main { background: #fff; } .zone.main:is(:hover, .chosen) { background: #e3e3e4; }
 .zone b { font-size: clamp(1rem, 1.45vw, 1.25rem); letter-spacing: -0.01em; } .zone small { font-size: clamp(0.8125rem, 1vw, 0.9375rem); opacity: 0.66; }
 .zone:only-child b { color: var(--quiet); font-weight: 550; }
 
@@ -43,8 +43,8 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 .scene { --teacher: clamp(60px, 10.5vh, 92px); }
 .lesson-head { gap: clamp(18px, 2.2vw, 28px); padding-block: clamp(10px, 2.2vh, 22px) clamp(12px, 2.2vh, 22px); }
 .words h1 { font-size: clamp(1.5rem, 4.1vh, 2.25rem); line-height: 1.15; }
-.text, .note { font-size: clamp(1.0625rem, 2.6vh, 1.4375rem); line-height: 1.42; } .text { color: #bfc6ce; } .note { color: #fff; }
-.lost { min-height: 38px; padding-inline: 18px; border-radius: 19px; background: var(--stage-raised); font-size: var(--size-quiet); } .lost:hover { background: #39414a; }
+.text, .note { font-size: clamp(1.0625rem, 2.6vh, 1.4375rem); line-height: 1.42; } .text { color: #c5c5c7; } .note { color: #fff; }
+.lost { min-height: 38px; padding-inline: 18px; border-radius: 19px; background: var(--stage-raised); font-size: var(--size-quiet); } .lost:hover { background: #404042; }
 .scene:has(> .middle.nothing) { --teacher: clamp(110px, 22vh, 190px); }
 .scene:has(> .middle.nothing) .lesson-head { gap: clamp(24px, 4vw, 52px); }
 .scene:has(> .middle.nothing) .words h1 { font-size: clamp(1.875rem, 5.6vh, 3.25rem); line-height: 1.1; }
@@ -52,89 +52,89 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 .edge { border: 0; }
 
 /* The large keys hang from a rail, as they do where notes fall. */
-.closeup::before { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; height: 4px; border-radius: 2px; background: #59626d; }
+.closeup::before { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; height: 4px; border-radius: 2px; background: #616163; }
 .closeup:empty::before { display: none; }
-.big-key.white { background: linear-gradient(#dde1e6, var(--white-key) 26%); background-clip: padding-box; border-bottom-width: 12px; border-radius: 0 0 14px 14px; }
+.big-key.white { background: linear-gradient(#e0e0e1, var(--white-key) 26%); background-clip: padding-box; border-bottom-width: 12px; border-radius: 0 0 14px 14px; }
 .big-key.lit.white { background: linear-gradient(#a5b7ca, var(--lit-white) 26%); border-bottom-color: #8ba0b5; }
-.big-key.black, .fall .big-key.black:not(.lit, .good, .wrong) { background: linear-gradient(#23282e, #323941); border-radius: 0 0 12px 12px; }
+.big-key.black, .fall .big-key.black:not(.lit, .good, .wrong) { background: linear-gradient(#272729, #38383a); border-radius: 0 0 12px 12px; }
 .big-key.lit.black { background: #7f90a2; }
 .big-key.good, .fall .big-key.good { background: linear-gradient(#8ff0b0, var(--right) 40%); } .big-key.wrong { background: var(--wrong); }
-.big-key .letter { color: #3b424a; } .big-key.lit .letter { color: #14171a; }
-.big-key.lit .tag { box-shadow: 0 6px 16px rgb(11 13 15 / 0.22); } .big-key.lit.left-hand.white .tag { box-shadow: inset 0 0 0 0.16em #14171a, 0 6px 16px rgb(11 13 15 / 0.18); }
+.big-key .letter { color: #414143; } .big-key.lit .letter { color: #161618; }
+.big-key.lit .tag { box-shadow: 0 6px 16px rgb(11 13 15 / 0.22); } .big-key.lit.left-hand.white .tag { box-shadow: inset 0 0 0 0.16em #161618, 0 6px 16px rgb(11 13 15 / 0.18); }
 .beside > .closeup { margin-top: 6px; }
-.fall { --note: #f4f5f7; --line: #262b31; }
+.fall { --note: #f5f5f6; --line: #2a2a2c; }
 
-.dots { gap: 8px; margin-top: 14px; } .dots i { width: 10px; height: 10px; background: #39414a; transition: background-color var(--soft); }
+.dots { gap: 8px; margin-top: 14px; } .dots i { width: 10px; height: 10px; background: #404042; transition: background-color var(--soft); }
 .dots .done { background: var(--right); } .dots .now { background: #fff; box-shadow: none; }
-.dots.beats i { width: 40px; height: 40px; border-radius: 50%; background: var(--stage-raised); color: var(--quiet); font-size: 1.1875rem; } .dots.beats .now { background: #fff; color: #14171a; }
+.dots.beats i { width: 40px; height: 40px; border-radius: 50%; background: var(--stage-raised); color: var(--quiet); font-size: 1.1875rem; } .dots.beats .now { background: #fff; color: #161618; }
 
 /* Music on paper */
-.sheet { --paper: #ffffff; --ink: #14171a; --quiet: #59616b; --main: #14171a; --note: #14171a; --right-ink: #0f8a44; }
+.sheet { --paper: #ffffff; --ink: #161618; --quiet: #606062; --main: #161618; --note: #161618; --right-ink: #0f8a44; }
 .middle.sheet { flex: 1; width: calc(100% + 16px); margin: 4px -8px 12px; border-radius: 20px; background: #fff; overflow: hidden; }
-.middle.sheet .count-in { --main: #14171a; --on-main: #fff; }
+.middle.sheet .count-in { --main: #161618; --on-main: #fff; }
 .beside .sheet, .middle:not(.sheet) > .sheet { border-radius: 20px; background: #fff; }
 
 /* The piano at the bottom */
 .keys { border-top: 1px solid var(--line); background: var(--deep); --paper: var(--deep); }
-.key.black { background: linear-gradient(#14171a, #262b31); } .key.black.lit { background: #7f90a2; } .key.black.good { background: var(--right); } .key.black.wrong { background: var(--wrong); }
-.choosing .odd-zone.white { background: #d3d9e0; border-bottom-color: #aeb7c0; }
+.key.black { background: linear-gradient(#161618, #2a2a2c); } .key.black.lit { background: #7f90a2; } .key.black.good { background: var(--right); } .key.black.wrong { background: var(--wrong); }
+.choosing .odd-zone.white { background: #d8d8d9; border-bottom-color: #b5b5b7; }
 
 /* The course, the songs, and you */
 .page { padding: 0 24px 56px; }
 .page > .hero { width: min(100%, 1120px); min-height: min(330px, 40vh); margin: 12px auto 0; padding: 36px 44px; border-radius: 28px; background: var(--quiet-ground); transition: background-color var(--soft); }
-.page > .hero:hover { background: #20252b; }
+.page > .hero:hover { background: #242426; }
 .hero .say { gap: 8px; max-width: 62%; } .hero small { color: var(--quiet); font-size: 1.0625rem; font-weight: 550; } .hero b { font-size: clamp(2.25rem, 4.4vw, 3.5rem); line-height: 1.06; }
-.hero .say > span:not(.go, .fill) { color: #bfc6ce; font-size: 1.1875rem; }
+.hero .say > span:not(.go, .fill) { color: #c5c5c7; font-size: 1.1875rem; }
 .hero .go { margin-top: 18px; padding: 12px 34px; border-radius: 26px; font-size: 1.125rem; }
 .hero .teacher { top: 50%; right: 44px; width: clamp(200px, 25vw, 310px); transform: translateY(-50%); } .hero .teacher .white { fill: var(--quiet-ground); }
 .page > .head { width: min(100%, 1120px); margin: 0 auto 4px; padding: clamp(24px, 5vh, 48px) 0 clamp(16px, 3vh, 28px); background: none; }
 .head h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; } .head p { color: var(--quiet); font-size: 1.1875rem; }
 .head > .button { border-radius: 21px; }
-.head .art { top: 50%; right: 8px; width: clamp(90px, 10vw, 132px); color: #39414a; transform: translateY(-50%); }
+.head .art { top: 50%; right: 8px; width: clamp(90px, 10vw, 132px); color: #404042; transform: translateY(-50%); }
 .notice, .goals a, .extra, .way, .sign-card { border-radius: 20px; }
-.notice { padding: 20px 24px; } .notice b { font-size: 1.1875rem; } .notice small { color: var(--quiet); font-size: var(--size-quiet); } .notice .button:not(.main):hover { background: #39414a; }
+.notice { padding: 20px 24px; } .notice b { font-size: 1.1875rem; } .notice small { color: var(--quiet); font-size: var(--size-quiet); } .notice .button:not(.main):hover { background: #404042; }
 .goals { gap: 12px; padding-top: 28px; } .goals h2 { font-size: 1.25rem; } .goals b { font-size: 1.0625rem; } .goals small { font-size: var(--size-quiet); }
-.tick { width: 30px; height: 30px; background: none; box-shadow: 0 0 0 2px #4a525c inset; }
+.tick { width: 30px; height: 30px; background: none; box-shadow: 0 0 0 2px #515153 inset; }
 .extra { min-height: 156px; padding: 22px 24px; } .extra b { font-size: 1.25rem; } .extra small { font-size: var(--size-quiet); }
-.extra > svg:not(.teacher) { right: 18px; bottom: 16px; width: 56px; height: 56px; color: #4a535d; } .extra .teacher { right: 14px; bottom: 12px; width: 72px; }
-.extra .teacher :is(.body, .pupils) { fill: #4a535d !important; } .extra .teacher .white { fill: var(--quiet-ground) !important; } .extra:hover .teacher .white { fill: var(--quiet-over) !important; }
+.extra > svg:not(.teacher) { right: 18px; bottom: 16px; width: 56px; height: 56px; color: #515153; } .extra .teacher { right: 14px; bottom: 12px; width: 72px; }
+.extra .teacher :is(.body, .pupils) { fill: #515153 !important; } .extra .teacher .white { fill: var(--quiet-ground) !important; } .extra:hover .teacher .white { fill: var(--quiet-over) !important; }
 /* What the piano keys have chosen gets a ring, and stays readable. */
 .extra[aria-current], .row[aria-current], .sign-card[aria-current] { background: var(--stage-raised); color: var(--ink); box-shadow: inset 0 0 0 2px #fff; }
-.extra[aria-current] small, .row[aria-current] :is(small, .side), .sign-card[aria-current] small { color: var(--quiet); opacity: 1; } .extra[aria-current] > svg { color: #6b7580; } .extra[aria-current] .teacher .white { fill: var(--stage-raised) !important; }
+.extra[aria-current] small, .row[aria-current] :is(small, .side), .sign-card[aria-current] small { color: var(--quiet); opacity: 1; } .extra[aria-current] > svg { color: #737375; } .extra[aria-current] .teacher .white { fill: var(--stage-raised) !important; }
 .row { min-height: 68px; border-radius: 16px; } .row b { font-size: 1.125rem; } .row small, .row .side { font-size: var(--size-quiet); } .row .side { display: inline-flex; align-items: center; gap: 12px; }
-.row .sign { width: 34px; height: 30px; color: #39414a; } .row.done .sign, .row[aria-current].done .sign { color: var(--right); } .row .sign svg + svg, .row[aria-current].done .sign svg + svg { color: #14171a; }
+.row .sign { width: 34px; height: 30px; color: #404042; } .row.done .sign, .row[aria-current].done .sign { color: var(--right); } .row .sign svg + svg, .row[aria-current].done .sign svg + svg { color: #161618; }
 .row[aria-current] .stars i.have { color: var(--star); } .stars svg { width: 18px; height: 18px; }
 .unit h2 { font-size: 1.375rem; } .unit p { font-size: var(--size-quiet); }
-.octave .number { color: #4a535d; font-size: 2.5rem; line-height: 1; } .octave .unit { align-items: center; } .octave .unit h2 { font-size: 1.5rem; } .octave .unit p { margin-top: 2px; font-size: var(--size-quiet); } .octave .have { color: var(--quiet); }
+.octave .number { color: #515153; font-size: 2.5rem; line-height: 1; } .octave .unit { align-items: center; } .octave .unit h2 { font-size: 1.5rem; } .octave .unit p { margin-top: 2px; font-size: var(--size-quiet); } .octave .have { color: var(--quiet); }
 /* Lessons are keys. Done ones are quiet, the next one is lit, and the others wait. */
-.lesson-keys { gap: 14px 5px; border-top: 4px solid #59626d; border-radius: 2px; }
-.lesson-key { min-height: 212px; padding: 100px 14px 12px; border-bottom-width: 7px; border-color: #15181c; background: var(--quiet-ground); color: #d5dae0; } .lesson-key small { color: #8b949e; }
-.lesson-key:hover { background: #242930; }
-.lesson-key.done { background: #262c33; border-color: #1b1f24; color: #fff; } .lesson-key.done small { color: var(--quiet); } .lesson-key.done .sign { color: var(--right); }
-.lesson-key.next { background: var(--white-key); border-color: var(--white-lip); color: #14171a; } .lesson-key.next small { color: #59616b; }
-.lesson-key.next .sign:empty { border-radius: 14px; background: #14171a; }
-.lesson-key.sharp::after, .lesson-key.done.sharp::after { height: 84px; background: linear-gradient(#0b0d0f, #15181c); box-shadow: 0 0 0 5px var(--paper); clip-path: inset(0 -5px -5px); }
-.lesson-key[aria-current] { margin-bottom: -10px; border-bottom-width: 14px; } .lesson-key.done[aria-current] { border-bottom-color: #59626d; } .lesson-key:not(.done, .next)[aria-current] { border-bottom-color: #434b55; } .lesson-key[aria-current] .sign, .lesson-key.done[aria-current] .sign { border-radius: 16px; background: #fff; color: #14171a; font-size: var(--size-quiet); } .lesson-key.next[aria-current] .sign { background: #14171a; color: #fff; }
+.lesson-keys { gap: 14px 5px; border-top: 4px solid #616163; border-radius: 2px; }
+.lesson-key { min-height: 212px; padding: 100px 14px 12px; border-bottom-width: 7px; border-color: #18181a; background: var(--quiet-ground); color: #d9d9da; } .lesson-key small { color: #929294; }
+.lesson-key:hover { background: #28282a; }
+.lesson-key.done { background: #2b2b2d; border-color: #1e1e20; color: #fff; } .lesson-key.done small { color: var(--quiet); } .lesson-key.done .sign { color: var(--right); }
+.lesson-key.next { background: var(--white-key); border-color: var(--white-lip); color: #161618; } .lesson-key.next small { color: #606062; }
+.lesson-key.next .sign:empty { border-radius: 14px; background: #161618; }
+.lesson-key.sharp::after, .lesson-key.done.sharp::after { height: 84px; background: linear-gradient(#0d0d0f, #18181a); box-shadow: 0 0 0 5px var(--paper); clip-path: inset(0 -5px -5px); }
+.lesson-key[aria-current] { margin-bottom: -10px; border-bottom-width: 14px; } .lesson-key.done[aria-current] { border-bottom-color: #616163; } .lesson-key:not(.done, .next)[aria-current] { border-bottom-color: #4a4a4c; } .lesson-key[aria-current] .sign, .lesson-key.done[aria-current] .sign { border-radius: 16px; background: #fff; color: #161618; font-size: var(--size-quiet); } .lesson-key.next[aria-current] .sign { background: #161618; color: #fff; }
 
-.way { padding: 24px; } .way b { font-size: 1.25rem; } .way:first-child:not(:disabled) { background: #fff; color: #14171a; } .way:first-child:not(:disabled) small { color: #4a525c; opacity: 1; } .way.main b { font-size: 1.75rem; }
-.settings { border-radius: 24px; background: #1b1f24; --paper: #1b1f24; --quiet-ground: #2b3138; --quiet-over: #39414a; --line: #2b3138; } .settings::backdrop { background: rgb(6 7 8 / 0.66); }
+.way { padding: 24px; } .way b { font-size: 1.25rem; } .way:first-child:not(:disabled) { background: #fff; color: #161618; } .way:first-child:not(:disabled) small { color: #515153; opacity: 1; } .way.main b { font-size: 1.75rem; }
+.settings { border-radius: 24px; background: #1e1e20; --paper: #1e1e20; --quiet-ground: #303032; --quiet-over: #404042; --line: #303032; } .settings::backdrop { background: rgb(6 7 8 / 0.66); }
 .settings h2 { font-size: 1.375rem; } .settings h3 { font-size: 1.0625rem; } .line select { border-radius: 12px; }
-[role="switch"] { background: #4a525c; } [role="switch"]::before { background: #fff; } [role="switch"]:checked { background: var(--right); }
-.sign-card .sheet { padding: 0 8px; border-radius: 12px; color: #14171a; } .sign-card { padding: 12px 12px 16px; } .sign-card > :not(.sheet) { padding-inline: 8px; } .sign-card b { font-size: 1.125rem; }
+[role="switch"] { background: #515153; } [role="switch"]::before { background: #fff; } [role="switch"]:checked { background: var(--right); }
+.sign-card .sheet { padding: 0 8px; border-radius: 12px; color: #161618; } .sign-card { padding: 12px 12px 16px; } .sign-card > :not(.sheet) { padding-inline: 8px; } .sign-card b { font-size: 1.125rem; }
 
 /* How it went */
 .fill, .bars .fill, .stats .fill, .hero .fill { height: 8px; border-radius: 4px; } .fill i { border-radius: 4px; }
 .result { gap: clamp(12px, 3vh, 28px) 56px; font-size: clamp(1rem, 2.3vh, 1.1875rem); } .accuracy > span, .result h2 { color: var(--quiet); font-weight: 550; } .accuracy p { color: var(--quiet); } .accuracy p b { color: var(--ink); }
 .accuracy strong { font-size: clamp(4rem, 14vh, 7rem); letter-spacing: -0.05em; }
 .how .fill i { background: var(--right); } .timing { height: clamp(28px, 4.6vh, 40px); border-radius: 20px; } .timing em { border-radius: 20px; } .timing i { width: 10px; height: 10px; margin: -5px; box-shadow: none; }
-.bars .fill i { background: var(--right); } .bars .worst { background: var(--stage-raised); color: var(--ink); } .bars .worst .fill { background: #434b55; } .bars .worst .fill i { background: var(--wrong); }
+.bars .fill i { background: var(--right); } .bars .worst { background: var(--stage-raised); color: var(--ink); } .bars .worst .fill { background: #4a4a4c; } .bars .worst .fill i { background: var(--wrong); }
 .meter div { height: 10px; background: var(--quiet-over); } .meter i { width: 32px; height: 32px; margin: -16px; }
 .pick span { color: var(--quiet); } .pick select { padding-inline: 16px; border-radius: 14px; }
 .track { height: 8px; background: var(--quiet-over); }
 @media (max-width: 900px) {
   .scene, .scene:has(> .middle.nothing) { --teacher: 60px; } .words h1 { font-size: 1.3125rem; } .text, .note { font-size: 1rem; }
   .scene:has(> .middle.nothing) .face { width: 116px; } .scene:has(> .middle.nothing) .words h1 { font-size: 1.875rem; } .scene:has(> .middle.nothing) .text { font-size: 1.125rem; }
-  .lesson-keys { gap: 4px; border-top: 0; border-left: 4px solid #59626d; } .lesson-key { min-height: 62px; padding: 10px 14px 10px 72px; border-bottom-width: 0; border-right: 6px solid #15181c; } .lesson-key.done { border-right-color: #1b1f24; } .lesson-key.next { border-right-color: var(--white-lip); }
+  .lesson-keys { gap: 4px; border-top: 0; border-left: 4px solid #616163; } .lesson-key { min-height: 62px; padding: 10px 14px 10px 72px; border-bottom-width: 0; border-right: 6px solid #18181a; } .lesson-key.done { border-right-color: #1e1e20; } .lesson-key.next { border-right-color: var(--white-lip); }
   .lesson-key[aria-current] { margin: 0; border-bottom-width: 0; border-right-width: 14px; } .lesson-key.sharp::after, .lesson-key.done.sharp::after { height: 32px; box-shadow: 0 0 0 4px var(--paper); clip-path: inset(-4px -4px -4px 0); }
 }
 @media (max-width: 760px) {
@@ -143,13 +143,13 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 }
 /* One button alone is no choice, so it stays quiet. */
 .zone:only-child, .zone.main:only-child { background: none; } .zone.main:only-child:is(:hover, .chosen) { background: var(--stage-raised); }
-.sign-card .sheet { background: #fff; } .sign-card .sheet * { color: #14171a; }
+.sign-card .sheet { background: #fff; } .sign-card .sheet * { color: #161618; }
 .xp b, .tiles strong { font-variant-numeric: normal; }
 .bars div { align-content: start; } .bars .worst { margin: -8px 0; }
-.bars .fill { background: #39414a; }
+.bars .fill { background: #404042; }
 .text, .hero .say > span { text-wrap: pretty; }
 .stats small { letter-spacing: 0; } .stats .fill i, .track i { background: var(--right); }
-.week .played { background: var(--right); color: #14171a; }
+.week .played { background: var(--right); color: #161618; }
 @media (max-width: 640px) {
   header { padding-inline: 12px 8px; gap: 4px; } header nav { margin-left: 4px; } header nav a { padding: 0 11px; } .brand { flex: none; }
   /* In a lesson its name matters more than the level, which stands on the page "You". */
@@ -190,109 +190,110 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 .goals a, .sign-card, .row, .lesson-key, .way { transition: background-color var(--soft); }
 .row + .row::before { content: none; }
 /* Done lessons look like real keys: lit from above, with a front edge. */
-.lesson-key { border-radius: 0 0 12px 12px; background: linear-gradient(#171a1e, #1d2126 45%); } .lesson-key:hover { background: linear-gradient(#1d2126, #262b32 45%); }
-.lesson-key.done { background: linear-gradient(#20252b, #2a3038 45%); border-color: #1a1e23; } .lesson-key.done:hover { background: linear-gradient(#272d34, #343b44 45%); }
-.lesson-key.next { background: linear-gradient(#d6dbe1, var(--white-key) 40%); border-color: #b9c1ca; } .lesson-key.next:hover { background: #fff; }
-.lesson-key.sharp::after, .lesson-key.done.sharp::after { background: linear-gradient(#060708, #101317 80%, #1b1f24); }
+.lesson-key { border-radius: 0 0 12px 12px; background: linear-gradient(#1a1a1c, #202022 45%); } .lesson-key:hover { background: linear-gradient(#202022, #2a2a2c 45%); }
+.lesson-key.done { background: linear-gradient(#242426, #2f2f31 45%); border-color: #1d1d1f; } .lesson-key.done:hover { background: linear-gradient(#2c2c2e, #3a3a3c 45%); }
+.lesson-key.next { background: linear-gradient(#dadadb, var(--white-key) 40%); border-color: #c0c0c2; } .lesson-key.next:hover { background: #fff; }
+.lesson-key.sharp::after, .lesson-key.done.sharp::after { background: linear-gradient(#070709, #131315 80%, #1e1e20); }
 .lesson-key.done .sign { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgb(52 208 106 / 0.16); } .lesson-key.done .sign svg { width: 14px; height: 14px; stroke-width: 3; } .lesson-key.done[aria-current] .sign { width: auto; height: auto; }
 .octave .number { min-width: 1.3em; }
 /* Short music gets a small sheet of paper. */
 .middle.sheet:has(> .sheet.short) { width: min(620px, 100%); margin-inline: auto; }
 /* Free play */
 .free { padding: 28px 32px; border-radius: 24px; background: var(--quiet-ground); gap: 20px; } .pick { gap: 8px; } .pick span { font-size: var(--size-quiet); }
-.pick select { appearance: none; padding: 4px 42px 4px 18px; background: var(--quiet-over) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a0a8b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; font-weight: 550; cursor: pointer; } .pick select:hover { background-color: #39414a; }
+.pick select { appearance: none; padding: 4px 42px 4px 18px; background: var(--quiet-over) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a0a8b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; font-weight: 550; cursor: pointer; } .pick select:hover { background-color: #404042; }
 .pick input[type="range"] { accent-color: #fff; }
-.free .button { min-height: 48px; border-radius: 24px; } .free .button:disabled { opacity: 1; background: var(--quiet-over); color: #7d8792; }
-.dots.beats i { background: var(--stage-raised) !important; color: var(--quiet) !important; } .dots.beats .now { background: #fff !important; color: #14171a !important; }
-.calendar i { border-radius: 7px; } .s0 { background: #282e35; }
+.free .button { min-height: 48px; border-radius: 24px; } .free .button:disabled { opacity: 1; background: var(--quiet-over); color: #858587; }
+.dots.beats i { background: var(--stage-raised) !important; color: var(--quiet) !important; } .dots.beats .now { background: #fff !important; color: #161618 !important; }
+.calendar i { border-radius: 7px; } .s0 { background: #2d2d2f; }
 .note.good::before, .note.wrong::before { font-size: 0.85em; }
 @media (min-width: 1100px) { .page .head .tiles { grid-template-columns: repeat(7, auto); justify-content: space-between; gap: 20px; padding: 24px 28px; border-radius: 24px; background: var(--quiet-ground); } .page .head .tiles strong { font-size: 1.625rem; } .tiles > div { gap: 8px; font-size: var(--size-quiet); } }
 @media (max-width: 760px) { .free { padding: 20px; width: 100%; } .free > * { flex: 1 1 100%; } .free .button { justify-content: center; } .page section { padding-top: 36px; } }
 .extra small { text-wrap: balance; }
 .head + .extras .extra small { max-width: min(24em, 100% - 60px); }
 
-/* Cinema: one lamp above the stage, dark corners, and a little film grain, which also keeps the soft light free of stripes. Nothing here moves while you play. */
-html:root { --lit: rgb(255 255 255 / 0.05); --lit-more: rgb(255 255 255 / 0.09); --rim: inset 0 1px 0 rgb(255 255 255 / 0.07); --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='.09'/%3E%3C/svg%3E"); }
-body { background: var(--grain), radial-gradient(75% 85% at 50% -8%, #2a323b, #181c21 48%, rgb(12 14 16 / 0) 100%), #0a0c0e; }
-header, .lesson-head, .zones:not([hidden]), .scene:has(> .middle.nothing), .scene:has(> .middle > .fall), #app:has(.scene:not([hidden]) > .middle.nothing) .zones { background: none; }
-.bar, .xp-bar { background: rgb(255 255 255 / 0.1); } .bar { overflow: visible; } .bar i { box-shadow: 0 0 12px rgb(52 208 106 / 0.55); }
-header nav a[aria-current], .icon:hover, .chip.on:hover, .xp:hover, .lost, .zone { background: var(--lit-more); }
-/* Surfaces are glass in that light, with a bright upper rim. */
-.page > .hero, .notice, .goals a, .extra, .way:not(:first-child), .sign-card, .free { background: var(--lit); box-shadow: var(--rim), 0 18px 40px -18px rgb(0 0 0 / 0.55); }
-.page > .hero:hover, .goals a:hover, .extra:hover, .sign-card:hover, .way:not(:first-child):hover:not(:disabled), .row:hover { background: var(--lit-more); }
-.extra[aria-current], .row[aria-current], .sign-card[aria-current] { background: var(--lit-more); box-shadow: inset 0 0 0 2px #fff, 0 0 34px -6px rgb(255 255 255 / 0.22); }
-.button:not(.main), .notice .button:not(.main) { background: rgb(255 255 255 / 0.1); } .button:not(.main):hover, .notice .button:not(.main):hover, .lost:hover { background: rgb(255 255 255 / 0.17); }
-.head > .button { background: #fff; } .head > .button:hover { background: #dfe4ea; }
-.zone { box-shadow: var(--rim), 0 10px 24px -14px rgb(0 0 0 / 0.7); } .zone:hover { background: rgb(255 255 255 / 0.14); } .zone.chosen, .zone:active { background: rgb(255 255 255 / 0.22); }
-.zone.main { background: linear-gradient(#fff, #e3e8ee); box-shadow: 0 0 40px -4px rgb(255 255 255 / 0.28); } .zone.main:is(:hover, .chosen) { background: #dfe4ea; }
+/* Calm. Three rules: nothing asks for attention that it doesn't need, order comes from space and not from boxes, and only two things have depth: the piano keys and the one main button. */
+html:root { --spring: cubic-bezier(0.3, 1.7, 0.5, 1); --flat: #1a1a1c; --flat-over: #222225; --column: 996px; }
+body, header, .board { background: var(--paper); }
+.page > *, .page > .hero, .page > .head { width: min(100%, var(--column)); }
+
+/* The top: words, and small quiet signs. */
+header { min-height: 56px; }
+header nav a, header nav a[aria-current] { padding: 0 12px; background: none; font-weight: 500; } header nav a { color: #85858b; } header nav a[aria-current] { color: #fff; }
+.icon, .restart:not([hidden]), .chip.on { color: #85858b; font-weight: 500; } .icon:hover, .restart:hover, .chip.on:hover { background: none; color: #fff; }
+.xp b { color: #85858b; font-weight: 500; } .xp:hover { background: none; } .xp:hover b { color: #fff; } .xp-bar { width: 44px; height: 4px; }
+[data-page="play"] .chip.on, [data-page="list"] .voice, [data-page="play"] .where small { display: none; }
+[data-page="play"] .where b { color: #85858b; font-weight: 500; }
+.bar { height: 3px; background: #242427; }
+/* In a lesson the level shows up when it grows. */
+[data-page="play"] .xp { opacity: 0; } [data-page="play"] .xp:hover, [data-page="play"] .xp:focus-visible { opacity: 1; } [data-page="play"] .xp:has(.up) { animation: earned 2.6s; } @keyframes earned { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 1; } }
+
+/* Buttons. The main one is made like a white key. */
+.button, .zone, .lost, .notice .button:not(.main), .free .button { border: 0; background: var(--flat-over); font-weight: 550; transition: transform 0.25s var(--spring), background-color var(--soft); }
+.button:hover, .zone:hover, .lost:hover, .notice .button:not(.main):hover { background: #2c2c30; }
+.button.main, .hero .go, .zone.main, .way:first-child:not(:disabled) { background: #f4f4f5; color: #141415; box-shadow: inset 0 -4px 0 #cfcfd4; }
+.button.main:hover, .hero:hover .go, .zone.main:is(:hover, .chosen), .way:first-child:hover:not(:disabled) { background: #fff; }
+:is(.button, .zone, .lost, .way, .goals a, .extra, .sign-card, .row, .lesson-key, .icon):active:not(:disabled), .zone.chosen { transform: scale(0.97); transition-duration: 0.04s; }
+.button.main:active, .hero:active .go, .zone.main:active, .zone.main.chosen { transform: translateY(3px); box-shadow: inset 0 -1px 0 #cfcfd4; }
+.head > .button { background: var(--flat-over); color: #fff; } .head > .button:hover { background: #2c2c30; }
+.lost { background: none; color: #85858b; font-weight: 500; padding-inline: 12px; } .lost:hover { background: none; color: #fff; }
+
+/* What the piano keys do. In a list it is only a line of words above the keys. */
+.zones { gap: 6px; padding: 8px 12px 12px; } .zone { border-radius: 14px; } .zone small { opacity: 0.6; }
+.zone.quiet { background: none; color: #a2a2a8; } .zone.quiet:hover { background: var(--flat-over); color: #fff; } .zone.quiet b { font-weight: 500; }
+.zone.quiet b::after { content: ""; display: inline-block; width: 7px; height: 12px; margin-left: 8px; background: currentColor; opacity: 0.6; clip-path: polygon(50% 0, 100% 36%, 0 36%, 0 64%, 100% 64%, 50% 100%, 0 64%, 0 36%); }
 .zone:only-child, .zone.main:only-child { background: none; box-shadow: none; }
-@media (min-width: 1100px) { .page .head .tiles { background: var(--lit); box-shadow: var(--rim), 0 18px 40px -18px rgb(0 0 0 / 0.55); } }
-/* The teacher stands in a spotlight. */
-.page > .hero { overflow: hidden; } .page > .hero::before { content: ""; position: absolute; inset: -40% -12% -30% 38%; background: radial-gradient(50% 50% at 50% 50%, rgb(214 230 255 / 0.2), rgb(214 230 255 / 0.07) 50%, transparent); pointer-events: none; }
-.hero .teacher .white, .extra .teacher .white { fill: #15181c !important; } .extra:hover .teacher .white, .extra[aria-current] .teacher .white { fill: #15181c !important; }
-.hero .go, .button.main { box-shadow: 0 0 36px -6px rgb(255 255 255 / 0.35); }
-.face { position: relative; } .face::before { content: ""; position: absolute; z-index: -1; inset: -26%; background: radial-gradient(50% 50% at 50% 50%, rgb(214 230 255 / 0.13), transparent); pointer-events: none; }
-/* Paper under a lamp. */
-.middle.sheet { background: radial-gradient(90% 130% at 50% 0%, #fff 45%, #e6eaef); box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8), 0 0 70px -20px rgb(214 230 255 / 0.28); } .middle.sheet > .sheet { background: none; }
-/* The keys come out from under the lid, so they are dark at the top. */
-.keys::after { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; height: 34px; background: linear-gradient(rgb(6 7 8 / 0.5), rgb(6 7 8 / 0)); pointer-events: none; }
-.keys { border-top-color: #000; } .board { background: none; }
-.big-key.white { background-image: linear-gradient(#aeb6bf, #dde2e7 16%, var(--white-key) 48%); } .big-key.lit.white { background-image: linear-gradient(#7f93a8, #a9bbce 18%, var(--lit-white) 50%); }
-.big-key.good, .fall .big-key.good { background-image: linear-gradient(#b6fbce, var(--right) 46%); } .big-key.wrong { background-image: linear-gradient(#ff8d84, var(--wrong) 46%); }
-.big-key.black, .fall .big-key.black:not(.lit, .good, .wrong) { background: linear-gradient(#0d0f11, #262c33 78%, #3a424b); } .big-key.black.good { background: linear-gradient(#b6fbce, var(--right) 46%); } .big-key.black.wrong { background: linear-gradient(#ff8d84, var(--wrong) 46%); } .big-key.lit.black:not(.good, .wrong) { background: linear-gradient(#56657a, #8fa2b6); }
-/* What a lesson brought gets its moment. */
-.earned { position: relative; } .earned::before { content: ""; position: absolute; z-index: -1; inset: -70% -50%; background: radial-gradient(50% 50% at 50% 50%, rgb(52 208 106 / 0.24), rgb(52 208 106 / 0.07) 50%, transparent); pointer-events: none; } .middle:has(.earned) { isolation: isolate; }
-.accuracy strong { text-shadow: 0 0 60px rgb(214 230 255 / 0.3); }
-@media (prefers-reduced-motion: no-preference) {
-  .scene, .beside, .fall, .result, .free, .ways { animation: scene-in 0.32s ease-out; } @keyframes scene-in { from { opacity: 0; } }
-  .page > * { animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; } .page > :nth-child(2) { animation-delay: 0.06s; } .page > :nth-child(n + 3) { animation-delay: 0.12s; } @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-  .page > .hero::before { animation: lamp 1.6s ease-out; } @keyframes lamp { from { opacity: 0; } }
-  .earned::before { animation: bloom 1.4s cubic-bezier(0.16, 1, 0.3, 1); } @keyframes bloom { from { opacity: 0; transform: scale(0.4); } 40% { opacity: 1.6; } }
-  .earned strong { animation: land 0.7s cubic-bezier(0.16, 1, 0.3, 1); } @keyframes land { from { opacity: 0; transform: scale(1.35); } }
-}
-.free .button:disabled { box-shadow: none; }
-@media (max-width: 760px) { .page > .hero::before { inset: -45% -45% auto auto; width: 330px; height: 330px; } }
+[data-page="list"] .zones { min-height: 44px; gap: 0; padding: 0; } [data-page="list"] .zone { background: none; box-shadow: none; color: #85858b; border-radius: 0; } [data-page="list"] .zone:hover { color: #fff; }
+[data-page="list"] .zone b { font-size: 0.9375rem; font-weight: 500; } [data-page="list"] .zone small { display: none; } [data-page="list"] .zone.main { color: #fff; } [data-page="list"] .zone.main b { font-weight: 600; }
+[data-page="list"] { --keys: clamp(64px, 11vh, 92px); }
 
-/* Less on the screen. What works already doesn't have to say so, and what you don't need now stays quiet. */
-[data-page="play"] .chip.on, [data-page="list"] .voice { display: none; }
-.key .letter { color: #69727c; font-weight: 500; } .key.black .letter { opacity: 0.6; } .key:is(.lit, .good, .wrong, .down) .letter { color: #14171a; font-weight: 700; opacity: 1; }
-.choosing .odd-zone.white { background: #dfe3e8; }
-.settings :is(.line, .copy-note) + .line, .settings h2 { border-color: transparent; }
-.zone:not(.main) b { font-weight: 550; } .zone small { opacity: 0.55; }
-.head .art { opacity: 0.6; }
+/* The small piano shows where you are. The names are on the large keys when those are there. */
+.keys { border-top: 0; } .key .letter { color: #74747a; font-weight: 500; } .key:is(.lit, .good, .wrong, .down, .middle-c) .letter { color: #141415; font-weight: 700; }
+.key.black .letter { opacity: 0.55; } [data-page="list"] .key:not(.middle-c) .letter, #app:has(.scene:not([hidden]) :is(.beside, .fall)) .key:not(.middle-c, .lit, .good, .wrong) .letter { visibility: hidden; }
+.choosing .odd-zone.white { background: #e2e2e5; border-bottom-color: #bdbdc2; }
 
-/* Everything you can press is made like a piano key: light on top, a front edge below. It sinks at once and springs back. */
-html:root { --spring: cubic-bezier(0.3, 1.9, 0.5, 1); --gloss: inset 0 1.5px 0 rgb(255 255 255 / 0.16); --edge: #0d0f12; }
-.button, .zone, .lost, .goals a, .extra, .way, .sign-card, .hero .go, .free .button { --sink: 4px; position: relative; border: 0; transition: transform 0.36s var(--spring), box-shadow 0.36s var(--spring), background-color var(--soft); }
-.button:not(.main), .notice .button:not(.main), .lost, .zone { background: linear-gradient(#3a424c, #2c333b); box-shadow: var(--gloss), 0 var(--sink) 0 var(--edge), 0 calc(var(--sink) + 6px) 14px -4px rgb(0 0 0 / 0.5); }
-.button:not(.main):hover, .notice .button:not(.main):hover, .lost:hover, .zone:hover { background: linear-gradient(#454e59, #363e47); }
-.button.main, .hero .go, .zone.main, .head > .button, .way:first-child:not(:disabled) { background: linear-gradient(#fff 30%, #e4e9ef); color: #14171a; box-shadow: inset 0 2px 0 #fff, 0 var(--sink) 0 #9aa5b1, 0 calc(var(--sink) + 4px) 26px -2px rgb(214 230 255 / 0.3); }
-.button.main:hover, .hero:hover .go, .zone.main:is(:hover, .chosen), .head > .button:hover, .way:first-child:hover:not(:disabled) { background: linear-gradient(#fff 60%, #eef2f6); }
-.button { min-height: 44px; font-weight: 600; } .zones { padding-bottom: 16px; } .zone { border-radius: 18px; }
-.goals a, .extra, .way:not(:first-child), .sign-card { background: linear-gradient(#262c33, #1e2328); box-shadow: var(--gloss), 0 var(--sink) 0 var(--edge), 0 calc(var(--sink) + 12px) 26px -10px rgb(0 0 0 / 0.55); }
-.goals a:hover, .extra:hover, .way:not(:first-child):hover:not(:disabled), .sign-card:hover { background: linear-gradient(#303740, #262c33); }
-.extra[aria-current], .sign-card[aria-current] { background: linear-gradient(#303740, #262c33); box-shadow: inset 0 0 0 2px #fff, 0 var(--sink) 0 #9aa5b1, 0 10px 34px -6px rgb(255 255 255 / 0.2); }
-.button:active, .lost:active, .zone:active, .zone.chosen, .goals a:active, .extra:active, .way:active:not(:disabled), .sign-card:active, .hero:active .go { --sink: 0px; transform: translateY(4px); transition-duration: 0.05s; }
-.zone:only-child, .zone.main:only-child { background: none; box-shadow: none; color: var(--quiet); }
-.button:disabled, .free .button:disabled { --sink: 0px; background: rgb(255 255 255 / 0.06); box-shadow: none; }
-.icon, header nav a, .xp { transition: transform 0.36s var(--spring), background-color var(--soft), color var(--soft); } .icon:active, header nav a:active, .xp:active { transform: scale(0.88); transition-duration: 0.05s; }
-.row { transition: transform 0.36s var(--spring), background-color var(--soft); } .row:active { transform: scale(0.985); transition-duration: 0.05s; }
-/* Lesson keys go down like the real ones. */
-.lesson-key { transition: transform 0.36s var(--spring), background-color var(--soft); } .lesson-key:active { transform: translateY(5px); transition-duration: 0.05s; }
-/* The keys: rounder, and a spring when you let go. */
-.big-key.white { border-radius: 0 0 18px 18px; transition: border-bottom-width 0.3s var(--spring); } .big-key.white.down { transition-duration: 0.04s; }
-.big-key.black::after { content: ""; position: absolute; inset: 0 16% auto; height: 82%; border-radius: 0 0 10px 10px; background: linear-gradient(rgb(255 255 255 / 0), rgb(255 255 255 / 0.13)); pointer-events: none; }
-.big-key.lit .tag { background-image: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 60%); }
-/* Bars, dots, ticks, and switches are round, full, and glossy. */
-.bar { height: 7px; border-radius: 4px; } .bar i, .fill i, .track i, .xp-bar i { background: linear-gradient(#7df0a6, var(--right) 55%, #27b058) !important; } .bars .worst .fill i { background: linear-gradient(#ff9d95, var(--wrong) 55%) !important; }
-.bar i { border-radius: 4px; transition: width 0.7s var(--spring); } .fill, .track { height: 12px !important; border-radius: 6px !important; } .fill i { border-radius: 6px; }
-.dots i { transition: width 0.36s var(--spring), background-color var(--soft); } .dots:not(.beats) .now { width: 28px; border-radius: 5px; }
-.lesson-key.done .sign, .goals .have .tick { background: linear-gradient(#7df0a6, var(--right) 60%); color: #0c2a17; } .lesson-key.done[aria-current] .sign { background: #fff; }
-[role="switch"] { width: 50px; height: 30px; border-radius: 15px; box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.3); } [role="switch"]::before { width: 24px; height: 24px; top: 3px; left: 3px; background: linear-gradient(#fff, #dfe5eb); box-shadow: 0 2px 4px rgb(0 0 0 / 0.35); transition: transform 0.36s var(--spring); } [role="switch"]:checked { background: linear-gradient(#27b058, var(--right)); }
-.earned strong { background: linear-gradient(#b0fbc9, var(--right) 60%); background-clip: text; -webkit-text-fill-color: transparent; padding-inline: 0.08em; margin-inline: -0.08em; } .earned strong small { letter-spacing: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .big-key.lit .tag { animation: pop 0.34s var(--spring); } @keyframes pop { from { transform: scale(0.55); } }
-  .zone { animation: zone-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; } @keyframes zone-in { from { opacity: 0; transform: translateY(10px); } }
+/* Large keys: plain, a little rounder, and they spring back. */
+.big-key.white { border-radius: 0 0 16px 16px; transition: border-bottom-width 0.25s var(--spring); } .big-key.white.down { transition-duration: 0.04s; }
+.closeup::before { background: #3a3a3d; }
+@media (prefers-reduced-motion: no-preference) { .big-key.lit .tag { animation: pop 0.22s var(--spring); } @keyframes pop { from { transform: scale(0.8); } } .scene, .page { animation: scene-in 0.18s ease-out; } @keyframes scene-in { from { opacity: 0; } } }
+.dots i { width: 7px; height: 7px; } .dots .done { background: #6d6d73; } .dots.beats i { width: 40px; height: 40px; }
+
+/* Pages. One thing first, then rows of text. */
+.page > .hero, .page > .hero:hover { min-height: 0; margin-top: 0; padding: clamp(36px, 9vh, 84px) 0 clamp(36px, 8vh, 72px); border-radius: 0; background: none; } .hero .teacher { right: 0; width: clamp(150px, 19vw, 220px); } .hero .teacher .white { fill: var(--paper); }
+.hero small { color: #85858b; } .hero b { font-size: clamp(2.25rem, 4.6vw, 3.5rem); } .hero .say > span:not(.go, .fill) { color: #a2a2a8; }
+.hero .go { margin-top: 22px; transition: transform 0.25s var(--spring); }
+.goals, .page .octave { padding-top: 0; } .goals { gap: 0; } .goals h2, .practice { display: flex; align-items: baseline; gap: 12px; padding-bottom: 12px; font: 600 1.0625rem/1.3 var(--font-text); letter-spacing: -0.01em; } .week-goal { color: #85858b; font-weight: 500; font-size: var(--size-quiet); }
+.goals { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); margin-bottom: 44px; } .goals a { min-height: 60px; gap: 14px; margin-left: -14px; padding: 8px 14px; border-radius: 14px; background: none; } .goals a:hover { background: var(--flat); } .goals b { font-weight: 550; font-size: 1rem; }
+.tick { width: 22px; height: 22px; background: none; box-shadow: inset 0 0 0 1.5px #4a4a4e; } .goals .have .tick { background: var(--right); } .tick svg { width: 13px; height: 13px; } .goals .have b { color: #85858b; }
+.notice { margin-bottom: 44px; padding: 16px 16px 16px 20px; border-radius: 16px; background: var(--flat); } .notice b { font-size: 1rem; }
+/* The parts of the course: one line each, and only yours is open. */
+.octave > .unit { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: calc(100% + 28px); min-height: 64px; margin: 0 -14px; padding: 8px 14px; border: 0; border-radius: 14px; background: none; text-align: left; } .octave > .unit:hover { background: var(--flat); }
+.octave .number { min-width: 0; color: #85858b; font: 500 1rem/1 var(--font-text); } .octave .says { display: grid; line-height: 1.4; } .octave .says b { font: 550 1.0625rem/1.4 var(--font-text); letter-spacing: -0.01em; } .octave .says small { color: #85858b; font-size: var(--size-quiet); }
+.octave .have { margin: 0; color: #85858b; font-size: var(--size-quiet); } .octave .have svg { display: block; width: 18px; height: 18px; color: var(--right); }
+.octave.closed .lesson-keys { display: none; } .octave .lesson-keys { margin: 8px 0 36px; border-top: 3px solid #3a3a3d; }
+.lesson-key, .lesson-key:hover { border-color: #111112; } .lesson-key { background: #19191b; color: #a2a2a8; } .lesson-key:hover { background: #202023; } .lesson-key b { font-size: 1rem; font-weight: 550; } .lesson-key.done, .lesson-key.done:hover { background: #242427; border-color: #19191b; color: #d8d8dc; } .lesson-key.done small { display: none; }
+.lesson-key.next, .lesson-key.next:hover { background: linear-gradient(#dcdcdf, var(--white-key) 34%); border-color: #c4c4c9; color: #141415; } .lesson-key.done .sign { background: none; }
+.lesson-key.sharp::after, .lesson-key.done.sharp::after { background: #0b0b0c; }
+.practice { padding-top: 52px; }
+/* Cards are one flat surface. In the course they are only rows. */
+.extra, .sign-card, .way:not(:first-child), .free { background: var(--flat); } .extra:hover, .sign-card:hover, .way:not(:first-child):hover:not(:disabled) { background: var(--flat-over); }
+.page > .extras.plain { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 28px; padding-top: 0; } .plain .extra { min-height: 0; margin: 0 -14px; padding: 12px 14px; border-radius: 14px; background: none; gap: 2px; } .plain .extra:hover { background: var(--flat); } .plain .extra > svg { display: none; } .plain .extra b { font: 550 1rem/1.4 var(--font-text); letter-spacing: -0.01em; } .plain .extra small { max-width: none; color: #85858b; }
+.extra > svg:not(.teacher) { width: 36px; height: 36px; color: #4a4a4e; } .head .art { display: none; }
+.extra[aria-current], .row[aria-current], .sign-card[aria-current], .plain .extra[aria-current] { background: var(--flat-over); box-shadow: none; } .sign-card[aria-current] { box-shadow: 0 0 0 2px #fff; }
+.head p { max-width: 40em; } .row { transition: background-color var(--soft); } .row:hover { background: var(--flat); } .row .sign { color: #333336; } .row b { font-weight: 550; font-size: 1rem; } .row { min-height: 60px; } .stars i.have { color: #e9e9ec !important; } .row .side { color: #85858b; }
+@media (min-width: 1100px) { .page .head .tiles { padding: 0; border-radius: 0; background: none; } }
+.unit h2 { font-size: 1.0625rem; } .calendar i.s0 { background: #1f1f22; }
+.settings { background: var(--flat); } .settings h2, .settings :is(.line, .copy-note) + .line { border-color: transparent; } .settings h3 { color: #85858b; font-weight: 550; }
+[role="switch"] { width: 46px; height: 28px; border-radius: 14px; } [role="switch"]::before { top: 3px; left: 3px; width: 22px; height: 22px; transition: transform 0.25s var(--spring); } [role="switch"]:checked::before { transform: translateX(18px); }
+.fill, .track, .bars .fill, .hero .fill { height: 6px; background: #2a2a2d; }
+@media (max-width: 760px) {
+  .page > .hero, .page > .hero:hover { padding: 28px 0 36px; } .hero .teacher { top: 24px; right: 0; width: 84px; } .extras.plain { gap: 0; }
+  .octave .lesson-keys { border-top: 0; } .zones { gap: 4px; padding: 6px; } .zone { padding-inline: 3px; } .zones:has(> .zone:nth-child(7)) .zone b { font-size: 0.75rem; line-height: 1.2; } .zone.quiet b::after { display: none; } [data-page="list"] .zone b { font-size: 0.8125rem; }
 }
-@media (prefers-reduced-motion: reduce) { .button, .zone, .lost, .goals a, .extra, .way, .sign-card, .icon, .row, .lesson-key, .big-key.white, .bar i, .dots i, [role="switch"]::before { transition: none !important; } }
-@media (max-width: 760px) { .zones { gap: 5px; } .zone { padding-inline: 3px; } .zones:has(> .zone:nth-child(7)) .zone { border-radius: 12px; } .zones:has(> .zone:nth-child(7)) .zone b { font-size: 0.75rem; line-height: 1.2; letter-spacing: -0.02em; } }
+@media (prefers-reduced-motion: reduce) { .button, .zone, .lost, .big-key.white, .hero .go, [role="switch"]::before { transition: none; } }
+.tools .xp { order: -1; } .lost { margin-right: -12px; }
+.button:disabled, .free .button:disabled { background: var(--flat-over); box-shadow: none; color: #6d6d73; }
+.settings > :last-child { border-color: transparent; } .row .sign { width: 26px; height: 23px; }
+.extra[aria-current] small, .plain .extra[aria-current] small { color: #a2a2a8; }
+.extras.plain > .extra { grid-column: auto; }
+@media (min-width: 901px) { .lesson-key { min-height: 172px; padding-top: 74px; } .lesson-key.sharp::after, .lesson-key.done.sharp::after { height: 60px; } }
+@media (max-width: 900px) { .lost { margin: 0 0 0 -12px; } }

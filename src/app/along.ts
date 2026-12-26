@@ -55,8 +55,8 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
     if (mine) stage.light(mine.score.notes.slice(0, 1).map(({ midi, finger }) => ({ midi, finger, hand: "r" as const })));
     try {
       const picked = redo ?? await stage.choose(life, [
-        { label: stepNames[step], about: steps.length > 1 ? "Change" : "More comes with your lessons" },
-        { label: settings.band ? "Band on" : "Band off", about: "Change" },
+        { label: stepNames[step], about: steps.length > 1 ? undefined : "More comes with your lessons", quiet: steps.length > 1 },
+        { label: settings.band ? "Band on" : "Band off", quiet: true },
         { label: "Listen" },
         { label: ready ? "Play again" : "Play along", main: true },
         ...(tune ? [{ label: "The whole song", about: "Practice it" }] : []),

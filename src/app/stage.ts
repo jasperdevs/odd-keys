@@ -153,7 +153,7 @@ class Stage {
   }
 
   /** Splits the piano into big buttons, and waits until one is chosen: with a key, the pedal, the mouse, or Enter. */
-  async choose(scope: Scope, choices: { label: string; about?: string; main?: boolean }[], { hidden = false, calm = false, lowest }: Choosing = {}): Promise<number> {
+  async choose(scope: Scope, choices: { label: string; about?: string; main?: boolean; quiet?: boolean }[], { hidden = false, calm = false, lowest }: Choosing = {}): Promise<number> {
     const main = Math.max(0, choices.findIndex((choice) => choice.main));
     const life = scope.child();
     // What is still held down belongs to what came before.

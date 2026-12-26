@@ -2,8 +2,8 @@
 /* The same dark room as in the app. */
 html:root {
   color-scheme: dark;
-  --paper: #121417; --ink: #f4f5f7; --quiet: #a0a8b2; --line: #2a2f36; --band: #171a1e; --raised: #23282e; --raised-on-band: #20252b; --quiet-over: #23282e;
-  --main: #f4f5f7; --main-over: #ffffff; --on-main: #14171a; --name: #ffffff; --brand-solid: #121417; --brand-light: #1d2126; --brand-pale: #4a535d; --brand-soft: #a0a8b2;
+  --paper: #141416; --ink: #f5f5f6; --quiet: #a7a7a9; --line: #2e2e30; --band: #1a1a1c; --raised: #272729; --raised-on-band: #242426; --quiet-over: #272729;
+  --main: #f5f5f6; --main-over: #ffffff; --on-main: #161618; --name: #ffffff; --brand-solid: #141416; --brand-light: #202022; --brand-pale: #515153; --brand-soft: #a7a7a9;
 }
 html { scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
 body { display: flex; flex-direction: column; min-height: 100vh; margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--font-text); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
@@ -29,7 +29,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .button.primary:hover { background: var(--main-over); border-color: var(--main-over); }
 .on-color .button { border-color: rgb(255 255 255 / 0.55); background: var(--brand-solid); color: #fff; }
 .on-color .button:hover { background: var(--brand-dark); border-color: #fff; }
-.on-color .button.primary {  background: #fff; border-color: #fff; color: #14171a; }
+.on-color .button.primary {  background: #fff; border-color: #fff; color: #161618; }
 .on-color .button.primary:hover { background: color-mix(in srgb, var(--brand-faint) 40%, #fff); }
 .get { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 
@@ -69,9 +69,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .first h1 + p { max-width: 34em; margin: 20px auto 28px; font-size: 1.1875rem; text-wrap: balance; }
 .demo { container-type: inline-size; position: relative; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); width: min(100%, 920px); aspect-ratio: 3 / 2; margin: clamp(32px, 4vw, 48px) auto 0; overflow: hidden; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 30px 80px rgb(0 0 0 / 0.35); }
 .demo > * { opacity: 0; transition: opacity 0.4s; }
-.demo { border-radius: 24px; background: #0b0d0f; box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgb(0 0 0 / 0.35); }
-.demo > .middle { --ink: #14171a; --quiet: #59616b; --note: #14171a; --right-ink: #0f8a44; margin: 10px 10px 0; border-radius: 16px; background: #fff; }
-.demo .strip { --note: #f4f5f7; --on-note: #14171a; --paper: #0b0d0f; --line: #262b31; --stage: #59626d; --white-key: #eef0f3; --white-lip: #c9d0d7; --lit-white: #b9c9da; }
+.demo { border-radius: 24px; background: #0d0d0f; box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgb(0 0 0 / 0.35); }
+.demo > .middle { --ink: #161618; --quiet: #606062; --note: #161618; --right-ink: #0f8a44; margin: 10px 10px 0; border-radius: 16px; background: #fff; }
+.demo .strip { --note: #f5f5f6; --on-note: #161618; --paper: #0d0d0f; --line: #2a2a2c; --stage: #616163; --white-key: #f0f0f1; --white-lip: #cfcfd0; --lit-white: #b9c9da; }
 .demo.ready > * { opacity: 1; }
 .demo > .middle { min-height: 0; padding: 12px 20px 8px; }
 /* On a phone you see the middle of the piano, not all of it very small. */
@@ -81,12 +81,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .strip .falling { height: 34cqw; }
 .demo .keys { touch-action: pan-y; }
 .playback { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(16 18 20 / 0.72); color: #fff; }
-.demo .playback:focus-visible { outline-color: #14171a; }
+.demo .playback:focus-visible { outline-color: #161618; }
 @media (hover: hover) { .demo.ready .playback:not(:focus-visible) { opacity: 0; } .demo.ready:hover .playback { opacity: 1; } }
 .try { margin-top: 20px; }
 .how-to { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px clamp(24px, 3.5vw, 56px); margin-top: clamp(28px, 3vw, 40px); font-weight: 600; }
 .how-to li { display: flex; align-items: center; gap: 12px; }
-.how-to b { display: grid; place-items: center; width: 30px; height: 46px; padding-top: 14px; border-radius: 0 0 5px 5px; background: #fff; color: #14171a; font-size: 0.9375rem; line-height: 1; }
+.how-to b { display: grid; place-items: center; width: 30px; height: 46px; padding-top: 14px; border-radius: 0 0 5px 5px; background: #fff; color: #161618; font-size: 0.9375rem; line-height: 1; }
 
 /* The parts under it */
 .highlights { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 5vw, 72px) clamp(20px, 3vw, 40px); padding-block: clamp(72px, 7.8vw, 112px); }
@@ -146,14 +146,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .choir button:nth-child(n + 9) { display: none; }
 }
 
-/* The same lamp as in the app. */
-.first { background: radial-gradient(70% 62% at 50% -4%, #2d3640, #1a1e23 46%, transparent), #0c0e10; } .first::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 140px; background: linear-gradient(transparent, var(--paper)); }
-.bursts i { opacity: 0.55; } .demo { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 40px 90px -20px rgb(0 0 0 / 0.8), 0 0 140px -20px rgb(214 230 255 / 0.22); }
-.first .button.primary, .last .button.primary { box-shadow: 0 0 44px -6px rgb(255 255 255 / 0.4); }
-.last { background: radial-gradient(60% 90% at 50% 100%, #2a323b, transparent), var(--paper); } .page-head { background: radial-gradient(60% 120% at 30% -10%, #2a323b, transparent), var(--paper); }
-/* Buttons are made like piano keys, as in the app. */
-.button { transition: transform 0.36s cubic-bezier(0.3, 1.9, 0.5, 1), box-shadow 0.36s cubic-bezier(0.3, 1.9, 0.5, 1); border: 0; background: linear-gradient(#3a424c, #2c333b); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.16), 0 4px 0 #0d0f12, 0 10px 14px -4px rgb(0 0 0 / 0.5); } .button:hover { background: linear-gradient(#454e59, #363e47); }
-.first .button:not(.primary) { background: linear-gradient(#3a424c, #2c333b); color: #fff; } .first .button:not(.primary):hover { background: linear-gradient(#454e59, #363e47); }
-.button.primary, .first .button.primary, .last .button.primary { background: linear-gradient(#fff 30%, #e4e9ef); color: #14171a; box-shadow: inset 0 2px 0 #fff, 0 4px 0 #9aa5b1, 0 8px 34px -2px rgb(214 230 255 / 0.36); } .button.primary:hover { background: linear-gradient(#fff 60%, #eef2f6); }
-.button:active, .first .button.primary:active, .last .button.primary:active { transform: translateY(4px); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.3), 0 0 0 #0d0f12; transition-duration: 0.05s; }
+/* Calm, as in the app: one ground, and only the main button and the keys have depth. */
+.first, .last, .page-head { background: var(--paper); } .bursts { display: none; }
+.demo { box-shadow: 0 0 0 1px #242427; }
+.button, .on-color .button { min-height: 48px; border: 0; background: #222225; color: #fff; transition: transform 0.25s cubic-bezier(0.3, 1.7, 0.5, 1), background-color 0.2s; } .button:hover, .on-color .button:hover { background: #2c2c30; } .button:active { transform: scale(0.97); transition-duration: 0.04s; }
+.button.primary, .on-color .button.primary { background: #f4f4f5; color: #141415; box-shadow: inset 0 -4px 0 #cfcfd4; } .button.primary:hover, .on-color .button.primary:hover { background: #fff; } .button.primary:active { transform: translateY(3px); box-shadow: inset 0 -1px 0 #cfcfd4; }
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } }

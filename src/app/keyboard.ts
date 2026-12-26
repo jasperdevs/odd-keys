@@ -19,7 +19,8 @@ export function place(midi: number): { left: number; width: number } {
 }
 
 export interface Light { midi: number; hand?: Hand; finger?: number; label?: string }
-export interface Zone { label: string; about?: string; main?: boolean; run: () => void; id?: string }
+/** A quiet one only changes a setting. */
+export interface Zone { label: string; about?: string; main?: boolean; quiet?: boolean; run: () => void; id?: string }
 
 export class Keyboard {
   readonly root = el("div", { class: "keyboard" });
@@ -107,7 +108,7 @@ export class Keyboard {
   zones(zones: Zone[]) {
     this.zoneRow.hidden = !zones.length;
     this.root.classList.toggle("choosing", zones.length > 0);
-    this.zoneRow.replaceChildren(...zones.map((zone) => el("button", { type: "button", class: `zone ${zone.main ? "main" : ""}`, onclick: zone.run }, el("b", {}, zone.label), zone.about ? el("small", {}, zone.about) : null)));
+    this.zoneRow.replaceChildren(...zones.map((zone) => el("button", { type: "button", class: `zone ${zone.main ? "main" : zone.quiet ? "quiet" : ""}`, onclick: zone.run }, el("b", {}, zone.label), zone.about ? el("small", {}, zone.about) : null)));
     this.zoneRow.style.setProperty("--count", String(zones.length));
     const { left, wide } = this.ends;
     this.zoneRow.style.paddingInline = wide > 0.99 ? "" : `${left * 100}% ${(1 - left - wide) * 100}%`;
