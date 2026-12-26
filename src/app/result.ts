@@ -45,14 +45,16 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
     cells.push(el("div", { class: inside ? "worst" : "" }, el("b", {}, String(barName(score, bar))), el("span", { class: "fill" }, el("i", { style: `width:${all ? Math.max(0, 1 - trouble / all) * 100 : 100}%` }))));
   }
   stage.show("own", el("div", { class: "result" },
-    el("div", { class: "accuracy" }, el("span", {}, "Accuracy"), el("strong", {}, `${accuracy}%`), el("p", {}, "Rating ", el("b", {}, `${result.rating} ${signed(result.change)}`))),
+    el("div", { class: "accuracy" }, el("span", {}, "Accuracy"), el("strong", {}, `${accuracy}%`), // A rating that fell helps nobody here. It stands on the page "You".
+      result.change > 0 ? el("p", {}, "Rating ", el("b", {}, `${result.rating} ${signed(result.change)}`)) : ""),
     el("div", { class: "how" },
       el("p", {}, el("b", {}, "Notes"), el("span", {}, `${outcome.right} of ${outcome.notes}${outcome.wrong ? `, and ${outcome.wrong} extra ${outcome.wrong === 1 ? "key" : "keys"}` : ""}`)),
       el("span", { class: "fill" }, el("i", { style: `width:${(outcome.right / Math.max(1, outcome.notes)) * 100}%` })),
-      el("p", {}, el("b", {}, "Rhythm"), el("span", {}, `${onTime} on time, ${outcome.early} early, ${outcome.late} late`)),
+      // Rhythm and length only show up when there is something to do about them.
+      ...(outcome.rhythm >= 0.85 ? [] : [el("p", {}, el("b", {}, "Rhythm"), el("span", {}, `${onTime} on time, ${outcome.early} early, ${outcome.late} late`)),
       el("div", { class: "timing" }, el("em", { style: `width:${outcome.close * 100}%` }), ...outcome.offs.map((off) => el("i", { style: `left:${50 + Math.max(-1, Math.min(1, off)) * 47}%` }))),
-      el("p", { class: "ends" }, el("span", {}, "early"), el("span", {}, "on the beat"), el("span", {}, "late")),
-      outcome.held !== null ? el("p", {}, el("b", {}, "Length"), el("span", {}, outcome.held > 0.85 ? "Held as long as written" : `${Math.round(outcome.held * 100)}% held long enough`)) : ""),
+      el("p", { class: "ends" }, el("span", {}, "early"), el("span", {}, "on the beat"), el("span", {}, "late"))]),
+      outcome.held !== null && outcome.held <= 0.85 ? el("p", {}, el("b", {}, "Length"), el("span", {}, `${Math.round(outcome.held * 100)}% held long enough`)) : ""),
     ...(cells.length > 1 ? [el("h2", {}, "Bar by bar"), el("div", { class: "bars" }, ...cells)] : [])));
   // Always at the same place: hear it on the far left, then back a step, the same again, and on to the right.
   const slow = !good && !enough && tooFast;

@@ -9,6 +9,7 @@ import "../tokens.css";
 import "../piano.css";
 import "./app.css";
 import "./look.css";
+import "./keys.css";
 import { pack, unpack, type Copy } from "./backup.ts";
 import { merge, mergeFiles } from "./merge.ts";
 import { canKeep, chooseNew, chooseOld, fileName, keepSafe, unlink, wake } from "./safe.ts";
@@ -46,7 +47,6 @@ import { face } from "./teacher.ts";
 import { voice } from "./voice.ts";
 import { badge, follow } from "./xp.ts";
 import nameCode from "../../assets/logo/oddkeys-name.svg?raw";
-import burstCode from "../../public/assets/burst.svg?raw";
 
 const name = () => { const drawing = svg(nameCode); drawing.classList.add("name"); return drawing; };
 const app = document.getElementById("app")!;
@@ -274,7 +274,7 @@ async function browse(mine: Scope, rows: HTMLElement[], start: number, act: stri
   if (at) rows[at]?.scrollIntoView({ block: "center" }); else stage.page.scrollTop = 0;
   for (;;) {
     const title = rows[at]?.dataset.title ?? "";
-    const chosen = await stage.choose(mine, [...extras, { label: "Back one" }, { label: act, about: title, main: true }, { label: "Forward one" }, ...(jumps ? [{ label: "Next part" }] : [])]) - extras.length;
+    const chosen = await stage.choose(mine, [...extras, { label: "Previous" }, { label: act, about: title, main: true }, { label: "Next" }, ...(jumps ? [{ label: "Next part" }] : [])]) - extras.length;
     if (chosen < 0) return go(extras[chosen + extras.length].to);
     if (chosen === 0) choose(at - 1);
     if (chosen === 2) choose(at + 1);
@@ -283,9 +283,8 @@ async function browse(mine: Scope, rows: HTMLElement[], start: number, act: stri
   }
 }
 
-const burst = () => svg(`<svg viewBox="96 149 832 725" aria-hidden="true">${/<path[^>]*>/.exec(burstCode)![0].replace(/fill="#[^"]*"/, 'fill="currentColor"')}</svg>`);
 const card = (to: string, title: string, about: string, art: Node | string) => el("a", { class: "extra", href: to, "data-title": title }, el("b", {}, title), el("small", {}, about), art);
-const row = (to: string, title: string, about: string, side: (Node | string)[], state = "") => el("a", { href: to, class: `row ${state}`, "data-title": title }, el("span", { class: "sign" }, burst(), state === "done" ? icons.check() : ""), el("span", { class: "what" }, el("b", {}, title), el("small", {}, about)), el("span", { class: "side" }, ...side));
+const row = (to: string, title: string, about: string, side: (Node | string)[], state = "") => el("a", { href: to, class: `row ${state}`, "data-title": title }, el("span", { class: "tick" }, state === "done" ? icons.check() : ""), el("span", { class: "what" }, el("b", {}, title), el("small", {}, about)), el("span", { class: "side" }, ...side));
 
 async function course(mine: Scope) {
   layout("list");

@@ -2,6 +2,7 @@ import "@fontsource-variable/onest";
 import "../tokens.css";
 import "../piano.css";
 import "./site.css";
+import "../app/keys.css?site";
 import { el, svg } from "../app/dom.ts";
 import { input } from "../app/input.ts";
 import { sound } from "../app/sound.ts";

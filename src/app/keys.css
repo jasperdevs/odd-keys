@@ -1,0 +1,44 @@
+/* How a key looks, on the large and on the small piano, in the app and on the website. It loads last.
+   A key is two pieces: a body, whose front edge you see, and the top on it. Pressed, the top comes down over the edge. No outlines: the gaps and one soft shadow are enough. */
+:root {
+  --key-top: #f3f3f4; --key-edge: #bfbfc4; --key-shade: #dcdce0;
+  --sharp-top: #2b2b2f; --sharp-shade: #131315; --sharp-edge: #050506;
+  --lit-top: #ffffff; --lit-shade: #ffffff; --lit-edge: #d2d2d7; --rest-top: #a9a9af; --rest-shade: #97979d; --rest-edge: #77777d;
+  --good-top: #34d06a; --good-shade: #7beba1; --good-edge: #1f9c4c;
+  --bad-top: #ff5a4f; --bad-shade: #ff8b82; --bad-edge: #c23b32;
+}
+.key, .big-key { --top: var(--key-top); --shade: var(--key-shade); --edge: var(--key-edge); --front: 12px; --round: 10px; isolation: isolate; border: 0 !important; background: var(--edge) !important; box-shadow: none; filter: none !important; }
+.key::after, .big-key::after { content: "" !important; position: absolute; z-index: -1; inset: 0 0 var(--front); border-radius: 0 0 var(--round) var(--round); background: linear-gradient(var(--shade), var(--top) 38%); transition: inset 0.2s cubic-bezier(0.3, 1.7, 0.5, 1); pointer-events: none; }
+.key.down::after, .big-key.down::after { transition-duration: 0.03s; }
+:is(.key, .big-key).black { --top: var(--sharp-top); --shade: var(--sharp-shade); --edge: var(--sharp-edge); }
+:is(.key, .big-key).lit { --top: var(--lit-top); --shade: var(--lit-shade); --edge: var(--lit-edge); }
+:is(.key, .big-key).good { --top: var(--good-top); --shade: var(--good-shade); --edge: var(--good-edge); }
+:is(.key, .big-key).wrong { --top: var(--bad-top); --shade: var(--bad-shade); --edge: var(--bad-edge); }
+
+/* While there is a key to press, that one stays white and the others step back into the dark. So the only colors are green and red. */
+:is(.closeup, .keys):has(.lit) :is(.key, .big-key).white:not(.lit, .good, .wrong) { --top: var(--rest-top); --shade: var(--rest-shade); --edge: var(--rest-edge); }
+.black.lit { --top: #ffffff; --shade: #ffffff; --edge: #b9b9bf; }
+
+/* Large keys */
+.closeup { --gap: 3px; container-type: size; clip-path: inset(0 -24px -24px); }
+.closeup::before, .fall .closeup::before { content: none; }
+.big-key { gap: clamp(3px, 2cqh, 8px); }
+.big-key.white { padding-bottom: calc(var(--front) + clamp(6px, 3.4cqh, 14px)); border-radius: 0 0 12px 12px; margin-left: 1.5px; }
+.big-key.black { --front: 9px; --round: 5px; height: 57%; padding-bottom: calc(var(--front) + 8px); border-radius: 0 0 7px 7px; box-shadow: 0 3px 7px rgb(0 0 0 / 0.38); clip-path: inset(0 -10px -12px); }
+.big-key.black::after { left: 3px; right: 3px; box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.14); }
+.big-key.down { --front: 4px; } .big-key.white.down { padding-bottom: calc(4px + clamp(6px, 3.4cqh, 14px)); } .big-key.black.down { --front: 3px; }
+.big-key .letter { color: #3a3a3e; font-size: clamp(1rem, min(12cqh, var(--big) * 0.24), 1.75rem); line-height: 1; } .big-key.black:not(.lit, .good, .wrong) .letter { color: #fff; } .big-key.black .letter { font-size: clamp(0.875rem, calc(var(--big) * 0.17), 1.25rem); }
+.big-key:is(.lit, .good, .wrong) .letter { color: #101012; }
+.big-key.lit .tag { width: min(60px, 20cqh, var(--big) * 0.5); font-size: min(2rem, 11.5cqh, var(--big) * 0.27); box-shadow: none; background-image: none; }
+.big-key.lit.left-hand.white .tag { box-shadow: inset 0 0 0 0.14em #141415; }
+.beside .big-key.white.good { box-shadow: 0 4px 22px rgb(52 208 106 / 0.4); } .beside .big-key.white.wrong { box-shadow: 0 4px 22px rgb(255 90 79 / 0.36); }
+
+/* The small piano */
+.keys { background: #0a0a0b; }
+.key { --front: 5px; --round: 3px; }
+.key.white { height: calc(100% - 3px); padding-bottom: 12px; border-radius: 0 0 4px 4px; box-shadow: inset 1px 0 0 #0a0a0b; } .key.white::after { left: 1px; }
+.key.black { --front: 5px; --round: 2px; border-radius: 0 0 3px 3px; box-shadow: 0 2px 3px rgb(0 0 0 / 0.35); clip-path: none; } .key.black::after { left: 1px; right: 1px; }
+.key.down { --front: 1px; } .key.white.down { height: calc(100% - 3px); } .key.black.down { height: 61%; --front: 2px; }
+.key.black.down:not(.lit, .good, .wrong) { --top: #55555b; } .key.white.down:not(.lit, .good, .wrong) { --top: #d9d9dd; }
+@media (prefers-reduced-motion: reduce) { .key::after, .big-key::after { transition: none; } }
+.key.white .letter { color: #5f5f65; } .keys:has(.lit) .key.white:not(.lit, .good, .wrong) .letter { color: #2c2c30; }

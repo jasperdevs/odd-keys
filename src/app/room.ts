@@ -62,7 +62,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     let again = false;
     const asking = () => { stage.onMenu = () => { back = true; life.end(); }; };
     stage.clear();
-    stage.say(score.title, message || (score.written ? "Choose with the keys. The lowest key leaves." : "Your file has no sheet music, so the notes fall. The lowest key leaves."), message);
+    stage.say(score.title, message || (score.written ? "Choose with the keys. The lowest key goes back." : "Your file has no sheet music, so the notes fall. The lowest key leaves."), message);
     lay({ score, hands: hands[hand], from, to, fingers: true, view: "sheet" });
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };
@@ -75,7 +75,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         { label: settings.band ? "Band on" : "Band off", quiet: true },
         { label: "Listen", main: main === 3 },
         { label: "At my pace", main: main === 4 },
-        { label: "Fix a bit", about: "Again and again" },
+        { label: "Loop a part", about: "Again and again" },
         { label: "With the beat", main: main === 6 },
       ], { calm: main === 6 });
       message = "";

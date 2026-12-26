@@ -84,7 +84,7 @@ export const signsOnPage: Unit = {
         { do: "say", title: "Slow enough to be right", text: "If you play a mistake five times, you learn the mistake. Go so slowly that it is right, and then a little faster." },
         { do: "ask", title: "You have 30 minutes. What helps more?", answers: ["One piece for 30 minutes", "Three things for 10 minutes each"], right: 1, why: "Changing between things feels harder, but more of it stays until tomorrow." },
         { do: "say", title: "Stop while it is still good", text: "A little each day beats a long evening. Your brain goes on working on it while you sleep." },
-        { do: "say", title: "OddKeys does this with you", text: "In each song, Fix a bit repeats the hard bars. Hear yourself shows what your ears missed while your hands were busy." },
+        { do: "say", title: "OddKeys does this with you", text: "In each song, Loop a part repeats the hard bars. Hear yourself shows what your ears missed while your hands were busy." },
       ],
     },
     {

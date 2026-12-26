@@ -72,15 +72,18 @@ export class Falling {
     const scale = height / (Math.min(this.span, Math.max(4, height / 26)) * QUARTER);
     pen.lineWidth = 1;
     pen.strokeStyle = lineColor;
-    for (const line of this.barLines) {
+    // Over the large keys bar lines would only be one more thing to wonder about.
+    if (onPiano === this.place) for (const line of this.barLines) {
       const y = Math.round(height - (line - this.at) * scale) + 0.5;
       if (y < 0 || y > height) continue;
       pen.beginPath(); pen.moveTo(0, y); pen.lineTo(width, y); pen.stroke();
     }
-    const small = Math.max(11, Math.min(30, onPiano === this.place ? (width / 52) * 0.6 : width / 34));
+    const small = onPiano === this.place ? Math.max(11, Math.min(30, (width / 52) * 0.6)) : Math.max(16, Math.min(30, width / 34));
     pen.font = `600 ${small}px "Onest Variable", system-ui, sans-serif`;
     pen.textAlign = "center";
     pen.textBaseline = "alphabetic";
+    // What comes next is bright, and what comes later waits.
+    const next = Math.min(...this.notes.filter((note) => !this.done.has(note.id) && !this.quiet.has(note.id) && note.start >= this.at - 1).map((note) => note.start));
     for (const note of this.notes) {
       const bottom = height - (note.start - this.at) * scale;
       const top = bottom - note.ticks * scale + 3;
@@ -91,7 +94,7 @@ export class Falling {
       const other = this.quiet.has(note.id);
       // A block that was hit stays green for as long as you hold it.
       const alight = !other && this.done.has(note.id) && input.held.has(note.midi) && bottom >= height - 4;
-      pen.globalAlpha = alight ? 1 : this.done.has(note.id) ? 0.25 : other ? 0.35 : 1;
+      pen.globalAlpha = alight ? 1 : this.done.has(note.id) ? 0.2 : other ? 0.3 : note.start > next ? 0.6 : 1;
       pen.beginPath();
       pen.roundRect(x, top, w, Math.max(6, bottom - top), Math.min(11, w / 4, Math.max(6, bottom - top) / 2.4));
       // Light from above, like on the keys.

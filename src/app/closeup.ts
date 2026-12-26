@@ -2,7 +2,7 @@
 import { glow } from "./glow.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
-import type { Light } from "./keyboard.ts";
+import { shift, type Light } from "./keyboard.ts";
 import { isBlack, letterOf, pretty } from "./score.ts";
 
 export class Closeup {
@@ -33,7 +33,7 @@ export class Closeup {
     this.root.style.setProperty("--whites", String(whites.length));
     this.root.replaceChildren(...all.map((midi) => {
       const before = whites.filter((white) => white < midi).length;
-      const key = el("div", { class: `big-key ${isBlack(midi) ? "black" : "white"}`, style: isBlack(midi) ? `left:calc(${before} * var(--big) - var(--big) * 0.29)` : `left:calc(${before} * var(--big))` }, el("span", { class: "tag" }), el("span", { class: "letter" }));
+      const key = el("div", { class: `big-key ${isBlack(midi) ? "black" : "white"}`, style: isBlack(midi) ? `left:calc(${before} * var(--big) - var(--big) * ${(0.29 - shift[midi % 12]).toFixed(2)})` : `left:calc(${before} * var(--big))` }, el("span", { class: "tag" }), el("span", { class: "letter" }));
       this.keys.set(midi, key);
       return key;
     }));
@@ -45,7 +45,7 @@ export class Closeup {
     const all = [...this.keys.keys()];
     const whites = all.filter((one) => !isBlack(one));
     const before = whites.filter((one) => one < midi).length;
-    return isBlack(midi) ? { left: (before - 0.29) / whites.length, width: 0.58 / whites.length } : { left: before / whites.length, width: 1 / whites.length };
+    return isBlack(midi) ? { left: (before - 0.29 + shift[midi % 12]) / whites.length, width: 0.58 / whites.length } : { left: before / whites.length, width: 1 / whites.length };
   };
   get whites() { return [...this.keys.keys()].filter((one) => !isBlack(one)).length; }
   clear() { this.keys.clear(); this.root.replaceChildren(); }

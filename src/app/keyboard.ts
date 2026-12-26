@@ -10,11 +10,11 @@ const WHITES = 52;
 const whiteAt: number[] = [];
 { let count = 0; for (let midi = 0; midi <= LAST; midi++) { whiteAt[midi] = count; if (midi >= FIRST && !isBlack(midi)) count++; } }
 
+/** As on a real piano, black keys are not quite in the middle between the white ones. In widths of a white key. */
+export const shift: Record<number, number> = { 1: -0.09, 3: 0.09, 6: -0.11, 8: 0, 10: 0.11 };
 /** Where a key is, as a share of the whole width. */
 export function place(midi: number): { left: number; width: number } {
   if (!isBlack(midi)) return { left: whiteAt[midi] / WHITES, width: 1 / WHITES };
-  // As on a real piano, black keys are not quite in the middle between the white ones.
-  const shift: Record<number, number> = { 1: -0.09, 3: 0.09, 6: -0.11, 8: 0, 10: 0.11 };
   return { left: (whiteAt[midi] - 0.29 + shift[midi % 12]) / WHITES, width: 0.58 / WHITES };
 }
 

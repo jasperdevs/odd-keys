@@ -1,4 +1,4 @@
-/** Fix a bit: you pick the bars, first without the beat, and then again and again, faster as soon as it goes well. */
+/** Loop a part: you pick the bars, first without the beat, and then again and again, faster as soon as it goes well. */
 import { slowestFor } from "./adapt.ts";
 import { moved, nextSpeed } from "./bits.ts";
 import { barName, beatMode, lay, waitMode, type Part } from "./practice.ts";
