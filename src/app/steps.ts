@@ -1,4 +1,7 @@
 /** The kinds of things a lesson is made of, and how each one runs. A step ends when it is done right, never by a mistake. */
+import { place } from "./hands.ts";
+import { saw } from "./place.ts";
+import { handAt, moveTo, type Fingers } from "./hand.ts";
 import { effort } from "./effort.ts";
 import { chordOf } from "./chords.ts";
 import { keepFirst } from "./firsts.ts";
@@ -179,6 +182,8 @@ function aloud(step: Exclude<Step, { do: "learn" }>): string {
   }
 }
 
+/** Every key that a finger lies on. */
+const onKeys = (hands: Fingers[]) => [...new Set(hands)].flat().filter((midi): midi is number => midi !== null && midi >= FIRST && midi <= LAST);
 const lettersOf = (keys: string) => words(keys).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), /[A-G]b/.test(keys))));
 /** The letters stay for the second round and go for the third. */
 const fromMemory = (step: Extract<Step, { do: "press" }>) => !!step.dark && (!!step.once || (step.round?.at ?? 0) > 1);
@@ -203,6 +208,12 @@ function byEar(step: Step): Step {
 export async function run(given: Step, scope: Scope): Promise<More> {
   const step = input.listening ? byEar(given) : given;
   stage.clear();
+  const { music, bars } = step as { music?: Music; bars?: [number, number] };
+  // Reading at sight is about finding the place yourself.
+  if ((step.do === "play" || step.do === "beat" && !step.anyKey || step.do === "fix") && music && !step.check && !/yourself/i.test(step.text ?? "")) {
+    const score = musicOf(music);
+    if (await place(scope, score, step.hands ?? handsOf(score), bars ? bars[0] - 1 : 0, bars ? bars[1] - 1 : score.bars.length - 1)) stage.clear();
+  }
   went.well = true;
   went.missed = [];
   went.asked = null;
@@ -212,7 +223,13 @@ export async function run(given: Step, scope: Scope): Promise<More> {
 
   switch (step.do) {
     case "say": {
-      if (step.light) { if (!step.sheet) stage.zoom(step.light.map(keyOf).map((one) => (typeof one === "number" ? one : one.midi))); stage.light(step.light.map(keyOf)); }
+      if (step.light) {
+        const lights = step.light.map(keyOf).map((one) => (typeof one === "number" ? { midi: one } : one) as Light);
+        const side = lights[0].hand ?? "r", [hand] = lights.length > 2 && !step.sheet && !step.picture ? handAt(lights, side) : [];
+        if (!step.sheet) stage.zoom([...lights.map(({ midi }) => midi), ...onKeys(hand ? [hand] : [])], false, undefined, !!hand);
+        stage.light(lights);
+        if (hand) stage.closeup.hold(hand, side, lights.map(({ finger }) => finger!));
+      }
       if (step.sheet) { stage.show("sheet"); const score = musicOf(step.sheet); stage.sheet.draw(score, { hands: handsOf(score), names: step.names, fingers: step.fingers, ...explained(), ...(step.plain ? { time: false } : {}) }); stage.sheet.still(); }
       if (step.picture) stage.show("own", pictureOf(step.picture));
       if (step.play) {
@@ -230,14 +247,23 @@ export async function run(given: Step, scope: Scope): Promise<More> {
     case "press": {
       const parts = words(step.keys).map((word) => word.split("/"));
       const lights = parts.map(([name, finger]) => ({ midi: midiOf(name), hand: step.hand, finger: finger ? Number(finger) : undefined }));
-      stage.zoom(lights.map(({ midi }) => midi), /[A-G]b/.test(step.keys));
-      const alone = fromMemory(step);
+      // Two keys with both hands: the lower one is for the left.
+      const pair = step.together && !step.hand && lights.length === 2 && lights.every(({ finger }) => finger) && lights[0].midi < lights[1].midi;
+      if (pair) { lights[0].hand = "l"; lights[1].hand = "r"; }
+      const two = pair ? lights.map((one) => handAt([one], one.hand!)[0]) : [];
+      const alone = fromMemory(step), hands = step.hand && !alone ? handAt(lights, step.hand) : [];
+      stage.zoom([...lights.map(({ midi }) => midi), ...onKeys([...hands, ...two])], /[A-G]b/.test(step.keys), undefined, hands.length + two.length > 0);
+      if (!alone) two.forEach((fingers, i) => stage.closeup.hold(fingers, i ? "r" : "l"));
       if (alone) stage.bare();
+      if (hands.length) { stage.closeup.hold(hands[0], step.hand); saw([{ side: step.hand!, fingers: hands[hands.length - 1], first: [], key: 0 }]); }
       if (step.together) { await holdAll(scope, lights, step.dark); return; }
       for (const [i, light] of lights.entries()) {
         stage.count(i, lights.length);
         went.asked = parts[i].join("/");
-        await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: /[A-G]b/.test(step.keys), aloud: alone ? undefined : `${pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))}${i === 0 && light.finger ? `, finger ${light.finger}` : ""}` });
+        const moves = i > 0 && hands[i] !== hands[i - 1];
+        if (hands.length) stage.closeup.hold(hands[i], step.hand);
+        if (moves && !step.dark) stage.tell(moveTo(lights[i - 1], light, step.hand!, pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))));
+        await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: /[A-G]b/.test(step.keys), aloud: alone ? undefined : `${pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))}${(i === 0 || moves) && light.finger ? `, finger ${light.finger}` : ""}` });
         stage.tell("");
       }
       stage.count(lights.length, lights.length);
@@ -729,11 +755,13 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
 async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
   const notes = words(step.keys).map((word) => word.split("/")).map(([name, finger]) => ({ midi: midiOf(name), finger: Number(finger) }));
   const joined = step.how === "joined";
-  stage.zoom(notes.map(({ midi }) => midi));
+  const side = step.hand ?? "r", hands = handAt(notes, side);
+  stage.zoom([...notes.map(({ midi }) => midi), ...onKeys(hands)], false, undefined, hands.length > 0);
   let at = 0;
   let before: { midi: number; down: number; up: number } | null = null;
   const show = () => {
     stage.count(at, notes.length);
+    if (notes[at] && hands.length) stage.closeup.hold(hands[at], side);
     stage.light(notes[at] ? [{ midi: notes[at].midi, finger: notes[at].finger, hand: step.hand }] : []);
     stage.wants = { kind: "keys", keys: notes[at] ? [notes[at].midi] : [], together: false, short: !joined, smooth: joined };
   };

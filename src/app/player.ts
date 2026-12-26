@@ -1,4 +1,5 @@
 /** Runs a lesson from the first step to the last, and everything around it. */
+import { forget } from "./hands.ts";
 import { effort } from "./effort.ts";
 import { has } from "./compose.ts";
 import { barsTaught, lettersTaught, nextLesson, notesMet, readable } from "./taught.ts";
@@ -72,6 +73,7 @@ const first = (lesson: Lesson) => progress.from > 0 && lesson.id === units[progr
 const claimed = () => units.slice(0, progress.from).flatMap((unit) => unit.lessons).filter((one) => !progress.lessons[one.id] && !one.song && checkOf(stepsOf(one))).reverse();
 
 export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promise<After> {
+  forget();
   // At the end comes something that was made only for you, from what went wrong lately.
   const free = ["warm-up", "for-you", "catch-up"].includes(lesson.id);
   const mine = free ? null : tailored(1, lesson)[0];

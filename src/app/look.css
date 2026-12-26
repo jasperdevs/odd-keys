@@ -322,3 +322,6 @@ html:root { --column: 1044px; --party-0: #34d06a; --party-1: #ffffff; --party-2:
 /* Title at the top, its state at the bottom, on every size of screen. */
 .octave .lesson-keys { padding-left: 0; border: 0; } .octave .lesson-keys .lesson-key { flex-direction: column; justify-content: flex-start; align-items: flex-start; text-align: left; } .octave .lesson-key b { order: 0; margin: 0; } .octave .lesson-key .sign { order: 1; margin: auto 0 0; } .octave .lesson-key small { order: 2; margin-top: auto; } .octave .lesson-key .sign + b + small, .octave .lesson-key .sign ~ small { margin-top: 0; } .octave .lesson-key .sign[style], .octave .lesson-key:not(.done, .next):not([aria-current]) small { margin-top: auto; }
 .octave .lesson-keys .lesson-key { flex-wrap: nowrap; align-content: normal; }
+
+/* On a narrow screen the small piano scrolls, but the buttons stay where you see them. */
+@media (max-width: 1059px) { .zones { position: sticky; } }

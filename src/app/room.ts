@@ -1,4 +1,5 @@
 /** The room where you practice one song: which part, which hand, how fast. The keys choose, so your hands stay on the piano. */
+import { forget, place } from "./hands.ts";
 import { fixBars, named, pickBars } from "./fix.ts";
 import { barName, beatMode, hearBoth, lay, listen, replay, review, waitMode } from "./practice.ts";
 import { firstOf, keepFirst } from "./firsts.ts";
@@ -21,6 +22,7 @@ const speeds = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 
 export async function room(written: Score, scope: Scope, top: Top): Promise<void> {
   let score = written;
+  forget();
   /** The left hands that this song can have. Only with chord letters there is a choice. */
   const styles = lefts.map((one) => ({ ...one, score: withLeft(written, one.id) })).filter((one) => one.score);
   let style: Left = "written";
@@ -122,6 +124,8 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           else await listen(life, { ...about, speed: speeds[speed] });
           main = 4;
         }
+        // Where the hands go, the first time in this song and whenever that changes.
+        if (chosen > 3 && await place(life, score, hands[hand], from, to)) { stage.clear(); stage.menuKey(true); stage.say(score.title, part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "", ""); }
         if (chosen === 4) {
           const outcome = await waitMode(life, { ...about, help: score.written ? "stuck" : "lit" });
           did("song");

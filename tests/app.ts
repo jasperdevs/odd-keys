@@ -5,7 +5,9 @@ import { preview } from "vite";
 import { lessons } from "../src/content/course.ts";
 import { acoustic, open, silence, robot } from "./pretend.ts";
 
-const server = await preview({ ...(process.env.BUILT ? { build: { outDir: process.env.BUILT } } : {}), preview: { port: 5280 }, logLevel: "error" });
+// Most checks are about something else, so the screen that shows where the hands go stays away.
+process.env.PLACES = "0";
+const server = await preview({ ...(process.env.BUILT ? { build: { outDir: process.env.BUILT } } : {}), preview: { port: 5280 + 10 * Number(process.env.PART?.[0] ?? 0) }, logLevel: "error" });
 const address = `${server.resolvedUrls!.local[0]}play/`;
 /** Windows speaks for the browser, so muting the browser doesn't silence the teacher. No test may ever talk to somebody who sits at this computer. */
 const browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : "chrome", headless: true, args: ["--mute-audio", "--disable-speech-api"] });
@@ -466,7 +468,7 @@ const checks: Record<string, () => Promise<void>> = {
     assert.equal(await bright(), false);
   },
   async "a click on the small piano gives light too, while the large keys are there"() {
-    const page = await start("#lesson/reach", { welcomed: true, open: { reach: 1 } });
+    const page = await start("#lesson/reach", { welcomed: true, open: { reach: 2 } });
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
     const at = await page.evaluate(() => { const box = document.querySelectorAll(".keys .key")[(window as any).oddkeys.stage.wants.keys[0] - 21].getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.bottom - 12, top: box.top }; });
     await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.waitForTimeout(400);
@@ -475,6 +477,29 @@ const checks: Record<string, () => Promise<void>> = {
     assert.ok(light.top >= light.large, "it doesn't cover the large keys");
     await page.mouse.up(); await page.waitForTimeout(700);
     assert.equal(await page.locator(".beam").count(), 0);
+  },
+  async "a hand on the keys shows where each finger goes, and moves when yours has to"() {
+    const page = await start("#lesson/reach", { welcomed: true, open: { reach: 4 } });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    // Every fingertip stands on the key that it plays.
+    const tip = (finger: number) => page.evaluate((finger) => { const box = [...document.querySelectorAll(".hand text")][finger - 1].getBoundingClientRect(), x = box.left + box.width / 2; return [...document.querySelectorAll(".big-key.white")].find((key) => { const own = key.getBoundingClientRect(); return x > own.left && x < own.right; })?.textContent; }, finger);
+    assert.equal(await tip(1), "1C"); assert.equal(await tip(5), "G");
+    for (const midi of [60, 62, 64]) { await page.waitForFunction((midi) => (window as any).oddkeys.stage.wants.keys?.[0] === midi, midi); await press(page, midi); }
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.keys?.[0] === 67); await page.waitForTimeout(1000);
+    assert.equal(await tip(1), "1G"); assert.equal(await tip(3), "B"); assert.equal(await tip(5), "D");
+    assert.match(await page.locator(".note").innerText(), /Move your hand. The thumb goes on G/);
+  },
+  async "before a song you see where both hands go, once, and only when it changes"() {
+    const page = await start("#song/mary-both", { welcomed: true, places: true });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.count > 5);
+    await page.getByRole("button", { name: "At my pace" }).click();
+    await title(page, "Put your hands here");
+    assert.match(await page.locator(".text").innerText(), /Left hand: little finger on C, thumb on G\..*Right hand: thumb on C, little finger on G\. Middle finger starts\./);
+    assert.equal(await page.locator(".hand text").count(), 10);
+    await page.waitForTimeout(500); await press(page, 60);
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    await page.getByRole("button", { name: /Start this over|Start over/ }).click(); await page.waitForTimeout(700);
+    assert.equal(await page.evaluate(() => (window as any).oddkeys.stage.wants.kind), "keys");
   },
   async "the light grows while a key is held, and a hard press gives more of it"() {
     const page = await start("#lesson/mary", { welcomed: true, open: { mary: 1 } });
@@ -551,7 +576,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => location.hash.startsWith("#lesson/"));
   },
   async "free playing ends by itself, and can be done again"() {
-    const page = await start("#lesson/black-tune", { welcomed: true, open: { "black-tune": 4 } });
+    const page = await start("#lesson/black-tune", { welcomed: true, open: { "black-tune": 5 } });
     await page.evaluate(() => (window as any).oddkeys.setRate(8));
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
     await press(page, 66);
@@ -997,9 +1022,9 @@ const one = async ([name, check]: [string, () => Promise<void>]) => {
 };
 /** These play in time, so nothing else may take the computer's attention. */
 const exact = /loop repeats|wrong time|microphone/;
-const all = Object.entries(checks).filter(([name]) => !process.argv[2] || name.includes(process.argv[2]));
+const all = Object.entries(checks).filter(([name]) => !process.argv[2] || name.includes(process.argv[2])).filter((_, i) => !process.env.PART || i % Number(process.env.PART[2]) === Number(process.env.PART[0]) - 1);
 const queue = all.filter(([name]) => !exact.test(name));
-await Promise.all(Array.from({ length: 8 }, async () => { for (let next = queue.shift(); next; next = queue.shift()) await one(next); }));
+await Promise.all(Array.from({ length: process.env.PART ? 4 : 8 }, async () => { for (let next = queue.shift(); next; next = queue.shift()) await one(next); }));
 for (const context of browser.contexts()) await context.close();
 for (const check of all.filter(([name]) => exact.test(name))) await one(check);
 for (const problem of problems) console.log(problem);

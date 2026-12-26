@@ -50,7 +50,7 @@ export function lineOf(pool: string[], moves: Moves, seen: Set<string>, fingers 
 }
 
 /** The same three notes from the bass staff, where they are above the lines. */
-export const bassPlaces: Record<string, string> = { C4: "on the first short line above the staff", D4: "right above the first short line", E4: "on the second short line above the staff" };
+export const bassPlaces: Record<string, string> = { C4: "on the first short line above the staff", D4: "right above the first short line", E4: "on the second short line above the staff", F4: "right above the second short line", G4: "on the third short line above the staff" };
 /** And from the treble staff, where they are below it. */
 export const treblePlaces: Record<string, string> = { B3: "right under the first short line below the staff", A3: "on the second short line below the staff", G3: "right under the second short line below the staff" };
 export interface OnStaff { key?: string }

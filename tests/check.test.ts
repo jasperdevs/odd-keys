@@ -111,7 +111,7 @@ test("notes above the bass staff are looked for above it", () => {
   // Steps above the top line of the bass staff, A3. The first short line is 2 steps above it.
   for (const [name, words] of Object.entries(bassPlaces)) {
     const above = "CDEFGAB".indexOf(name[0]) + 7 * Number(name[1]) - ("CDEFGAB".indexOf("A") + 21);
-    assert.ok(words.includes(["", "", "on the first short line", "right above the first short line", "on the second short line"][above]), `${name} is not ${words}`);
+    assert.ok(words.includes(["", "", "on the first short line", "right above the first short line", "on the second short line", "right above the second short line", "on the third short line"][above]), `${name} is not ${words}`);
   }
   // Every note above middle C that a lesson asks for in the bass clef needs these words.
   for (const lesson of lessons) for (const step of lesson.steps) if (step.do === "notes" && step.key === "bass") for (const name of step.pool.split(" ")) if (/[4-8]$/.test(name)) assert.ok(bassPlaces[name], `${lesson.id}: ${name}`);

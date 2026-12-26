@@ -15,7 +15,7 @@ export const readingLevels: ReadingLevel[] = [
   { about: "Five notes in steps", needs: "read-cg", hands: onC, line: { pool: "C4 D4 E4 F4 G4", moves: "steps" } },
   { about: "Steps and skips", needs: "read-skips", hands: onC, line: { pool: "C4 D4 E4 F4 G4", moves: "mixed" } },
   { about: "Four bars, with the beat", needs: "new-tunes", hands: onC, can: ["hot-cross-buns"], fits: right },
-  { about: "The left hand", needs: "bass-lines", hands: "Left little finger on the C below middle C.", line: { pool: "C3 D3 E3 F3 G3", moves: "mixed" } },
+  { about: "The left hand", needs: "bass-lines", hands: "Left little finger on the next C to the left of middle C.", line: { pool: "C3 D3 E3 F3 G3", moves: "mixed" } },
   { about: "Both hands", needs: "saints", hands: twoHands, can: hands, fits: (score) => both(score) && score.bars.length === 4 },
   { about: "Both hands, eight bars", needs: "sight-2", hands: twoHands, can: [...hands, "eighths", "first-waltz"], fits: (score) => both(score) && has8(score) && score.bars.length === 8 },
   { about: "With chords", needs: "mary-chords", hands: twoHands, can: more, fits: chords },

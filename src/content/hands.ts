@@ -14,7 +14,7 @@ export const leftHand: Unit = {
       id: "bass-fg", title: "The bass clef", about: "Its own two notes to hold on to", minutes: 5,
       steps: [
         { do: "say", title: "Another clef, another place", text: "This is the bass clef. It is for the lower half of the piano, mostly for your left hand. The lines look the same, but the notes on them have other names.", sheet: { left: "F3w" }, plain: true },
-        { do: "press", keys: "C3/5 F3/2 G3/1", hand: "l", title: "Place your left hand", text: "Little finger on the C below middle C. Finger 2 is on F, and the thumb is on G." },
+        { do: "press", keys: "C3/5 F3/2 G3/1", hand: "l", title: "Place your left hand", text: "Little finger on the next C to the left of middle C. Finger 2 is on F, and the thumb is on G." },
         { do: "say", title: "The two dots point at F", text: "A note on the line between the dots is F. Finger 2 plays it.", sheet: { left: "F3w" }, names: true, light: ["F3"] },
         { do: "say", title: "G is right above it", text: "In the space above the F line. Your thumb is on it.", sheet: { left: "F3h G3" }, names: true, light: ["F3", "G3"] },
         { do: "play", music: { left: "F3q/2 F3 G3/1 G3|F3/2 G3/1 F3/2 G3/1" }, help: "lit", names: true, view: "sheet", title: "F and G, with letters", text: "On the line, then in the space." },
@@ -103,7 +103,7 @@ export const bothHands: Unit = {
     {
       id: "rests", title: "One waits, one plays", about: "Rests, with two hands", minutes: 5,
       steps: [
-        { do: "beat", anyKey: true, speed: 1, music: { right: "C4q r C4 r|C4q C4 r C4|C4h rh|C4q r C4h", bpm: 70 }, view: "sheet", title: "Play and wait", text: "Any one key. Lift your hand in every rest." },
+        { do: "beat", anyKey: true, speed: 1, music: { right: "C4q r C4 r|C4q C4 r C4|C4h rh|C4q r C4h", bpm: 70 }, view: "sheet", title: "Play and wait", text: "Any one key. Let the key come up in every rest, and keep your hand close to it." },
         { do: "play", music: gaps, bars: [1, 2], view: "sheet", title: "The other hand fills the gaps", text: "In bar 1 the hands take turns on each beat. In bar 2 the right hand plays twice, then the left." },
         { do: "play", music: gaps, view: "sheet", title: "All four bars", text: "Where one hand rests, the other one plays." },
         { do: "beat", speed: 0.7, music: { ...gaps, bpm: 90 }, view: "sheet", title: "With the beat", text: "70% of full speed." },

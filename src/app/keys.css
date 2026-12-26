@@ -49,3 +49,11 @@
 .key.black.down:not(.lit, .good, .wrong) { --top: #55555b; } .key.white.down:not(.lit, .good, .wrong) { --top: #d9d9dd; }
 @media (prefers-reduced-motion: reduce) { .key::after, .big-key::after { transition: none; } .big-key.good::before { content: none; } }
 .key.white .letter { color: #5f5f65; } .keys.aims .key.white:not(.lit, .good, .wrong) .letter { color: #2c2c30; }
+
+/* A hand on the large keys. The letters move up to make room for the fingertips, and the numbers stand on the fingers. */
+/* On a low screen the keys get narrower, or the hand would be stretched. */
+.closeup.handed { --big: min(calc(min(1044px, 100vw - 32px) / var(--whites)), 150px, max(52px, 12vh)); clip-path: inset(0 -90px -150px); margin-bottom: clamp(44px, 13vh, 116px); }
+.hand { position: absolute; z-index: 3; left: 0; top: 0; width: 100%; height: calc(100% + 150px); overflow: visible; pointer-events: none; -webkit-mask: linear-gradient(#000 calc(100% - 120px), transparent calc(100% - 34px)) no-repeat -90px 0 / calc(100% + 180px) 100%; mask: linear-gradient(#000 calc(100% - 120px), transparent calc(100% - 34px)) no-repeat -90px 0 / calc(100% + 180px) 100%; }
+.handed .big-key .tag { display: none; }
+.handed .big-key.white, .handed .big-key.white.down { justify-content: flex-start; padding-top: 57.5cqh; }
+.handed .big-key.black { justify-content: flex-start; padding-top: 24cqh; }

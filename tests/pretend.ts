@@ -114,8 +114,8 @@ export async function open(browser: Browser, progress: object, problem: (text: s
     navigator.requestMIDIAccess = async () => access as unknown as MIDIAccess;
     navigator.permissions.query = async () => ({ state: "granted" }) as PermissionStatus;
     if (!localStorage["oddkeys.progress"]) localStorage["oddkeys.progress"] = JSON.stringify(saved);
-    localStorage["oddkeys.settings"] ??= JSON.stringify({ way: "cable", voice: false });
-  }, progress);
+    localStorage["oddkeys.settings"] ??= JSON.stringify({ way: "cable", voice: false, places: (saved as any).places ?? true });
+  }, { ...(process.env.PLACES === "0" ? { places: false } : {}), ...progress });
   await context.route(/\.mp3$/, (route) => route.abort());
   const page = await context.newPage();
   page.on("pageerror", (error) => problem(`${page.url()}: ${error.message}`));

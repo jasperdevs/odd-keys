@@ -6,7 +6,7 @@ import { helpFor } from "../src/app/lost.ts";
 import { nextRound } from "../src/app/rounds.ts";
 import type { Step } from "../src/app/steps.ts";
 
-const reach = lessons.find((one) => one.id === "reach")!.steps.find((step) => "title" in step && step.title === "From C up to B")! as Extract<Step, { do: "press" }>;
+const reach: Extract<Step, { do: "press" }> = { do: "press", keys: "C4/1 E4/3 G4/5 G4/1 B4/3 G4/1 C4/1", hand: "r", title: "From C up to B", heed: "On the second G, the thumb takes over.", text: "The little finger plays G. Then the thumb takes the same G." };
 
 test("whoever is lost where a new finger takes over the same key hears about that finger", () => {
   const text = (asked: string) => (helpFor(reach, asked)[0] as { text: string }).text;

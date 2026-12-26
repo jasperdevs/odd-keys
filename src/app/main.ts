@@ -630,7 +630,7 @@ async function loadCopy(file: File | undefined, note: HTMLElement) {
 function openSettings() {
   const dialog = el("dialog", { class: "settings", "aria-labelledby": "settings-title" });
   const line = (title: string, about: string, control: HTMLElement) => el("label", { class: "line" }, el("span", {}, el("b", {}, title), el("small", {}, about)), control);
-  const toggle = (key: "letters" | "falling" | "click" | "sounds" | "voice") => el("input", { type: "checkbox", role: "switch", checked: settings[key], onchange: (event: Event) => { settings[key] = (event.target as HTMLInputElement).checked; if (key === "voice") turnVoice(settings.voice); saveSettings(); if (key === "letters") stage.keyboard.names(settings.letters ? "all" : "c"); } });
+  const toggle = (key: "letters" | "places" | "falling" | "click" | "sounds" | "voice") => el("input", { type: "checkbox", role: "switch", checked: settings[key], onchange: (event: Event) => { settings[key] = (event.target as HTMLInputElement).checked; if (key === "voice") turnVoice(settings.voice); saveSettings(); if (key === "letters") stage.keyboard.names(settings.letters ? "all" : "c"); } });
   const choice = <K extends "mine" | "examples">(key: K, options: [string, string][]) => el("select", { onchange: (event: Event) => { settings[key] = (event.target as HTMLSelectElement).value as never; saveSettings(); if (key === "examples") [60, 64, 67].forEach((midi, i) => sound.note(midi, 700, 0.55, i * 260)); } }, ...options.map(([value, label]) => el("option", { value, selected: settings[key] === value }, label)));
   // A few notes to compare, from low to high.
   const taste = () => [48, 60, 64, 67, 72].forEach((midi, i) => sound.note(midi, 900, 0.55, 120 + i * 230));
@@ -667,6 +667,7 @@ function openSettings() {
     line("How thorough", "Relaxed repeats less. Thorough repeats more, forgives less, and plans 30 minutes a day.", el("select", { onchange: (event: Event) => { settings.effort = (event.target as HTMLSelectElement).value as EffortName; saveSettings(); const goalNow = document.querySelector(".week-goal"); if (goalNow) goalNow.textContent = ` of ${goal() / 60_000} min`; } }, ...Object.entries(efforts).map(([value, { label }]) => el("option", { value, selected: settings.effort === value }, label)))),
     line("Pauses", "How long OddKeys waits before the next thing comes.", el("select", { onchange: (event: Event) => { settings.pace = Number((event.target as HTMLSelectElement).value); saveSettings(); } }, ...([[2.2, "Very calm"], [1.5, "Calm"], [1, "Short"], [0.6, "Very short"]] as [number, string][]).map(([value, label]) => el("option", { value, selected: settings.pace === value }, label)))),
     line("Click", "Keeps the beat while you play.", toggle("click")),
+    line("Show where hands go", "Before you play, when your hands have to go somewhere new.", toggle("places")),
     line("Falling notes", "Under the sheet music. You learn to read without them.", toggle("falling")),
     line("Letters on the keys", "Turn them off when you know them.", toggle("letters")),
     el("h3", {}, "Your progress"),

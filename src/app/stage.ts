@@ -104,8 +104,8 @@ class Stage {
     if (!right && this.wants.kind !== "beat") sound.wrong();
   }
   /** Shows these keys large. */
-  zoom(keys: number[], flat = false, beside?: Node) {
-    const fits = keys.length > 0 && this.closeup.draw(keys, flat);
+  zoom(keys: number[], flat = false, beside?: Node, handed = false) {
+    const fits = keys.length > 0 && this.closeup.draw(keys, flat, handed);
     if (fits || beside) this.show("own", el("div", { class: "beside" }, beside ?? "", fits ? this.closeup.root : ""));
   }
   /** Takes the letters off both pianos. */
