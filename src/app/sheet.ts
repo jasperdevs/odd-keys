@@ -293,6 +293,7 @@ export class Sheet {
 
   private fit() {
     if (!this.drawing) return;
+    this.root.classList.toggle("short", this.wide < 260);
     const { clientWidth: width, clientHeight: height } = this.root;
     if (!width || !height) return;
     this.scale = Math.min(this.wide < 260 ? Math.min(2.6, (width * 0.9 || 1) / this.wide) : width < 500 ? 1.5 : 1.9, height / this.box.height, Math.max(0.8, (width / this.wide) || 1) * 2.6);

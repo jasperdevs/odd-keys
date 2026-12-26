@@ -465,6 +465,17 @@ const checks: Record<string, () => Promise<void>> = {
     await send(page, 0x80, wanted, 0); await page.waitForTimeout(1500);
     assert.equal(await bright(), false);
   },
+  async "a click on the small piano gives light too, while the large keys are there"() {
+    const page = await start("#lesson/reach", { welcomed: true, open: { reach: 1 } });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    const at = await page.evaluate(() => { const box = document.querySelectorAll(".keys .key")[(window as any).oddkeys.stage.wants.keys[0] - 21].getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.bottom - 12, top: box.top }; });
+    await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.waitForTimeout(400);
+    const light = await page.evaluate(() => { const box = document.querySelector(".beam:not(.leaves)")?.getBoundingClientRect(); return box && { bottom: box.bottom, middle: box.left + box.width / 2, large: document.querySelector(".closeup")!.getBoundingClientRect().bottom, top: box.top }; });
+    assert.ok(light && Math.abs(light.bottom - at.top) < 2 && Math.abs(light.middle - at.x) < 2);
+    assert.ok(light.top >= light.large, "it doesn't cover the large keys");
+    await page.mouse.up(); await page.waitForTimeout(700);
+    assert.equal(await page.locator(".beam").count(), 0);
+  },
   async "a right key stays green as long as it is held"() {
     const page = await start("#lesson/fingers", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } }, open: { fingers: 1 } });
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
@@ -479,7 +490,7 @@ const checks: Record<string, () => Promise<void>> = {
   async "a beginner plays along with a real song, and the part grows"() {
     const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
     const page = await start("#songs", { welcomed: true, lessons: before });
-    await page.locator('a.row[href="#along"]').click();
+    await page.locator('a[href="#along"]').click();
     await page.locator('a.row[href="#along/ode"]').click();
     await page.getByRole("button", { name: "Play along" }).waitFor();
     await page.evaluate(robot, { rate: 8, slips: 0 });

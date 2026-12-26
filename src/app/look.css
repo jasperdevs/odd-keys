@@ -156,12 +156,6 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
   .xp, #app:not([data-page="list"]) .chip { display: none; }
   .row .side { flex-direction: column; align-items: flex-end; gap: 4px; max-width: 7.5em; }
 }
-/* The light of a right key: strong at first, then calm for as long as the key is down. Only opacity moves. */
-.beam { position: fixed; z-index: 30; pointer-events: none; opacity: 0.6; background: linear-gradient(to top, rgb(52 208 106 / 0.44), rgb(52 208 106 / 0.19) 35%, rgb(52 208 106 / 0)); transition: opacity 0.17s; animation: hit 0.26s ease-out; }
-.beam.strong { background: linear-gradient(to top, rgb(52 208 106 / 0.69), rgb(52 208 106 / 0.28) 35%, rgb(52 208 106 / 0)); }
-.beam.strong::after { content: ""; position: absolute; inset: auto 0 -4px; height: 5px; border-radius: 3px; background: #f2fff6; box-shadow: 0 0 14px 1px var(--right); }
-.beam.leaves { opacity: 0; }
-@keyframes hit { from { opacity: 1; } }
 /* Only two narrow strips, not the whole screen. */
 .edge.right, .edge.wrong { --glow: var(--right); box-shadow: none; } .edge.wrong { --glow: var(--wrong); }
 .edge::before, .edge::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 56px; background: linear-gradient(to right, color-mix(in srgb, var(--glow, transparent) 62%, transparent), transparent); } .edge::after { inset: 0 0 0 auto; transform: scaleX(-1); }
@@ -172,6 +166,47 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 /* A pressed key is one color down to its front edge, and glows in its own round shape. */
 .big-key.white.good { border-bottom-color: #25a552; } .big-key.white.wrong { border-bottom-color: #cf453c; }
 .beside .big-key.white.good { box-shadow: 0 3px 16px rgb(52 208 106 / 0.55); } .beside .big-key.white.wrong { box-shadow: 0 3px 16px rgb(255 90 79 / 0.45); }
-/* No hard sides on the beam. */
-.beam { mask: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent); } .beam.strong { mask: none; background: none; }
-.beam.strong::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(52 208 106 / 0.69), rgb(52 208 106 / 0.28) 35%, rgb(52 208 106 / 0)); mask: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent); }
+/* The light of a right key: a beam, a white hot edge where it was hit, and a bloom around that. Strong at first, then calm for as long as the key is down. Only opacity and size move, so slow computers keep up. */
+.beam { position: fixed; z-index: 30; pointer-events: none; transition: opacity 0.2s; }
+.beam::before { content: ""; position: absolute; inset: 0; transform-origin: bottom; background: linear-gradient(to top, rgb(110 240 155 / 0.85), rgb(52 208 106 / 0.42) 30%, rgb(52 208 106 / 0)); mask: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); opacity: 0.72; animation: beam-rise 0.34s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.beam::after { content: ""; position: absolute; left: 50%; bottom: -13px; width: calc(100% + 56px); height: 28px; margin-left: calc(-50% - 28px); background: radial-gradient(50% 9% at 50% 50%, #fff 55%, rgb(255 255 255 / 0)), radial-gradient(50% 50% at 50% 50%, rgb(150 255 190 / 0.9), rgb(52 208 106 / 0.35) 45%, rgb(52 208 106 / 0) 100%); opacity: 0.85; animation: beam-hit 0.34s ease-out; }
+.beam.leaves { opacity: 0; }
+@keyframes beam-rise { from { opacity: 1; transform: scaleY(0.35); } 45% { opacity: 1; transform: scaleY(1.12); } }
+@keyframes beam-hit { from { opacity: 1; transform: scale(1.5, 2.2); } }
+.key.good { background: linear-gradient(#a5f5c1, var(--right) 34%) !important; }
+.beside .big-key.good { animation: key-hit 0.38s ease-out; } @keyframes key-hit { from { filter: brightness(1.5); } }
+.beside .big-key.white.good { box-shadow: 0 2px 20px 2px rgb(52 208 106 / 0.7); }
+
+/* Lists fade out at both ends instead of being cut. */
+.page { mask: linear-gradient(transparent, #000 14px, #000 calc(100% - 36px), transparent); padding-top: 10px; scroll-padding-block: 24px 48px; }
+.page > .hero { margin-top: 2px; }
+/* The head, the large keys, and the lists share one left edge. */
+.lesson-head { padding-inline: max(24px, calc(50% - 498px)); }
+.page section { padding-top: 52px; } .page section:has(> .rows) > .unit { padding-top: 14px; }
+.unit h2, .goals h2 { font-size: 1.25rem; } .page section > .unit p { margin-top: 4px; }
+/* Songs: two cards on top. */
+.head + .extras { margin-top: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); } .head + .extras .extra { min-height: 124px; } .head + .extras .extra small { max-width: 24em; }
+.extra { transition: background-color var(--soft), transform var(--soft); } .extra > svg { transition: color var(--soft); } .extra:hover > svg:not(.teacher) { color: #8b96a2; }
+.goals a, .sign-card, .row, .lesson-key, .way { transition: background-color var(--soft); }
+.row + .row::before { content: none; }
+/* Done lessons look like real keys: lit from above, with a front edge. */
+.lesson-key { border-radius: 0 0 12px 12px; background: linear-gradient(#171a1e, #1d2126 45%); } .lesson-key:hover { background: linear-gradient(#1d2126, #262b32 45%); }
+.lesson-key.done { background: linear-gradient(#20252b, #2a3038 45%); border-color: #1a1e23; } .lesson-key.done:hover { background: linear-gradient(#272d34, #343b44 45%); }
+.lesson-key.next { background: linear-gradient(#d6dbe1, var(--white-key) 40%); border-color: #b9c1ca; } .lesson-key.next:hover { background: #fff; }
+.lesson-key.sharp::after, .lesson-key.done.sharp::after { background: linear-gradient(#060708, #101317 80%, #1b1f24); }
+.lesson-key.done .sign { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgb(52 208 106 / 0.16); } .lesson-key.done .sign svg { width: 14px; height: 14px; stroke-width: 3; } .lesson-key.done[aria-current] .sign { width: auto; height: auto; }
+.octave .number { min-width: 1.3em; }
+/* Short music gets a small sheet of paper. */
+.middle.sheet:has(> .sheet.short) { width: min(620px, 100%); margin-inline: auto; }
+/* Free play */
+.free { padding: 28px 32px; border-radius: 24px; background: var(--quiet-ground); gap: 20px; } .pick { gap: 8px; } .pick span { font-size: var(--size-quiet); }
+.pick select { appearance: none; padding: 4px 42px 4px 18px; background: var(--quiet-over) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a0a8b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.500 4.500 4.500-4.500'/%3E%3C/svg%3E") right 16px center / 12px 8px no-repeat; font-weight: 550; cursor: pointer; } .pick select:hover { background-color: #39414a; }
+.pick input[type="range"] { accent-color: #fff; }
+.free .button { min-height: 48px; border-radius: 24px; } .free .button:disabled { opacity: 1; background: var(--quiet-over); color: #7d8792; }
+.dots.beats i { background: var(--stage-raised) !important; color: var(--quiet) !important; } .dots.beats .now { background: #fff !important; color: #14171a !important; }
+.calendar i { border-radius: 7px; } .s0 { background: #282e35; }
+.note.good::before, .note.wrong::before { font-size: 0.85em; }
+@media (min-width: 1100px) { .page .head .tiles { grid-template-columns: repeat(7, auto); justify-content: space-between; gap: 20px; padding: 24px 28px; border-radius: 24px; background: var(--quiet-ground); } .page .head .tiles strong { font-size: 1.625rem; } .tiles > div { gap: 8px; font-size: var(--size-quiet); } }
+@media (max-width: 760px) { .free { padding: 20px; width: 100%; } .free > * { flex: 1 1 100%; } .free .button { justify-content: center; } .page section { padding-top: 36px; } }
+.extra small { text-wrap: balance; }
+.head + .extras .extra small { max-width: min(24em, 100% - 60px); }

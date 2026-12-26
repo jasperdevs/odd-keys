@@ -9,18 +9,18 @@ let watching = 0;
 
 export function shine(key: HTMLElement, midi: number): void {
   if (calm()) return;
-  // The small piano stays quiet while its keys are also there in large.
-  if (key.classList.contains("key") && document.querySelector(".closeup .big-key")?.getClientRects().length) return;
   const box = key.getBoundingClientRect();
   if (!box.width) return;
   // The last key of a chord lights up the others once more, without a second light on top.
   for (const one of beams) if (one.key === key && !one.gone) { one.gone = true; one.light.remove(); }
-  const dark = !!key.closest(".fall");
-  // A large key without falling notes glows by itself, in its own shape. See .big-key.good in look.css.
-  if (key.classList.contains("big-key") && !dark) return;
-  const far = dark ? Math.min(170, box.width * 1.1) : Math.min(46, box.width * 0.34);
+  const large = key.classList.contains("big-key");
+  // A large key without falling notes glows by itself, because the words are right above it. See .big-key.good in look.css.
+  if (large && !key.closest(".fall")) return;
+  // The small light ends below the large keys.
+  const above = large ? 0 : document.querySelector(".closeup")?.getBoundingClientRect().bottom ?? 0;
+  const far = large ? Math.min(120, box.width * 0.9) : Math.max(22, Math.min(84, box.top - above - 6));
   const light = document.createElement("i");
-  light.className = `beam${dark ? " strong" : ""}`;
+  light.className = "beam";
   light.setAttribute("aria-hidden", "true");
   light.style.cssText = `left:${box.left}px;top:${box.top - far}px;width:${box.width}px;height:${far}px`;
   document.body.append(light);

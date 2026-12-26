@@ -278,6 +278,7 @@ async function browse(mine: Scope, rows: HTMLElement[], start: number, act: stri
 }
 
 const burst = () => svg(`<svg viewBox="96 149 832 725" aria-hidden="true">${/<path[^>]*>/.exec(burstCode)![0].replace(/fill="#[^"]*"/, 'fill="currentColor"')}</svg>`);
+const card = (to: string, title: string, about: string, art: Node | string) => el("a", { class: "extra", href: to, "data-title": title }, el("b", {}, title), el("small", {}, about), art);
 const row = (to: string, title: string, about: string, side: (Node | string)[], state = "") => el("a", { href: to, class: `row ${state}`, "data-title": title }, el("span", { class: "sign" }, burst(), state === "done" ? icons.check() : ""), el("span", { class: "what" }, el("b", {}, title), el("small", {}, about)), el("span", { class: "side" }, ...side));
 
 async function course(mine: Scope) {
@@ -326,7 +327,7 @@ async function course(mine: Scope) {
     : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${sittings(next).each} min${sittings(next).days > 1 ? " today" : ""}`, title: next.title, about: jumped(next) ? "This one is still missing. Later ones need it." : next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
     : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "And bring them up to full speed.", share: 1 };
   const made = canMake(), catching = !!old && !(back && old);
-  const extra = (to: string, title: string, about: string, art: Node | string) => add(el("a", { class: "extra", href: to, "data-title": title }, el("b", {}, title), el("small", {}, about), art));
+  const extra = (...of: Parameters<typeof card>) => add(card(...of));
   stage.page.replaceChildren(
     el("h1", { class: "unseen" }, "Course"),
     add(el("a", { class: "hero", href: main.to, "data-title": main.title }, el("span", { class: "say" }, el("small", {}, main.over), el("b", {}, main.title), el("span", {}, main.about), main.share ? el("span", { class: "fill" }, el("i", { style: `width:${main.share * 100}%` })) : "", el("span", { class: "go" }, "Start")), face())),
@@ -393,7 +394,7 @@ async function songList(mine: Scope) {
   stage.page.replaceChildren(
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, able ? `You can play ${able} ${able === 1 ? "song" : "songs"}, with ${stars} ${stars === 1 ? "star" : "stars"} so far. The first star is for ${nextStar(0)}.` : "Practice any of them: one hand or both, part by part, as slowly as you like."),
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a song file"), chooser, problem, art.note()),
-    el("section", {}, el("div", { class: "rows" }, canJoin() ? add(row("#along", "Play along", "Join in on a real song now, with a few notes that you know.", [])) : "", add(row("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", [])))),
+    el("div", { class: "extras" }, canJoin() ? add(card("#along", "Play along", "Join in on a real song now, with a few notes that you know.", art.note())) : "", add(card("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", art.beat()))),
     own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files fall as notes. MusicXML files also show sheet music. They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title), learning() && !lessons.some((one) => has(one.id) && songs.some((song) => song.id === one.song && song.level === at + 1)) ? el("p", {}, "These need lessons that you haven't done yet. You can still try them.") : ""), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );
