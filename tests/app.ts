@@ -916,7 +916,11 @@ const one = async ([name, check]: [string, () => Promise<void>]) => {
 const exact = /loop repeats|wrong time/;
 const all = Object.entries(checks).filter(([name]) => !process.argv[2] || name.includes(process.argv[2]));
 const queue = all.filter(([name]) => !exact.test(name));
+// The microphone listens in real time. On a slow computer the other checks would take the time that it needs.
+const alone = queue.filter(([name]) => /microphone/.test(name));
+for (const next of alone) queue.splice(queue.indexOf(next), 1);
 await Promise.all(Array.from({ length: 8 }, async () => { for (let next = queue.shift(); next; next = queue.shift()) await one(next); }));
+for (const next of alone) await one(next);
 for (const context of browser.contexts()) await context.close();
 for (const check of all.filter(([name]) => exact.test(name))) await one(check);
 for (const problem of problems) console.log(problem);
