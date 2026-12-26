@@ -1,4 +1,5 @@
 /** Fix a bit: you pick the bars, first without the beat, and then again and again, faster as soon as it goes well. */
+import { slowestFor } from "./adapt.ts";
 import { moved, nextSpeed } from "./bits.ts";
 import { barName, beatMode, lay, waitMode, type Part } from "./practice.ts";
 import type { Hands, Score } from "./score.ts";
@@ -80,7 +81,7 @@ export async function fixBars(outer: Scope, { goal = 1, runs = 16, inLesson = fa
     // Slower than this the beat doesn't help any more. The hands need the way first.
     if (row <= -2 && speed <= 0.4 && !await calmly("Once without the beat. Let your hand go loose.")) return best;
     ({ speed, row } = nextSpeed(speed, row));
-    speed = Math.min(speed, Math.max(goal, part.speed));
+    speed = Math.max(slowestFor(score, part.speed, 50), Math.min(speed, Math.max(goal, part.speed)));
   }
   return best;
 }

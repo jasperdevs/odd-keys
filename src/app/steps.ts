@@ -8,7 +8,7 @@ import { el } from "./dom.ts";
 import { input } from "./input.ts";
 import { FIRST, LAST, type Light } from "./keyboard.ts";
 import { barName, beatMode, brief, explain, explained, hearBoth, jam, listen, review, waitMode, type Help, type Outcome } from "./practice.ts";
-import { Deck, isSlow, learned, notice, paced, patience, ran, took } from "./adapt.ts";
+import { slowestFor, Deck, isSlow, learned, notice, paced, patience, ran, took } from "./adapt.ts";
 import { chance, neediest, outlook, speedFor, timesNeeded, twin } from "./mind.ts";
 import { after, now } from "./clock.ts";
 import { count, levelOf } from "./rating.ts";
@@ -80,7 +80,7 @@ export type Step =
   /** Soft and loud. */
   | (Said & { do: "force"; pattern: string })
   /** Long and joined, or short. */
-  | (Said & { do: "touch"; how: "joined" | "short"; keys: string })
+  | (Said & { do: "touch"; how: "joined" | "short"; keys: string; hand?: Hand })
   /** Hold chords with the pedal. */
   | (Said & { do: "pedal"; chords: string[] })
   /** Several steps that teach a whole song. */
@@ -195,7 +195,7 @@ export function forecast(step: Step): number {
 
 /** The microphone can't hear when a key comes up, or the pedal. Then you still learn it, and listen for yourself. */
 function byEar(step: Step): Step {
-  if (step.do === "touch") return { do: "press", keys: step.keys, hand: "r", title: step.title, text: `${step.text ?? ""} The microphone can't hear when you let go, so listen for it yourself.`.trim() };
+  if (step.do === "touch") return { do: "press", keys: step.keys, hand: step.hand ?? "r", title: step.title, text: `${step.text ?? ""} The microphone can't hear when you let go, so listen for it yourself.`.trim() };
   if (step.do === "pedal") return { do: "play", music: { right: step.chords.map((chord) => `${words(chord).join("+")}w`).join("|"), pedal: true }, title: step.title, text: `${step.text ?? ""} The microphone can't hear the pedal, so listen for it yourself.`.trim(), view: "sheet" };
   return step;
 }
@@ -614,7 +614,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   const score = musicOf(step.music);
   const hands = step.hands ?? handsOf(score);
   // Exercises on one key are about the beat itself, so they keep their speed.
-  const speed = step.exact ? step.speed! : step.anyKey ? step.speed ?? 1 : speedFor(progress.mind, score, pick(score, hands, step.bars ? step.bars[0] - 1 : 0, step.bars ? step.bars[1] - 1 : score.bars.length - 1), paced(step.speed ?? 0.7));
+  const speed = step.exact ? step.speed! : step.anyKey ? step.speed ?? 1 : Math.max(slowestFor(score, step.speed ?? 0.7), speedFor(progress.mind, score, pick(score, hands, step.bars ? step.bars[0] - 1 : 0, step.bars ? step.bars[1] - 1 : score.bars.length - 1), paced(step.speed ?? 0.7)));
   went.speed = speed;
   if (!step.exact && !step.anyKey && step.text && /\d+% (of full speed|now)/.test(step.text)) stage.say(step.title, step.text.replace(/\d+%/, `${Math.round(speed * 100)}%`), `${step.title}.`);
   const from = step.bars ? step.bars[0] - 1 : 0;
@@ -641,7 +641,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
     if (score.id !== "made" && !best) keepFirst(score.id, outcome.take, speed);
     save();
   }
-  const slower = Math.max(0.3, Math.round((speed - 0.15) * 20) / 20);
+  const slower = Math.max(slowestFor(score, speed, 50), Math.round((speed - 0.1) * 20) / 20);
   const faster = step.anyKey || speed >= 1 ? undefined : Math.min(1, Math.round((speed + 0.1) * 20) / 20);
   const result = count(levelOf(score, hands, handsOf(score), speed, lessonLevel) - (step.view === "falling" || step.help === "lit" ? 150 : 0), outcome.share, outcome.notes);
   if (!step.anyKey && !(step.safe && !isGood(outcome))) ran(outcome.share);
@@ -720,7 +720,7 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
   let before: { midi: number; down: number; up: number } | null = null;
   const show = () => {
     stage.count(at, notes.length);
-    stage.light(notes[at] ? [{ midi: notes[at].midi, finger: notes[at].finger }] : []);
+    stage.light(notes[at] ? [{ midi: notes[at].midi, finger: notes[at].finger, hand: step.hand }] : []);
     stage.wants = { kind: "keys", keys: notes[at] ? [notes[at].midi] : [], together: false, short: !joined, smooth: joined };
   };
   let misses = 0;

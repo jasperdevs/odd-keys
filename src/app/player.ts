@@ -129,6 +129,8 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
     const life = scope.child();
     let menuOpen = false;
     let lost = false;
+    let again = false;
+    stage.onAgain = () => { again = true; life.end(); };
     stage.onMenu = () => { menuOpen = true; life.end(); };
     stage.onLost = () => { lost = true; life.end(); };
     stage.pedalGoesOn = lesson.id !== "pedal";
@@ -153,7 +155,13 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       if (!extra.length) { at++; keep(); }
       if (finishes(step)) { stage.wants = { kind: "nothing" }; stage.light([]); cheer(bonus(went.well ? 10 : 5)); sound.done(); stage.teacher.mood("proud"); await settle(life); }
     } catch (error) {
-      if (!(error instanceof Stop) || scope.ended || !(menuOpen || lost)) throw error;
+      if (!(error instanceof Stop) || scope.ended || !(menuOpen || lost || again)) throw error;
+      if (again) {
+        // Whoever lost the thread begins again, and what went wrong until now doesn't count.
+        sound.quiet();
+        if (over && !extra.length) at = Math.max(0, at - 1);
+        continue;
+      }
       stage.onMenu = stage.onLost = null;
       const bar = stage.bar;
       const chosen = lost ? "lost" : await menu(scope);
@@ -189,7 +197,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       }
       if (!resume && !over && chosen === "go") resume = rest;
       keep();
-    } finally { life.end(); stage.onLost = null; }
+    } finally { life.end(); stage.onLost = stage.onAgain = null; }
   }
 
   top.progress(steps.length, steps.length);

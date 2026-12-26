@@ -176,6 +176,8 @@ export const technique: Unit = {
       steps: [
         { do: "press", keys: "A4/3 B4/4 C5/1 D5/2 E5/3", hand: "r", title: "4, then under", heed: "Finger 4 on B, thumb on C.", text: "To go on, the thumb goes under finger 4. So C gets the thumb now, not finger 5." },
         { do: "press", keys: "A2/3 B2/2 C3/1 D3/4 E3/3", hand: "l", title: "4 climbs over", heed: "Thumb on C, finger 4 on D.", text: "On the left, finger 4 climbs over the thumb to D." },
+        { do: "press", keys: "D5/2 C5/1 B4/4 A4/3", hand: "r", title: "The way down, right hand", heed: "Thumb on C, then finger 4 on B.", text: "On the way down, finger 4 climbs over the thumb to B." },
+        { do: "press", keys: "E3/3 D3/4 C3/1 B2/2", hand: "l", title: "The way down, left hand", heed: "Finger 4 on D, then the thumb on C.", text: "On the way down, the thumb goes under finger 4 to C." },
         { do: "say", title: "Above the staff", text: "The scale climbs higher now. A is on the first short line. B sits on top of it. C is on the second.", sheet: { right: "A5q B5 C6 r" }, names: true, light: ["A5", "B5", "C6"] },
         { do: "notes", pool: "A5 B5 C6", count: 9, times: 3, title: "Three above the staff", text: "On the first line, on top of it, or on the second." },
         inTurn("C", "Two octaves, right hand first. The highest note is C, on the second short line above the staff. B sits on top of the first one."),
@@ -232,6 +234,8 @@ export const technique: Unit = {
         { do: "press", keys: "C4/1 E4/2 G4/3 C5/5", hand: "r", title: "One octave first", text: "Fingers 1, 2, 3, and 5." },
         { do: "press", keys: "E4/2 G4/3 C5/1 E5/2", hand: "r", title: "The thumb travels", heed: "Finger 3 on G, thumb on C.", text: "Don't twist the wrist to reach C. The arm moves the whole hand to the right. A tiny gap is fine." },
         ...waveSteps("C", "Two octaves. After G, the thumb takes C.", "After the thumb on C, finger 4 climbs over to E. Let the arm carry the hand along."),
+        { do: "press", keys: "C5/1 G4/3 E4/2 C4/1", hand: "r", title: "The way down, right hand", heed: "Thumb on C, then finger 3 on G.", text: "On the way down, finger 3 climbs over the thumb to G." },
+        { do: "press", keys: "G3/2 E3/4 C3/1 G2/2", hand: "l", title: "The way down, left hand", heed: "Finger 4 on E, then the thumb on C.", text: "On the way down, the thumb goes under finger 4 to C." },
         waveTurn("C"),
         waveTurn("G"),
         waveTurn("F"),
@@ -570,7 +574,7 @@ const lessons: Lesson[] = [
   {
     id: "blues-jam", title: "Your own blues", about: "6 notes that fit", minutes: 9,
     steps: [
-      { do: "press", keys: "C4/1 Eb4/2 F4/3 Gb4/4 G4/1 Bb4/2 C5/3", hand: "r", title: "The blues scale", text: "C, E flat, F, G flat, G, and B flat. These notes fit over all three chords." },
+      { do: "press", keys: "C4/1 Eb4/2 F4/3 Gb4/4 G4/1 Bb4/2 C5/3", hand: "r", title: "The blues scale", text: "C, E flat, F, G flat, G, and B flat. These notes fit over all three chords. After finger 4 on G flat, the thumb goes under to G." },
       { do: "echo", phrases: ["C4 Eb4 F4", "G4 F4 Eb4 C4", "C5 Bb4 G4"], lit: true, title: "Three small ideas", text: "Listen, then play it back. You can use them in a moment." },
       { do: "say", title: "Say something, then wait", text: "Play a few notes, and then leave a gap. A good solo has pauses, like talking." },
       { do: "jam", keys: "C4 Eb4 F4 Gb4 G4 Bb4 C5", music: { left: twelve.map(rockSwung).join("|"), chords: twelve.join("|"), bpm: 92 }, title: "12 bars for you", text: "OddKeys swings on the left. Start with only two or three notes, and end on C." },

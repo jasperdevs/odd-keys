@@ -2,7 +2,7 @@
 /** After two good runs it gets 5% faster, after two weak ones 10% slower. */
 export function nextSpeed(speed: number, row: number): { speed: number; row: number } {
   if (row >= 2) return { speed: Math.min(1, Math.round((speed + 0.05) * 20) / 20), row: 0 };
-  if (row <= -2) return { speed: Math.max(0.3, Math.round((speed - 0.1) * 20) / 20), row: 0 };
+  if (row <= -2) return { speed: Math.max(0.4, Math.round((speed - 0.1) * 20) / 20), row: 0 };
   return { speed, row };
 }
 /** The first and the last bar, moved or stretched by one. More than 8 bars isn't a small bit any more. */

@@ -145,7 +145,7 @@ export function outlook(mind: Mind, notes: Note[], speed?: { msPerTick: number }
 export function speedFor(mind: Mind, score: Score, notes: Note[], speed: number): number {
   if ((mind.weights.beat?.[1] ?? 0) < 60 || !notes.length) return speed;
   const sure = outlook(mind, notes, { msPerTick: 60000 / (score.bpm * speed) / 48 });
-  return Math.round(between(0.3, speed + (sure > 0.94 ? 0.05 : sure < 0.6 ? -0.1 : sure < 0.75 ? -0.05 : 0), 1) * 20) / 20;
+  return Math.round(between(Math.min(0.5, speed), speed + (sure > 0.94 ? 0.05 : sure < 0.6 ? -0.1 : sure < 0.75 ? -0.05 : 0), 1) * 20) / 20;
 }
 
 /** Kinds of difficulty that go worse than the rest, the worst first. */

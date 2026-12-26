@@ -1,4 +1,5 @@
 /** A few keys, large, in the middle of the screen: from the piano bench you can read them. */
+import { glow } from "./glow.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
 import type { Light } from "./keyboard.ts";
@@ -58,11 +59,5 @@ export class Closeup {
       key.lastElementChild!.textContent = light || (!isBlack(midi) && !this.bare) ? pretty(letterOf(midi, this.flat)) : "";
     }
   }
-  mark(midi: number, right: boolean) {
-    const key = this.keys.get(midi);
-    if (!key) return;
-    const name = right ? "good" : "wrong";
-    key.classList.add(name);
-    setTimeout(() => key.classList.remove(name), right ? 500 : 900);
-  }
+  mark(midi: number, right: boolean) { glow(this.keys.get(midi), midi, right); }
 }

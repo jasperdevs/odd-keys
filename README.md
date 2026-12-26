@@ -7,7 +7,7 @@
   <br />
   A piano course in your browser. A teacher tells you what to play, listens, and says what went wrong.
   <br />
-  170 lessons and 62 songs, from the first key to the beginning of the Moonlight Sonata.
+  171 lessons and 62 songs, from the first key to the beginning of the Moonlight Sonata.
 </p>
 
 <p align="center">
@@ -100,7 +100,7 @@ npm run dev
 |---|---|
 | `npm test` | Every bar adds up, every reach fits a hand, Bluetooth packets, MIDI and MusicXML files, the band |
 | `npm run build && npm run test:app` | Connecting, the pause key, MIDI files, no internet |
-| `npm run test:course` | A robot plays all 170 lessons on a pretended piano, in about 6 minutes |
+| `npm run test:course` | A robot plays all 171 lessons on a pretended piano, in about 6 minutes |
 | `npm run pictures` | Takes the pictures above from the app |
 
 The lessons are in [`src/content/course.ts`](src/content/course.ts), with sheet music in [`reading.ts`](src/content/reading.ts) both hands in [`hands.ts`](src/content/hands.ts), scales and other kinds of music in [`technique.ts`](src/content/technique.ts), and harder pieces in [`pieces.ts`](src/content/pieces.ts). The songs are in [`src/content/songs.ts`](src/content/songs.ts). All are plain text, so a new song is a few lines.

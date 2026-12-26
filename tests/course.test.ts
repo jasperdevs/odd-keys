@@ -3,7 +3,7 @@ import { lessons, units } from "../src/content/course.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { rated, levelOf } from "../src/app/rating.ts";
-import { Deck, nextPace, paced, patience, weakest } from "../src/app/adapt.ts";
+import { slowestFor, Deck, nextPace, paced, patience, weakest } from "../src/app/adapt.ts";
 import { nextRound } from "../src/app/rounds.ts";
 import type { Step } from "../src/app/steps.ts";
 import { read, type Score, type SongText } from "../src/app/score.ts";
@@ -40,7 +40,11 @@ test("signs are read out as words", () => {
 test("it gets slower for somebody who struggles, and faster for somebody who doesn't", () => {
   let pace = 1;
   for (let i = 0; i < 3; i++) pace = nextPace(pace, 0.4);
-  assert.ok(paced(0.7, pace) < 0.55);
+  assert.ok(paced(0.7, pace) <= 0.6);
+  // However bad it went, nothing starts at a crawl.
+  for (let i = 0; i < 20; i++) pace = nextPace(pace, 0);
+  for (const speed of [0.5, 0.55, 0.6, 0.7, 0.8]) assert.ok(paced(speed, pace) >= 0.5 && paced(speed, 0.1) >= 0.5);
+  assert.equal(paced(0.45, pace), 0.45);
   for (let i = 0; i < 10; i++) pace = nextPace(pace, 1);
   assert.ok(paced(0.7, pace) > 0.8);
   assert.ok(paced(1, 1.35) <= 1);
@@ -248,4 +252,16 @@ test("what you can do after a lesson belongs to a lesson, and is one short sente
     assert.ok(lessons.some((one) => one.id === id), id);
     assert.ok(/^[a-z]/.test(can) && !/[.!;]$/.test(can) && can.split(" ").length <= 14, can);
   }
+});
+
+test("the beat never gets so slow that nobody can feel it", () => {
+  for (const lesson of lessons) for (const step of lesson.steps) {
+    if (step.do !== "beat" || step.anyKey || !("bars" in step.music)) continue;
+    const { speed = 0.7, music } = step, low = slowestFor(music, speed);
+    assert.ok(low <= speed && low >= Math.min(0.45, speed), `${lesson.id}: ${low}`);
+  }
+  const quarters = { bpm: 100, notes: [48, 48, 96].map((ticks) => ({ ticks })) } as never, quick = { bpm: 60, notes: [24, 24, 24].map((ticks) => ({ ticks })) } as never;
+  assert.equal(slowestFor(quarters, 0.7), 0.6);
+  assert.equal(slowestFor(quarters, 0.7, 50), 0.5);
+  assert.equal(slowestFor(quick, 0.7), 0.5);
 });

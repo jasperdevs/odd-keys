@@ -58,6 +58,11 @@ class Stage {
   wants: Wants = { kind: "nothing" };
   /** Opens the menu. The lowest key does it too, while nothing else needs that key. */
   onMenu: (() => void) | null = null;
+  /** The same exercise or song from its start. Only a button for the mouse, so that no key does it by accident. */
+  readonly restart = el("button", { type: "button", class: "icon restart", hidden: true, title: "Start this over", onclick: (event: Event) => { (event.currentTarget as HTMLElement).blur(); this.againWhat?.(); } }, icons.again(), el("span", {}, "Start over"));
+  private againWhat: (() => void) | null = null;
+  get onAgain() { return this.againWhat; }
+  set onAgain(what) { this.againWhat = what; this.restart.hidden = !what; }
   lowestIsMenu = false;
   /** Off while the pedal itself is the lesson. */
   pedalGoesOn = true;

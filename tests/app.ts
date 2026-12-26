@@ -190,7 +190,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => document.querySelector(".note")?.className.includes("wrong"));
   },
   async "a pedal that comes up long before the new chord is noticed"() {
-    const page = await start("#lesson/pedal", { welcomed: true, open: { pedal: 1 } });
+    const page = await start("#lesson/pedal", { welcomed: true, open: { pedal: 2 } });
     const chord = () => page.waitForFunction(() => (window as any).oddkeys.stage.wants.pedal).then(() => page.evaluate(() => (window as any).oddkeys.stage.wants.keys as number[]));
     const first = await chord();
     for (const midi of first) await send(page, 0x90, midi, 80);
@@ -423,6 +423,43 @@ const checks: Record<string, () => Promise<void>> = {
     const at = runs.findIndex((one, i) => one.push && runs[i + 1]), [good, then] = [runs[at], runs[at + 1]];
     assert.equal(good.faster, good.again + 10);
     assert.equal(then.again, then.back ? good.again : good.faster, JSON.stringify(runs));
+  },
+  async "start over begins the same exercise or song again, and counts nothing"() {
+    const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
+    const page = await start("#lesson/left-buns", { welcomed: true, lessons: before, open: { "left-buns": 1 } });
+    const button = page.getByRole("button", { name: "Start over" });
+    const wants = () => page.evaluate(() => { const { wants } = (window as any).oddkeys.stage; return wants.kind === "keys" ? wants.keys[0] as number : 0; });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    const first = await wants();
+    await press(page, first);
+    await page.waitForFunction((key) => { const { wants } = (window as any).oddkeys.stage; return wants.kind === "keys" && wants.keys[0] !== key; }, first);
+    const title = await page.locator("h1").first().textContent();
+    await button.click();
+    await page.waitForFunction((key) => { const { wants } = (window as any).oddkeys.stage; return wants.kind === "keys" && wants.keys[0] === key; }, first);
+    assert.equal(await page.locator("h1").first().textContent(), title);
+    assert.equal(await page.evaluate(() => (window as any).oddkeys.progress.open["left-buns"]), 1);
+    // With the beat in the song room, too.
+    await page.goto(address + "#song/ode"); await page.reload();
+    await page.getByRole("button", { name: "With the beat" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+    await page.evaluate(() => { (window as any).old = (window as any).oddkeys.stage.wants; });
+    await button.click();
+    await page.waitForFunction(() => { const w = window as any; return w.oddkeys.stage.wants.kind === "beat" && w.oddkeys.stage.wants !== w.old; });
+    assert.equal(await page.evaluate(() => (window as any).oddkeys.progress.runs), 0);
+    // Where nothing runs, there is nothing to start over.
+    await page.goto(address + "#songs"); await page.waitForTimeout(500);
+    assert.equal(await button.isVisible(), false);
+  },
+  async "a right key stays green as long as it is held"() {
+    const page = await start("#lesson/fingers", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } }, open: { fingers: 1 } });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    const midi = await page.evaluate(() => (window as any).oddkeys.stage.wants.keys[0] as number);
+    const green = () => page.evaluate(() => document.querySelectorAll(".key.good").length);
+    await send(page, 0x90, midi, 70);
+    await page.waitForTimeout(1600);
+    assert.equal(await green(), 1);
+    await send(page, 0x80, midi, 0);
+    await page.waitForFunction(() => !document.querySelector(".key.good"), undefined, { timeout: 1000 });
   },
   async "a beginner plays along with a real song, and the part grows"() {
     const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
@@ -854,7 +891,7 @@ const checks: Record<string, () => Promise<void>> = {
     const day = new Date().toLocaleDateString("sv");
     const page = await start("#you", { welcomed: true, days: [day], played: { [day]: 25 * 60000 }, lessons: { hello: { at: Date.now(), times: 1 } }, ratings: [400, 420, 431], rating: 431, runs: 3, songs: { mary: { at: 1, speed: 0.8, right: 0.9 } }, notes: { C4: { level: 5, at: Date.now() } } });
     const text = await page.locator(".page").innerText();
-    for (const part of ["25 min", "1 of 170", "1 of 62", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
+    for (const part of ["25 min", `1 of ${lessons.length}`, "1 of 62", "431", "Mary Had a Little Lamb", "90% at 80% speed"]) assert.ok(text.includes(part), part);
     await page.waitForTimeout(500);
     await press(page, 64);
     await page.waitForFunction(() => location.hash === "#course");

@@ -38,6 +38,8 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   /** Where it went wrong last time, so that fixing starts there. */
   let spot: [number, number] | null = null;
   let message = "";
+  /** What was started over with the button. */
+  let redo: number | null = null;
   top.name(score.title, score.by);
   top.progress(0, 0);
   playedToday();
@@ -47,7 +49,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     if (!bars) return;
     spot = bars;
     if (!pick(score, about.hands, ...bars).length) { message = "This hand has nothing to play in these bars."; return; }
-    const reached = await fixBars(life, { ...about, from: bars[0], to: bars[1], speed: Math.max(0.3, speeds[speed] - 0.1) });
+    const reached = await fixBars(life, { ...about, from: bars[0], to: bars[1], speed: Math.max(0.4, speeds[speed] - 0.1) });
     message = reached ? `${named(score, ...bars)} went well at ${Math.round(reached * 100)}%.` : `${named(score, ...bars)} needs more time. Try it again whenever you like.`;
     main = 6;
   };
@@ -57,6 +59,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     let left = false;
     /** Leaves only a question, not the room. */
     let back = false;
+    let again = false;
     const asking = () => { stage.onMenu = () => { back = true; life.end(); }; };
     stage.clear();
     stage.say(score.title, message || (score.written ? "Choose with the keys. The lowest key leaves." : "Your file has no sheet music, so the notes fall. The lowest key leaves."), message);
@@ -65,7 +68,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     stage.onMenu = () => { left = true; life.end(); };
     const about = { score, hands: hands[hand], from, to, fingers: true, band: settings.band };
     try {
-      const picked = await stage.choose(life, [
+      const picked = redo ?? await stage.choose(life, [
         { label: part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "All of it", about: "Change" },
         { label: called[hands[hand]], about: hands.length < 2 ? "Only this one" : style !== "written" && hands[hand] !== "r" ? lefts.find((one) => one.id === style)!.label : "Change" },
         { label: `Speed ${Math.round(speeds[speed] * 100)}%`, about: "Change" },
@@ -76,6 +79,8 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         { label: "With the beat", main: main === 6 },
       ], { calm: main === 6 });
       message = "";
+      redo = null;
+      if (picked > 3) stage.onAgain = () => { redo = picked; again = true; life.end(); };
       if (picked === 3) {
         settings.band = !settings.band;
         if (settings.band) void sound.loadBand();
@@ -160,10 +165,10 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         save();
       }
     } catch (error) {
-      if (error instanceof Stop && !scope.ended && back) continue;
+      if (error instanceof Stop && !scope.ended && (back || again)) { sound.quiet(); continue; }
       if (!(error instanceof Stop) || scope.ended || !left) throw error;
       sound.quiet();
       return;
-    } finally { life.end(); stage.onMenu = null; }
+    } finally { life.end(); stage.onMenu = stage.onAgain = null; }
   }
 }

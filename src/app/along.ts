@@ -33,13 +33,15 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
   if (tune) steps.push(3);
   let step = steps.findLast((at) => at <= (progress.along[one.id]?.step ?? 0) + 1) ?? 1;
   let message = "", ready = false;
+  /** What was started over with the button. */
+  let redo: number | null = null;
   top.name(one.score.title, one.score.by);
   top.progress(0, 0);
   playedToday();
   await scope.until(sound.ready(song.notes.map(({ midi }) => midi)));
   for (;;) {
     const life = scope.child();
-    let left = false;
+    let left = false, again = false;
     stage.clear();
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };
@@ -47,12 +49,12 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
     const about: Part & { speed: number } = mine
       ? { score: mine.score, song: mine.song, hands: "r", fingers: true, names: true, help: "lit", band: settings.band, speed: mine.speed }
       : { score: song, hands: "r", fingers: true, help: "lit", band: settings.band, speed: 0.6 };
-    const where = mine ? `Right thumb on ${mine.thumb[0]}. Your hand stays there.` : "You have the tune now. It is slower, and OddKeys plays the left hand.";
+    const where = mine ? `Right thumb on ${mine.thumb[0]}, one finger for each key. Your hand stays there.` : "You have the tune now. It is slower, and OddKeys plays the left hand.";
     stage.say(one.score.title, `${message} ${where}`.trim(), message || (mine ? `Thumb on ${mine.thumb[0]}.` : "Now the tune."));
     lay(about);
     if (mine) stage.light(mine.score.notes.slice(0, 1).map(({ midi, finger }) => ({ midi, finger, hand: "r" as const })));
     try {
-      const picked = await stage.choose(life, [
+      const picked = redo ?? await stage.choose(life, [
         { label: stepNames[step], about: steps.length > 1 ? "Change" : "More comes with your lessons" },
         { label: settings.band ? "Band on" : "Band off", about: "Change" },
         { label: "Listen" },
@@ -60,6 +62,8 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
         ...(tune ? [{ label: "The whole song", about: "Practice it" }] : []),
       ], { calm: !!message });
       message = "";
+      redo = null;
+      if (picked === 2 || picked === 3) stage.onAgain = () => { redo = picked; again = true; life.end(); };
       if (picked === 0) { step = steps[(steps.indexOf(step) + 1) % steps.length]; ready = false; }
       if (picked === 1) {
         settings.band = !settings.band;
@@ -88,9 +92,10 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
       }
       save();
     } catch (error) {
+      if (error instanceof Stop && !scope.ended && again) { sound.quiet(); continue; }
       if (!(error instanceof Stop) || scope.ended || !left) throw error;
       sound.quiet();
       return "left";
-    } finally { life.end(); stage.onMenu = null; }
+    } finally { life.end(); stage.onMenu = stage.onAgain = null; }
   }
 }

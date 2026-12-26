@@ -95,7 +95,7 @@ test("the words for where a note sits match the staff", () => {
   for (const [name, words] of Object.entries(treblePlaces)) assert.equal(words, `${under[at("E4") - at(name)]} below the staff`, name);
 });
 test("fingers only cross over the thumb, and where the whole hand moves on purpose", () => {
-  const moves = new Set(["sit", "twinkle", "silent-night"]);
+  const moves = new Set(["sit", "twinkle", "silent-night", "past-five-left"]);
   for (const lesson of lessons) for (const step of lesson.steps) if (step.do === "press" && !step.together) {
     const keys = step.keys.split(" ").map((one) => one.split("/")).map(([name, finger]) => ({ midi: read({ id: "x", title: "", by: "", bpm: 80, right: `${name}w` }).notes[0].midi, finger: Number(finger) }));
     if (!step.hand || keys.some((key) => !key.finger)) continue;

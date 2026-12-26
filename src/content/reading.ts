@@ -113,7 +113,7 @@ export const reading: Unit = {
     {
       id: "whole-notes", title: "Four beats, and the bar", about: "Whole notes and 4/4", minutes: 4,
       steps: [
-        { do: "say", title: "Hollow, without a stem", text: "That is a whole note. Press it once and count to 4.", sheet: { right: "G4w" } },
+        { do: "say", title: "Hollow, without a stem", text: "That is a whole note. Press on 1, count to 4, and let go on the next 1.", sheet: { right: "G4w" } },
         { do: "say", title: "Bars and 4/4", text: "The upright lines mark off the bars. The small number above such a line counts them. In 4/4, the upper 4 means 4 beats in each bar. The lower 4 means that a quarter note is 1 beat.", sheet: { right: "C4q D4 E4 F4|G4h G4|C4w" } },
         { do: "sort", kind: "lengths", answers: ["1 beat", "2 beats", "4 beats"], count: 9, title: "1, 2, or 4?", text: "Look for the stem and the color." },
         { do: "beat", anyKey: true, music: { right: "C4q C4 C4 C4|C4h C4|C4w|C4q C4 C4h", bpm: 70 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "Any one key. Hold the whole note for all 4 beats." },

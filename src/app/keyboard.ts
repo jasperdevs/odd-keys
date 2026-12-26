@@ -1,4 +1,5 @@
 /** The 88 keys at the bottom of the screen. */
+import { glow } from "./glow.ts";
 import { input } from "./input.ts";
 import { isBlack, letterOf, nameOf, pretty, type Hand } from "./score.ts";
 import { calm, el } from "./dom.ts";
@@ -93,15 +94,7 @@ export class Keyboard {
     }
   }
   /** A short sign on a key that was just pressed. */
-  mark(midi: number, right: boolean) {
-    const key = this.keys.get(midi);
-    if (!key) return;
-    const name = right ? "good" : "wrong";
-    key.classList.remove("good", "wrong");
-    void key.offsetWidth;
-    key.classList.add(name);
-    setTimeout(() => key.classList.remove(name), right ? 500 : 900);
-  }
+  mark(midi: number, right: boolean) { glow(this.keys.get(midi), midi, right); }
   /** On a narrow screen only a part of the piano can be seen, so it moves to where you play. */
   show(midis: number[]) {
     const view = this.root.closest<HTMLElement>(".board");

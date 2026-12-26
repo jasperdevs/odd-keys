@@ -84,7 +84,7 @@ const top = {
   },
   name(title: string, about: string) { where.replaceChildren(el("b", {}, title), about ? el("small", {}, about) : ""); },
 };
-const header = el("header", {}, homeLink, back, where, bar, tabs, el("div", { class: "tools" }, badge, piano, voiceButton, menuButton, el("button", { type: "button", class: "icon", "aria-label": "Settings", title: "Settings", onclick: openSettings }, icons.settings())));
+const header = el("header", {}, homeLink, back, where, bar, tabs, el("div", { class: "tools" }, stage.restart, badge, piano, voiceButton, menuButton, el("button", { type: "button", class: "icon", "aria-label": "Settings", title: "Settings", onclick: openSettings }, icons.settings())));
 const main = el("main", {}, stage.scene, stage.page);
 app.append(header, main, stage.board);
 
@@ -133,7 +133,7 @@ async function open() {
   // What ran before cleans up after itself first, or it would clear the new page.
   await new Promise((done) => setTimeout(done));
   if (mine.ended) return;
-  stage.onMenu = stage.onLost = null;
+  stage.onMenu = stage.onLost = stage.onAgain = null;
   stage.pedalGoesOn = true;
   stage.clear();
   document.querySelector("dialog[open]")?.remove();

@@ -1,4 +1,5 @@
 /** What OddKeys learns about you while you play, and what it changes because of it. */
+import { QUARTER, type Score } from "./score.ts";
 import { Freshness, saw, type Trait } from "./mind.ts";
 import { progress, save } from "./store.ts";
 
@@ -17,8 +18,16 @@ export function weakest(skills = progress.skills): Skill | null {
 }
 
 /** How fast you get pieces, compared with what the lesson suggests. */
-export const paced = (speed: number, pace = progress.pace) => between(0.3, Math.round(speed * pace * 20) / 20, 1);
-export const nextPace = (pace: number, share: number) => between(0.65, pace + (share >= 0.95 ? 0.05 : share < 0.6 ? -0.1 : share < 0.75 ? -0.05 : 0), 1.35);
+/** Below half of the speed a tune falls apart into single notes, and the beat is harder to feel, not easier. So nothing starts slower, unless the lesson itself says so. */
+export const slowest = (speed: number) => Math.min(0.5, speed);
+/** The same for a certain piece. With quarters and longer notes, fewer than about 60 beats in a minute are too far apart to feel as a beat. Quick notes may go slower. */
+export function slowestFor(score: Score, speed: number, beats = 60): number {
+  const lengths = score.notes.map(({ ticks }) => ticks).sort((a, b) => a - b), middle = lengths[Math.floor(lengths.length / 2)] ?? 0;
+  const calm = middle >= QUARTER ? Math.ceil((beats / score.bpm) * 20 - 0.001) / 20 : 0;
+  return Math.min(speed, Math.max(beats < 60 ? 0.4 : 0.5, calm));
+}
+export const paced = (speed: number, pace = progress.pace) => between(slowest(speed), Math.round(speed * between(0.8, pace, 1.35) * 20) / 20, 1);
+export const nextPace = (pace: number, share: number) => between(0.8, pace + (share >= 0.95 ? 0.05 : share < 0.6 ? -0.1 : share < 0.75 ? -0.05 : 0), 1.35);
 export function ran(share: number) { progress.pace = nextPace(progress.pace, share); save(); }
 
 /** How long you usually need for a note. Help comes when it takes you clearly longer than that. */
