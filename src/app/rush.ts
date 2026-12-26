@@ -22,7 +22,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
   playedToday();
   stage.clear();
   stage.say("Note Rush", "Press the note you see. 90 seconds, and the third mistake ends it.");
-  stage.show("own", el("div", { class: "count" }, el("strong", {}, String(progress.rush)), el("span", {}, "your best")));
+  stage.show("own", el("div", { class: "count" }, el("strong", {}, String(progress.rush || 90)), el("span", {}, progress.rush ? "your best" : "seconds")));
   if (await stage.choose(scope, [{ label: "Back" }, { label: "Start", main: true }]) === 0) return "home";
 
   stage.clear();

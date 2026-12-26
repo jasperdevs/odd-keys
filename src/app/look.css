@@ -325,3 +325,14 @@ html:root { --column: 1044px; --party-0: #34d06a; --party-1: #ffffff; --party-2:
 
 /* On a narrow screen the small piano scrolls, but the buttons stay where you see them. */
 @media (max-width: 1059px) { .zones { position: sticky; } }
+
+/* No single word is left alone on the last line, and a hint stays in one piece. */
+.head p { text-wrap: balance; } .words:has(.note:not(:empty, .good, .wrong)) .text:not([hidden]) + .note:not(:empty, .good, .wrong) { display: inline-block; margin: 0; } .words:has(.note:not(:empty, .good, .wrong)) .text:not([hidden]) { margin-right: 0.4em; }
+.accuracy strong { font-variant-numeric: normal; }
+/* On a phone the small button stands under the words, and all ways to connect fit. */
+@media (max-width: 900px) { .lesson-head .lost { margin: -6px 0 0 -12px; } }
+@media (max-width: 640px) {
+  .zones.zones small { display: none; }
+  [data-page="connect"] .zones[hidden] { display: none !important; } [data-page="connect"] .scene { padding-bottom: 0; } [data-page="connect"] .scene:has(.ways:not(.quick)) .middle { padding-block: 12px; }
+  .ways:not(.quick) { gap: 8px; } .ways:not(.quick) .way { min-height: 0; padding: 14px 18px 16px; }
+}

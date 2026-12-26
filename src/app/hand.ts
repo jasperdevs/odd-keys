@@ -75,6 +75,6 @@ export function drawHand(tips: Spot[], active: number[], side: Hand, big: number
   const thick = [1.16, 1.04, 1.06, 1.02, 0.92], thin = [0.98, 0.88, 0.9, 0.88, 0.8];
   const fingers = tips.map((tip, i) => finger(roots[i], i ? { x: tip.x * 0.45 + roots[i].x * 0.55, y: (roots[i].y + tip.y) / 2 } : { x: tip.x + way * wide * 0.12, y: tip.y + (roots[0].y - tip.y) * 0.66 }, tip, wide * thick[i], wide * thin[i])).join("");
   const palm = `<path d="M${inner} ${roots[1].y}Q${middle} ${top - wide * 0.2} ${outer} ${roots[4].y}C${outer + way * wide * 0.16} ${top + wide * 1.6} ${outer} ${top + wide * 2.6} ${outer - way * wide * 0.45} ${end}H${inner + way * wide * 0.55}C${inner + way * wide * 0.3} ${top + wide * 3.4} ${inner - way * wide * 0.1} ${top + wide * 2.6} ${inner} ${roots[1].y}Z"/>`;
-  const round = Math.min(wide * 0.34, 20);
+  const round = Math.max(7.8, Math.min(wide * 0.34, 20));
   return `<g filter="url(#skin)">${fingers}${palm}</g>${tips.map(({ x, y }, i) => { const on = active.includes(i + 1); return `${on ? `<circle cx="${x}" cy="${y}" r="${round}" fill="#fff"/>` : ""}<text x="${x}" y="${y}" dy="0.35em" text-anchor="middle" font-size="${round * 1.4}" font-weight="700" fill="${on ? "#101012" : "#d4d4d9"}">${i + 1}</text>`; }).join("")}`;
 }

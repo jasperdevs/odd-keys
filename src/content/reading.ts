@@ -4,6 +4,7 @@
 import type { Unit } from "./course.ts";
 import { song } from "./songs.ts";
 
+const odeLine = { right: "E4q/3 E4 F4/4 G4/5|G4/5 F4/4 E4/3 D4/2|C4/1 C4 D4/2 E4/3|E4/3 D4/2 D4h", bpm: 100 };
 const breaths = { right: "C4q/1 D4 E4 F4|G4h/5 E4/3|F4q/4 E4 D4 E4|C4w/1", phrases: "1-2 3-4" };
 
 export const reading: Unit = {
@@ -91,34 +92,38 @@ export const reading: Unit = {
       ],
     },
     {
-      id: "read-moves", title: "Read by steps", about: "Look at the move, not at each letter", minutes: 5,
+      id: "read-moves", title: "Read by steps", about: "Look at the move, not at each letter", minutes: 6,
       steps: [
         { do: "notes", pool: "C4 D4 E4 F4 G4", count: 6, once: true, title: "First, all five again", text: "Mixed." },
         { do: "say", title: "Read the first note, then the moves", text: "Find out where it starts. After that you only ask: up, down, or the same?", sheet: { right: "E4q F4 F4 G4|F4 E4 D4 D4" } },
         { do: "lines", pool: "C4 D4 E4 F4 G4", moves: "steps", count: 3, names: "first", title: "With the first letter", text: "Four notes each time." },
         { do: "lines", pool: "C4 D4 E4 F4 G4", moves: "steps", count: 4, title: "With no letters", text: "Find the first note, then follow the steps." },
         { do: "play", music: { right: "C4q/1 D4/2 E4/3 F4/4|G4/5 G4 F4/4 E4/3|D4/2 E4/3 F4/4 E4/3|D4/2 D4 C4/1 C4" }, view: "sheet", title: "Four bars, only steps", text: "The thin upright lines cut the music into small parts. Play straight on." },
+        { do: "play", music: { right: "E4q/3 E4 F4/4 G4/5|G4/5 F4/4 E4/3 D4/2|C4/1 C4 D4/2 E4/3" }, view: "sheet", title: "Three bars you may know", text: "Read them slowly, and listen. You have played this song before." },
+        { do: "ask", title: "Which song was that?", answers: ["Mary Had a Little Lamb", "Ode to Joy"], right: 1, why: "First you played it from falling notes. Now you can read it." },
       ],
     },
     {
-      id: "note-lengths", title: "One beat, two beats", about: "Quarter notes and half notes", minutes: 4,
+      id: "note-lengths", title: "One beat, two beats", about: "Quarter notes and half notes", minutes: 5,
       steps: [
         { do: "say", title: "The shape says how long", text: "You know long and short notes from your first songs. On the page, a filled note is 1 beat, a quarter note. The thin line on it is its stem.", sheet: { right: "C4q C4 C4 C4" } },
         { do: "say", title: "Hollow is longer", text: "A hollow note with a stem is 2 beats, a half note. Press it once and hold it.", sheet: { right: "C4h C4" } },
         { do: "sort", kind: "length", answers: ["1 beat", "2 beats"], count: 8, title: "How long?", text: "Filled is 1. Hollow is 2." },
         { do: "beat", anyKey: true, music: { right: "C4q C4 C4 C4|C4h C4|C4q C4 C4h|C4q C4 C4h", bpm: 70 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "Press any one key. Count: 1, 2, 3, 4." },
-        { do: "beat", music: { right: "C4q/1 C4 D4h/2|E4q/3 E4 D4h/2|C4q/1 D4/2 E4h/3|D4q/2 D4 C4h/1", bpm: 70 }, speed: 0.85, view: "sheet", title: "Notes and rhythm", text: "Only steps. Hold the hollow notes." },
+        { do: "play", music: odeLine, view: "sheet", title: "Ode to Joy, on the page", text: "First without the beat. The last note is hollow, so hold it." },
+        { do: "beat", music: odeLine, speed: 0.6, view: "sheet", title: "Notes and rhythm", text: "The same four bars with the beat. Hold the hollow note for 2." },
       ],
     },
     {
-      id: "whole-notes", title: "Four beats, and the bar", about: "Whole notes and 4/4", minutes: 4,
+      id: "whole-notes", title: "Four beats, and the bar", about: "Whole notes and 4/4", minutes: 6,
       steps: [
         { do: "say", title: "Hollow, without a stem", text: "That is a whole note. Press on 1, count to 4, and let go on the next 1.", sheet: { right: "G4w" } },
         { do: "say", title: "Bars", text: "The upright lines mark off the bars. Each bar here has 4 beats. The small number above a line counts the bars.", sheet: { right: "C4q D4 E4 F4|G4h G4|C4w" } },
         { do: "say", title: "The sign 4/4", text: "It stands at the beginning. The upper 4 means 4 beats in each bar. The lower 4 means that a quarter note is 1 beat.", sheet: { right: "C4q D4 E4 F4|G4h G4|C4w" } },
         { do: "sort", kind: "lengths", answers: ["1 beat", "2 beats", "4 beats"], count: 9, title: "1, 2, or 4?", text: "Look for the stem and the color." },
         { do: "beat", anyKey: true, music: { right: "C4q C4 C4 C4|C4h C4|C4w|C4q C4 C4h", bpm: 70 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "Any one key. Hold the whole note for all 4 beats." },
-        { do: "beat", music: { right: "G4q/5 F4/4 E4h/3|D4q/2 E4/3 F4h/4|E4q/3 E4 D4/2 D4|C4w/1", bpm: 70 }, speed: 0.85, view: "sheet", title: "Notes and rhythm", text: "It starts on G." },
+        { do: "play", music: song("hot-cross-buns"), view: "sheet", title: "Hot Cross Buns, on the page", text: "It has all three lengths. First without the beat." },
+        { do: "beat", music: song("hot-cross-buns"), speed: 0.6, view: "sheet", title: "Notes and rhythm", text: "Now with the beat. Hold each whole note for all 4 beats." },
       ],
     },
     {
@@ -165,13 +170,14 @@ export const reading: Unit = {
       ],
     },
     {
-      id: "phrases", title: "Music breathes", about: "Curves, and soft and loud", minutes: 4,
+      id: "phrases", title: "Music breathes", about: "Curves, and soft and loud", minutes: 6,
       steps: [
         { do: "say", title: "A curve is one breath", text: "Join the notes under it. Lift your hand a little before the next curve.", sheet: breaths },
         { do: "listen", view: "sheet", music: breaths, title: "Hear two breaths", text: "The first one asks. The second one answers." },
         { do: "play", music: breaths, view: "sheet", title: "Now you", text: "Join the notes under each curve. Lift your hand a little before the next curve." },
         { do: "beat", music: breaths, view: "sheet", speed: 0.7, title: "With the beat", text: "Breathe between the curves, but keep the count going." },
         { do: "play", music: breaths, view: "sheet", title: "Now with shape", text: "Get a little louder toward the G, then softer again. End softly." },
+        { do: "jam", keys: "C4 D4 E4 F4 G4", music: { left: "C3+E3+G3w|C3+E3+G3|B2+D3+G3|B2+D3+G3|C3+E3+G3|C3+E3+G3|B2+D3+G3|C3+E3+G3", bpm: 84 }, title: "Your own two breaths", text: "Play a short question that stops on D. Lift your hand. Then answer it, and end on C." },
         { do: "say", title: "Soft and loud on the page", text: "The letter p is short for piano, soft. The letter f is short for forte, loud. They stand under the notes. This f has nothing to do with the note F.", sheet: { right: "C4q D4 E4 C4|C4 D4 E4 C4", dynamics: "f|p" } },
         { do: "play", music: { right: "C4q/1 D4 E4 C4|C4 D4 E4 C4", dynamics: "f|p" }, view: "sheet", title: "Say it, then echo it", text: "The first bar loud, the second bar soft." },
       ],
@@ -188,7 +194,7 @@ export const reading: Unit = {
         { do: "play", music: song("jingle-first"), bars: [13, 16], view: "sheet", title: "The real ending", text: "Bars 9 to 14 are the same as before. Only the last two are new." },
         { do: "beat", music: song("jingle-first"), bars: [1, 8], view: "sheet", speed: 0.5, title: "The first half with the beat", text: "Half of full speed." },
         { do: "beat", music: song("jingle-first"), view: "sheet", speed: 0.6, once: true, title: "All of it", text: "60% of full speed." },
-        { do: "beat", music: song("jingle-first"), view: "sheet", speed: 0.75, title: "With the beat again", text: "75% now." },
+        { do: "beat", music: song("jingle-first"), view: "sheet", speed: 0.75, title: "With the beat again", text: "75% now. Touch the quick Es and Fs lightly, like small bells." },
       ],
     },
   ],

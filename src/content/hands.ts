@@ -2,6 +2,7 @@
 import type { Unit } from "./course.ts";
 import { song } from "./songs.ts";
 
+const rhodyShaped = { left: "E3h/3 E3q D3/4|C3h/5 C3|D3h/4 D3|F3q/2 E3/3 D3/4 C3/5|G3h/1 G3q F3/2|E3h/3 E3|D3q/4 C3/5 D3/4 E3/3|C3w/5", bpm: 110, dynamics: "p|p|p|p|f|f|p|p" };
 const holds = { right: "C4q/1 D4 E4 F4|G4w/5|G4q/5 F4 E4 D4|C4w/1", left: "C3w/5|G3/1|G3/1|C3/5" };
 const mirror = { right: "C4q/1 D4 E4 F4|G4 F4 E4 D4|C4w", left: "G3q/1 F3 E3 D3|C3 D3 E3 F3|G3w" };
 const gaps = { right: "C4q/1 r E4/3 r|G4q/5 G4 rh|F4q/4 r D4/2 r|C4h/1 rh", left: "rq C3/5 r C3/5|rh G3h/1|rq G3/1 r G3/1|rh C3h/5" };
@@ -45,17 +46,19 @@ export const leftHand: Unit = {
       ],
     },
     {
-      id: "bass-lines", title: "Steps and skips on the left", about: "Read the moves", minutes: 6,
+      id: "bass-lines", title: "Steps and skips on the left", about: "Read the moves", minutes: 8,
       steps: [
         { do: "notes", pool: "C3 D3 E3 F3 G3", key: "bass", count: 6, once: true, title: "First, all five again", text: "Mixed." },
+        { do: "echo", lit: true, phrases: ["C3 D3 E3", "G3 E3 C3"], title: "By ear, with the left hand", text: "Little finger on C, thumb on G. First steps, then skips. Listen, then play the same." },
         { do: "lines", hand: "l", pool: "C3 D3 E3 F3 G3", moves: "steps", count: 3, names: "first", title: "Steps, with the first letter", text: "Up still means right." },
         { do: "lines", hand: "l", pool: "C3 D3 E3 F3 G3", moves: "steps", count: 3, title: "Steps, with no letters", text: "Find the first note, then follow." },
         { do: "play", music: { left: "C3q/5 E3/3 G3/1 E3/3|D3/4 F3/2 D3/4 F3/2" }, help: "lit", names: true, view: "sheet", title: "Skips", text: "Space to space, then line to line." },
         { do: "lines", hand: "l", pool: "C3 D3 E3 F3 G3", moves: "mixed", count: 4, title: "Steps and skips", text: "Four notes each time." },
+        { do: "play", music: { left: "C3q/5 C3 C3 D3/4|E3h/3 D3/4|C3q/5 E3/3 D3/4 D3|C3w/5" }, view: "sheet", title: "A song you have read before", text: "Au clair de la lune, now for the left hand. Your ear tells you if it is right." },
       ],
     },
     {
-      id: "aunt-rhody", title: "Go Tell Aunt Rhody", about: "A song for the left hand", minutes: 8, song: "aunt-rhody",
+      id: "aunt-rhody", title: "Go Tell Aunt Rhody", about: "A song for the left hand", minutes: 10, song: "aunt-rhody",
       steps: [
         { do: "listen", music: song("aunt-rhody"), title: "Go Tell Aunt Rhody", text: "The left hand gets the tune this time." },
         { do: "play", music: song("aunt-rhody"), bars: [1, 4], view: "sheet", title: "The first half", text: "It starts on E, with finger 3." },
@@ -63,6 +66,8 @@ export const leftHand: Unit = {
         { do: "play", music: song("aunt-rhody"), bars: [5, 8], view: "sheet", title: "The second half", text: "It starts high, on G." },
         { do: "beat", music: song("aunt-rhody"), bars: [5, 8], view: "sheet", speed: 0.6, once: true, title: "And these with the beat", text: "60% of full speed." },
         { do: "beat", music: song("aunt-rhody"), view: "sheet", speed: 0.7, title: "All of it", text: "70% of full speed." },
+        { do: "listen", music: rhodyShaped, view: "sheet", title: "Now hear it with shape", text: "Soft at first. Louder at the high G. Soft again at the end." },
+        { do: "beat", music: rhodyShaped, speed: 0.7, once: true, view: "sheet", title: "Tell the story", text: "Follow the p and the f. Loud is a faster key, not a tight hand." },
       ],
     },
     {
@@ -153,8 +158,9 @@ export const bothHands: Unit = {
       ],
     },
     {
-      id: "three-beats", title: "Three beats", about: "3/4, and a note for 3 beats", minutes: 5,
+      id: "three-beats", title: "Three beats", about: "3/4, and a note for 3 beats", minutes: 6,
       steps: [
+        { do: "ask", title: "In threes or in fours?", text: "The low note is always 1. Count until it comes back.", answers: ["In threes", "In fours"], right: 0, why: "One, two, three, and the low note came back.", play: { right: "rq E4+G4 E4+G4|rq E4+G4 E4+G4|rq E4+G4 E4+G4", left: "C3h.|C3|C3", time: [3, 4], bpm: 110 }, other: { right: 1, why: "One, two, three, four, and the low note came back.", play: { right: "rq E4+G4 E4+G4 E4+G4|rq E4+G4 E4+G4 E4+G4|rq E4+G4 E4+G4 E4+G4", left: "C3w|C3|C3", bpm: 110 } } },
         { do: "say", title: "3/4", text: "The upper number is 3 now, so each bar has 3 beats. Count 1, 2, 3, and lean on the 1.", sheet: { right: "C4q E4 G4|C4q E4 G4", time: [3, 4] } },
         { do: "say", title: "A dot makes it 3", text: "A half note with a dot is 3 beats long. In 3/4 it fills the whole bar.", sheet: { right: "G4h.|G4h.", time: [3, 4] } },
         { do: "beat", anyKey: true, speed: 1, music: { right: "C4q C4 C4|C4 C4 C4|C4h.|C4h.", time: [3, 4], bpm: 80 }, view: "sheet", title: "Feel it first", text: "Any one key. One, two, three." },

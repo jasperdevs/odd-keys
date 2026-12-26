@@ -3,8 +3,8 @@ import { read } from "../app/score.ts";
 import type { Unit } from "./course.ts";
 
 /** A small tune with a repeat and two endings, written once and played as people do. */
-const endings = { right: "E4q/3 G4/5 G4h/5|D4q/2 F4/4 F4h/4|E4q/3 D4/2 C4/1 E4/3|D4w/2|C4w/1", marks: { 1: ["open"], 4: ["1.", "close"], 5: ["2."] }, order: "1-4 1-3 5", bpm: 96 };
-const fromTheTop = { right: "C4q/1 D4/2 E4/3 C4/1|G4h/5 E4/3|F4q/4 D4/2 E4/3 D4/2|C4w/1|G4q/5 G4 F4/4 F4|E4h/3 D4/2|G4q/5 G4 F4/4 F4|E4h/3 D4/2", marks: { 4: ["Fine"], 8: ["D.C. al Fine"] }, order: "1-8 1-4", bpm: 100 };
+const endings = { right: "E4q/3 E4 F4/4 G4/5|G4/5 F4/4 E4/3 D4/2|C4/1 C4 D4/2 E4/3|E4q./3 D4e/2 D4h|D4q./2 C4e/1 C4h", left: "C3w/5|G3/1|C3/5|G3/1|G3h/1 C3/5", marks: { 1: ["open"], 4: ["1.", "close"], 5: ["2."] }, order: "1-4 1-3 5", bpm: 100 };
+const fromTheTop = { right: "C4q/1 C4 G4/4 G4|A4/5 A4 G4h/4|F4q/4 F4 E4/3 E4|D4/2 D4 C4h/1|G4q/5 G4 F4/4 F4|E4/3 E4 D4h/2|G4q/5 G4 F4/4 F4|E4/3 E4 D4h/2", left: "C3+E3+G3w/531|C3+F3+A3h/521 C3+E3+G3/531|C3+F3+A3/521 C3+E3+G3/531|B2+D3+G3/531 C3+E3+G3/531|C3+E3+G3/531 C3+F3+A3/521|C3+E3+G3/531 B2+D3+G3/531|C3+E3+G3/531 C3+F3+A3/521|C3+E3+G3/531 B2+D3+G3/531", chords: "C|F C|F C|G C|C F|C G|C F|C G", marks: { 4: ["Fine"], 8: ["D.C. al Fine"] }, order: "1-8 1-4", bpm: 100 };
 const lively = { right: "C4q'/1 C4' E4'/3 E4'|G4h>/5 E4>/3|F4q'/4 F4' D4'/2 D4'|G4h>/5 G4>|C4q'/1 C4' E4'/3 E4'|G4h>/5 E4>/3|F4q'/4 D4'/2 E4'/3 D4'/2|C4w^/1", bpm: 104 };
 /** One page with nearly every sign from this part. */
 const page = {
@@ -17,7 +17,7 @@ export const signsOnPage: Unit = {
   id: "page", title: "Everything on the page", about: "Repeats, dots, words, and how to work on a new piece.",
   lessons: [
     {
-      id: "repeats", title: "Play it again", about: "Repeat signs and two endings", minutes: 7,
+      id: "repeats", title: "Play it again", about: "Repeat signs and two endings", minutes: 9,
       steps: [
         { do: "say", title: "Two dots mean again", text: "The thick line with two dots sends you back to the other one. Play that part twice, then go on.", sheet: { right: "C4q D4 E4 C4|E4q F4 G4h", marks: { 1: ["open"], 2: ["close"] } } },
         { do: "say", title: "No sign to go back to?", text: "Then you go back to the very beginning.", sheet: { right: "C4q D4 E4 C4|E4q F4 G4h", marks: { 2: ["close"] } } },
@@ -25,18 +25,18 @@ export const signsOnPage: Unit = {
         { do: "say", title: "Two endings", text: "The first time you play the bar under 1. The second time you leave it out and play the bar under 2.", sheet: { right: endings.right, marks: endings.marks } },
         { do: "ask", title: "Bar 4 is done for the first time. What comes next?", answers: ["Bar 5", "Bar 1 again"], right: 1, why: "The dots send you back. Bar 5 is only for the second time.", sheet: { right: endings.right, marks: endings.marks } },
         { do: "ask", title: "The second time, after bar 3?", answers: ["Bar 4", "Bar 5"], right: 1, why: "Now you skip the first ending.", sheet: { right: endings.right, marks: endings.marks } },
-        { do: "listen", music: endings, view: "sheet", title: "Follow it with your eyes", text: "Watch where it jumps." },
+        { do: "listen", music: endings, view: "sheet", title: "Follow it with your eyes", text: "You know this one. Ode to Joy stops open the first time, and comes home the second time." },
         { do: "play", music: endings, view: "sheet", title: "Both endings", text: "The next note waits for you, also after a jump." },
         { do: "beat", music: endings, view: "sheet", speed: 0.7, title: "With the beat", text: "Look back to bar 1 while you still play bar 4." },
       ],
     },
     {
-      id: "from-the-top", title: "Back to the top", about: "D.C., Fine, and D.S.", minutes: 6,
+      id: "from-the-top", title: "Back to the top", about: "D.C., Fine, and D.S.", minutes: 9,
       steps: [
         { do: "say", title: "D.C. al Fine", text: "D.C. sends you back to the first bar. Fine means the end. So you play from the top until the word Fine.", sheet: { right: fromTheTop.right, marks: fromTheTop.marks } },
         { do: "ask", title: "Where does this piece end?", answers: ["In bar 4", "In bar 8"], right: 0, why: "After bar 8 you go back, and you stop at Fine.", sheet: { right: fromTheTop.right, marks: fromTheTop.marks } },
         { do: "say", title: "Its relatives", text: "D.S. sends you back to a special sign, an S with a line and two dots. A Coda is an extra ending. You jump there where the page says so." },
-        { do: "listen", music: fromTheTop, view: "sheet", title: "Follow it with your eyes", text: "Bars 1 to 8, then 1 to 4." },
+        { do: "listen", music: fromTheTop, view: "sheet", title: "Follow it with your eyes", text: "Twinkle, Twinkle is built like this. Bars 1 to 8, then 1 to 4." },
         { do: "play", music: fromTheTop, view: "sheet", title: "From the top", text: "After bar 8, back to bar 1." },
         { do: "beat", music: fromTheTop, view: "sheet", speed: 0.7, title: "With the beat", text: "The jump takes no extra time." },
       ],

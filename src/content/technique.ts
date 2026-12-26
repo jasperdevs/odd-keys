@@ -471,6 +471,8 @@ const rockSwung = (name: string) => { const [one, two] = rocking[name]; return s
 const blues = { left: twelve.map(rock).join("|"), chords: twelve.join("|"), bpm: 100 };
 const riff = "C4q/1 Eb4e/2 F4/3 G4q/5 r|r Eb4e/2 F4/3 Eb4q/2 C4/1";
 const bluesTune: Text = { right: `${riff}|${riff}|${riff}|${riff}|G4q/5 F4e/3 Eb4/2 F4q/3 r|F4q/3 Eb4e/2 C4/1 Eb4q/2 r|C4q/1 Eb4e/2 F4/3 Eb4q/2 C4/1|C4w/1`, left: blues.left, chords: blues.chords, bpm: 90 };
+const swingRiff = "C4q/1 Eb4/2&F4/3 G4q/5 r|r Eb4/2&F4/3 Eb4q/2 C4/1";
+const bluesSwung: Text = { ...bluesTune, right: swung(`${swingRiff}|${swingRiff}|${swingRiff}|${swingRiff}|G4q/5 F4/3&Eb4/2 F4q/3 r|F4q/3 Eb4/2&C4/1 Eb4q/2 r|C4q/1 Eb4/2&F4/3 Eb4q/2 C4/1|C4w/1`) };
 
 const sevens = { C7: "C3/5 E3/3 G3/2 Bb3/1", F7: "F2/5 A2/3 C3/2 Eb3/1", G7: "G2/5 B2/3 D3/2 F3/1" };
 const boat: Text = { right: "C4q./1 C4|C4q/1 D4e/2 E4q./3|E4q/3 D4e/2 E4q/3 F4e/4|G4h./5|C5e/5 C5 C5 G4/3 G4 G4|E4/2 E4 E4 C4/1 C4 C4|G4q/5 F4e/4 E4q/3 D4e/2|C4h./1", left: "C3h./5|C3|C3|C3|C3|C3|G3/1|C3/5", chords: "C|C|C|C|C|C|G|C", time: [6, 8], bpm: 120 };
@@ -573,6 +575,7 @@ const lessons: Lesson[] = [
       { do: "play", music: bluesTune, hands: "r", view: "sheet", title: "A short tune for the right hand", text: "Two bars that repeat. Then an answer." },
       { do: "play", music: bluesTune, view: "sheet", title: "Both hands, without the beat", text: "The next note waits for you. Look at which keys go down together." },
       { do: "beat", music: bluesTune, speed: 0.5, view: "sheet", title: "Both hands with the beat", text: "50% of full speed. If it falls apart, play the left hand alone for a moment." },
+      { do: "beat", music: bluesSwung, speed: 0.6, view: "falling", title: "Now let it swing", text: "The same keys. The first of each pair is long, the second one short. The left hand stays steady." },
     ],
   },
   {

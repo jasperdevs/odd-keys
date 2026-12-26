@@ -266,7 +266,8 @@ async function notYet(scope: Scope, lesson: Lesson, piece: boolean, steps: Step[
   progress.tried[lesson.id] = tried;
   // A song starts again where everything comes together, an exercise right before its check. Nobody has to do all of it again.
   const check = steps.findIndex((step) => "check" in step && step.check);
-  const from = piece ? Math.max(0, steps.findLastIndex((step) => step.do === "play")) : Math.max(0, check - 1);
+  const beat = steps.findLastIndex((step) => step.do === "beat");
+  const from = piece ? Math.max(0, steps.slice(0, beat < 0 ? steps.length : beat).findLastIndex((step) => step.do === "play")) : Math.max(0, check - 1);
   progress.open[lesson.id] = from;
   progress.paused[lesson.id] = Date.now();
   save();
