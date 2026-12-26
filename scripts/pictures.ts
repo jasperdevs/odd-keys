@@ -1,7 +1,8 @@
-/** Takes the pictures of the website from the real app, in light and dark: npm run pictures */
+/** Takes the pictures of the website from the real app: npm run pictures */
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "playwright-core";
 import { createServer } from "vite";
+import { lessons } from "../src/content/course.ts";
 import { open, robot } from "../tests/pretend.ts";
 
 const server = await createServer({ server: { port: 5390, ws: false, watch: null }, logLevel: "error" });
@@ -24,30 +25,28 @@ async function save(page: Page, name: string) {
   writeFileSync(new URL(`${name}.webp`, to), Buffer.from(webp, "base64"));
 }
 
-const done = Object.fromEntries(["hello", "black-keys", "black-tune", "find-c", "cde", "fgab", "all-letters", "sit", "fingers", "steps-skips", "beat", "hot-cross-buns"].map((id) => [id, { at: Date.now(), times: 1 }]));
-await Promise.all((["light", "dark"] as const).map(async (colorScheme) => {
-  const begin = async (at: string, extra = {}) => {
-    const page = await open(browser, { welcomed: true, ...extra }, console.log, { viewport: { width: 1080, height: 720 }, deviceScaleFactor: 2, colorScheme, reducedMotion: "reduce" });
-    await page.goto(play + at);
-    await page.waitForTimeout(900);
-    return page;
-  };
-  const course = await begin("#course", { lessons: done, runs: 9, copied: { at: Date.now(), lessons: 99, later: 0 }, rating: 512, ratings: [400, 431, 455, 470, 498, 512], rush: 21, days: [2, 1, 0].map((n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv")), played: { [new Date().toLocaleDateString("sv")]: 430_000 } });
-  await save(course, `course-${colorScheme}`);
-  await save(await begin("#song/ode"), `songs-${colorScheme}`);
-  const wait = await begin("#song/minuet");
-  await wait.keyboard.press("5");
-  await wait.waitForTimeout(500);
-  await wait.evaluate(async () => { for (let i = 0; i < 5; i++) { const { input, stage } = (window as any).oddkeys; for (const key of stage.wants.keys) input.down(key, 0.6, "screen"); await new Promise((next) => setTimeout(next, 120)); for (const key of [...input.held.keys()]) input.up(key, "screen"); await new Promise((next) => setTimeout(next, 120)); } });
-  await wait.waitForTimeout(700);
-  await save(wait, `wait-${colorScheme}`);
-  const zones = await begin("#lesson/hot-cross-buns");
-  await zones.evaluate(robot, { rate: 6, slips: 0 });
-  // The robot must not press on, or the result is gone before the picture is taken.
-  await zones.waitForFunction(() => { if (!document.querySelector(".result")) return false; (window as any).piano.onmidimessage = null; return true; });
-  await zones.waitForTimeout(700);
-  await save(zones, `zones-${colorScheme}`);
-}));
+const done = Object.fromEntries(lessons.slice(0, 20).map(({ id }) => [id, { at: Date.now(), times: 1 }]));
+const begin = async (at: string, extra = {}) => {
+  const page = await open(browser, { welcomed: true, ...extra }, console.log, { viewport: { width: 1080, height: 720 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
+  await page.goto(play + at);
+  await page.waitForTimeout(900);
+  return page;
+};
+const course = await begin("#course", { lessons: done, runs: 9, copied: { at: Date.now(), lessons: 99, later: 0 }, rating: 512, ratings: [400, 431, 455, 470, 498, 512], rush: 21, days: [2, 1, 0].map((n) => new Date(Date.now() - n * 864e5).toLocaleDateString("sv")), played: { [new Date().toLocaleDateString("sv")]: 430_000 } });
+await save(course, "course");
+await save(await begin("#song/ode"), "songs");
+const wait = await begin("#song/minuet");
+await wait.getByRole("button", { name: "At my pace" }).click();
+await wait.waitForFunction(() => Symbol.iterator in Object((window as any).oddkeys.stage.wants.keys));
+await wait.evaluate(async () => { for (let i = 0; i < 5; i++) { const { input, stage } = (window as any).oddkeys; for (const key of stage.wants.keys) input.down(key, 0.6, "screen"); await new Promise((next) => setTimeout(next, 120)); for (const key of [...input.held.keys()]) input.up(key, "screen"); await new Promise((next) => setTimeout(next, 120)); } });
+await wait.waitForTimeout(700);
+await save(wait, "wait");
+const zones = await begin("#lesson/hot-cross-buns");
+await zones.evaluate(robot, { rate: 6, slips: 0 });
+// The robot must not press on, or the result is gone before the picture is taken.
+await zones.waitForFunction(() => { if (!document.querySelector(".result")) return false; (window as any).piano.onmidimessage = null; return true; });
+await zones.waitForTimeout(700);
+await save(zones, "zones");
 
 const name = readFileSync(new URL("../assets/logo/oddkeys-name.svg", import.meta.url), "utf8");
 const social = await browser.newPage({ viewport: { width: 1280, height: 640 } });

@@ -8,6 +8,7 @@ import { jumped, learning, nextLesson } from "./taught.ts";
 import "../tokens.css";
 import "../piano.css";
 import "./app.css";
+import "./look.css";
 import { pack, unpack, type Copy } from "./backup.ts";
 import { merge, mergeFiles } from "./merge.ts";
 import { canKeep, chooseNew, chooseOld, fileName, keepSafe, unlink, wake } from "./safe.ts";
@@ -347,7 +348,8 @@ async function course(mine: Scope) {
       extra("#signs", "Look up a sign", "Every mark on the page, with a picture.", art.sharp())),
     ...units.map((unit, at) => {
       const all = unit.lessons.length, have = unit.lessons.filter((one) => progress.lessons[one.id]).length;
-      const wide = all > 7 ? Math.ceil(all / 2) : all;
+      // Never more than an octave in a row, or the names get no room.
+      const wide = Math.ceil(all / Math.ceil(all / 7));
       return el("section", { class: "octave" },
         el("div", { class: "unit" }, el("span", { class: "number" }, `${at + 1}`), el("div", {}, el("h2", {}, unit.title), el("p", {}, unit.about)), el("p", { class: "have" }, have === all ? "All done" : `${have} of ${all}`)),
         // A real piece of a piano: no black key after the third and the seventh white one.

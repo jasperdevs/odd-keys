@@ -79,4 +79,3 @@
 .key.wrong .tag { display: grid; }
 .key.wrong::before { content: "×"; position: absolute; bottom: 34px; color: #14171a; font-size: 24px; font-weight: 800; line-height: 1; }
 .has-menu .menu-key::before { content: ""; position: absolute; top: 12px; width: 12px; height: 9px; background: linear-gradient(#59616b 0 0) 0 0 / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 50% / 100% 2px no-repeat, linear-gradient(#59616b 0 0) 0 100% / 100% 2px no-repeat; }
-.beams { position: fixed; inset: 0; z-index: 30; width: 100vw; height: 100vh; pointer-events: none; }

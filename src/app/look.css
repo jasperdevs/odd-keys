@@ -1,0 +1,172 @@
+/* The look of the app: one dark, quiet room. Nothing is split into black and white halves.
+   Music stands on white paper, the keys are lit, and only the next step is bright. It loads last, so it has the last word. */
+html:root {
+  color-scheme: dark;
+  --paper: #121417; --ink: #f4f5f7; --quiet: #a0a8b2; --line: #2a2f36;
+  --stage: #121417; --stage-raised: #23282e;
+  --quiet-ground: #1b1f24; --quiet-over: #2b3138; --raised: #1b1f24;
+  --main: #f4f5f7; --main-over: #ffffff; --on-main: #14171a; --name: #ffffff;
+  --note: #f4f5f7; --on-note: #14171a; --right-ink: #34d06a; --star: #ffc83d;
+  --white-key: #eef0f3; --white-lip: #c9d0d7; --lit-white: #b9c9da; --black-key: #14171a;
+  --deep: #0b0d0f; --soft: 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* The loud letters are for the name and the title of a page. Everything else is easy to read. */
+.words h1, .hero b, .extra b, .row b, .way b, .sign-card b, .notice b, .says b, .octave .number, .unit h2, .goals h2, .settings h2, .settings h3, .letter-card, .count strong, .count-in, .accuracy strong, .earned strong, .tiles strong, .stats strong { font-family: var(--font-text); font-weight: 650; letter-spacing: -0.022em; }
+.accuracy strong, .count strong, .tiles strong, .xp b, .side { font-variant-numeric: tabular-nums; }
+
+/* The top */
+header { min-height: 60px; padding: 0 20px; gap: 10px; }
+header nav { gap: 2px; margin-left: 24px; }
+header nav a { min-height: 36px; padding: 0 14px; border-radius: 18px; color: var(--quiet); font-weight: 550; transition: color var(--soft), background-color var(--soft); }
+header nav a:hover { background: none; color: #fff; }
+header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
+.name { height: 28px; }
+.where b { font-size: 1rem; } .where small { color: var(--quiet); }
+.bar { inset: auto 20px 0; height: 4px; background: var(--stage-raised); }
+.icon { border-radius: 50%; color: #d5dae0; transition: background-color var(--soft); } .icon:hover { color: #fff; }
+.restart:not([hidden]) { border-radius: 20px; padding-inline: 14px; font-size: var(--size-quiet); }
+.chip { border-radius: 20px; } .chip.on { color: var(--quiet); }
+.xp { border-radius: 20px; } .xp b { font-weight: 550; } .xp-bar { width: 64px; height: 6px; }
+
+/* Buttons */
+.button { min-height: 42px; padding: 6px 20px; border-radius: 21px; background: var(--quiet-over); }
+.button:hover { background: #39414a; }
+.zones { gap: 8px; padding: 10px 12px 12px; min-height: 84px; }
+.zone { border-radius: 16px; background: var(--stage-raised); transition: background-color var(--soft), transform 0.08s; }
+.zone:hover { background: #30363e; } .zone.chosen, .zone:active { background: #434b55; }
+.zone.main { background: #fff; } .zone.main:is(:hover, .chosen) { background: #dfe4ea; }
+.zone b { font-size: clamp(1rem, 1.45vw, 1.25rem); letter-spacing: -0.01em; } .zone small { font-size: clamp(0.8125rem, 1vw, 0.9375rem); opacity: 0.66; }
+.zone:only-child b { color: var(--quiet); font-weight: 550; }
+
+/* The teacher and what to do */
+.scene { --teacher: clamp(60px, 10.5vh, 92px); }
+.lesson-head { gap: clamp(18px, 2.2vw, 28px); padding-block: clamp(10px, 2.2vh, 22px) clamp(12px, 2.2vh, 22px); }
+.words h1 { font-size: clamp(1.5rem, 4.1vh, 2.25rem); line-height: 1.15; }
+.text, .note { font-size: clamp(1.0625rem, 2.6vh, 1.4375rem); line-height: 1.42; } .text { color: #bfc6ce; } .note { color: #fff; }
+.lost { min-height: 38px; padding-inline: 18px; border-radius: 19px; background: var(--stage-raised); font-size: var(--size-quiet); } .lost:hover { background: #39414a; }
+.scene:has(> .middle.nothing) { --teacher: clamp(110px, 22vh, 190px); }
+.scene:has(> .middle.nothing) .lesson-head { gap: clamp(24px, 4vw, 52px); }
+.scene:has(> .middle.nothing) .words h1 { font-size: clamp(1.875rem, 5.6vh, 3.25rem); line-height: 1.1; }
+.scene:has(> .middle.nothing) .text { max-width: 34em; margin-top: 14px; font-size: clamp(1.125rem, 2.9vh, 1.5rem); }
+.edge { border: 0; }
+
+/* The large keys hang from a rail, as they do where notes fall. */
+.closeup::before { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; height: 4px; border-radius: 2px; background: #59626d; }
+.closeup:empty::before { display: none; }
+.big-key.white { background: linear-gradient(#dde1e6, var(--white-key) 26%); background-clip: padding-box; border-bottom-width: 12px; border-radius: 0 0 14px 14px; }
+.big-key.lit.white { background: linear-gradient(#a5b7ca, var(--lit-white) 26%); border-bottom-color: #8ba0b5; }
+.big-key.black, .fall .big-key.black:not(.lit, .good, .wrong) { background: linear-gradient(#23282e, #323941); border-radius: 0 0 12px 12px; }
+.big-key.lit.black { background: #7f90a2; }
+.big-key.good, .fall .big-key.good { background: linear-gradient(#8ff0b0, var(--right) 40%); } .big-key.wrong { background: var(--wrong); }
+.big-key .letter { color: #3b424a; } .big-key.lit .letter { color: #14171a; }
+.big-key.lit .tag { box-shadow: 0 6px 16px rgb(11 13 15 / 0.22); } .big-key.lit.left-hand.white .tag { box-shadow: inset 0 0 0 0.16em #14171a, 0 6px 16px rgb(11 13 15 / 0.18); }
+.beside > .closeup { margin-top: 6px; }
+.fall { --note: #f4f5f7; --line: #262b31; }
+
+.dots { gap: 8px; margin-top: 14px; } .dots i { width: 10px; height: 10px; background: #39414a; transition: background-color var(--soft); }
+.dots .done { background: var(--right); } .dots .now { background: #fff; box-shadow: none; }
+.dots.beats i { width: 40px; height: 40px; border-radius: 50%; background: var(--stage-raised); color: var(--quiet); font-size: 1.1875rem; } .dots.beats .now { background: #fff; color: #14171a; }
+
+/* Music on paper */
+.sheet { --paper: #ffffff; --ink: #14171a; --quiet: #59616b; --main: #14171a; --note: #14171a; --right-ink: #0f8a44; }
+.middle.sheet { flex: 1; width: calc(100% + 16px); margin: 4px -8px 12px; border-radius: 20px; background: #fff; overflow: hidden; }
+.middle.sheet .count-in { --main: #14171a; --on-main: #fff; }
+.beside .sheet, .middle:not(.sheet) > .sheet { border-radius: 20px; background: #fff; }
+
+/* The piano at the bottom */
+.keys { border-top: 1px solid var(--line); background: var(--deep); --paper: var(--deep); }
+.key.black { background: linear-gradient(#14171a, #262b31); } .key.black.lit { background: #7f90a2; } .key.black.good { background: var(--right); } .key.black.wrong { background: var(--wrong); }
+.choosing .odd-zone.white { background: #d3d9e0; border-bottom-color: #aeb7c0; }
+
+/* The course, the songs, and you */
+.page { padding: 0 24px 56px; }
+.page > .hero { width: min(100%, 1120px); min-height: min(330px, 40vh); margin: 12px auto 0; padding: 36px 44px; border-radius: 28px; background: var(--quiet-ground); transition: background-color var(--soft); }
+.page > .hero:hover { background: #20252b; }
+.hero .say { gap: 8px; max-width: 62%; } .hero small { color: var(--quiet); font-size: 1.0625rem; font-weight: 550; } .hero b { font-size: clamp(2.25rem, 4.4vw, 3.5rem); line-height: 1.06; }
+.hero .say > span:not(.go, .fill) { color: #bfc6ce; font-size: 1.1875rem; }
+.hero .go { margin-top: 18px; padding: 12px 34px; border-radius: 26px; font-size: 1.125rem; }
+.hero .teacher { top: 50%; right: 44px; width: clamp(200px, 25vw, 310px); transform: translateY(-50%); } .hero .teacher .white { fill: var(--quiet-ground); }
+.page > .head { width: min(100%, 1120px); margin: 0 auto 4px; padding: clamp(24px, 5vh, 48px) 0 clamp(16px, 3vh, 28px); background: none; }
+.head h1 { font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; } .head p { color: var(--quiet); font-size: 1.1875rem; }
+.head > .button { border-radius: 21px; }
+.head .art { top: 50%; right: 8px; width: clamp(90px, 10vw, 132px); color: #39414a; transform: translateY(-50%); }
+.notice, .goals a, .extra, .way, .sign-card { border-radius: 20px; }
+.notice { padding: 20px 24px; } .notice b { font-size: 1.1875rem; } .notice small { color: var(--quiet); font-size: var(--size-quiet); } .notice .button:not(.main):hover { background: #39414a; }
+.goals { gap: 12px; padding-top: 28px; } .goals h2 { font-size: 1.25rem; } .goals b { font-size: 1.0625rem; } .goals small { font-size: var(--size-quiet); }
+.tick { width: 30px; height: 30px; background: none; box-shadow: 0 0 0 2px #4a525c inset; }
+.extra { min-height: 156px; padding: 22px 24px; } .extra b { font-size: 1.25rem; } .extra small { font-size: var(--size-quiet); }
+.extra > svg:not(.teacher) { right: 18px; bottom: 16px; width: 56px; height: 56px; color: #4a535d; } .extra .teacher { right: 14px; bottom: 12px; width: 72px; }
+.extra .teacher :is(.body, .pupils) { fill: #4a535d !important; } .extra .teacher .white { fill: var(--quiet-ground) !important; } .extra:hover .teacher .white { fill: var(--quiet-over) !important; }
+/* What the piano keys have chosen gets a ring, and stays readable. */
+.extra[aria-current], .row[aria-current], .sign-card[aria-current] { background: var(--stage-raised); color: var(--ink); box-shadow: inset 0 0 0 2px #fff; }
+.extra[aria-current] small, .row[aria-current] :is(small, .side), .sign-card[aria-current] small { color: var(--quiet); opacity: 1; } .extra[aria-current] > svg { color: #6b7580; } .extra[aria-current] .teacher .white { fill: var(--stage-raised) !important; }
+.row { min-height: 68px; border-radius: 16px; } .row b { font-size: 1.125rem; } .row small, .row .side { font-size: var(--size-quiet); } .row .side { display: inline-flex; align-items: center; gap: 12px; }
+.row .sign { width: 34px; height: 30px; color: #39414a; } .row.done .sign, .row[aria-current].done .sign { color: var(--right); } .row .sign svg + svg, .row[aria-current].done .sign svg + svg { color: #14171a; }
+.row[aria-current] .stars i.have { color: var(--star); } .stars svg { width: 18px; height: 18px; }
+.unit h2 { font-size: 1.375rem; } .unit p { font-size: var(--size-quiet); }
+.octave .number { color: #4a535d; font-size: 2.5rem; line-height: 1; } .octave .unit { align-items: center; } .octave .unit h2 { font-size: 1.5rem; } .octave .unit p { margin-top: 2px; font-size: var(--size-quiet); } .octave .have { color: var(--quiet); }
+/* Lessons are keys. Done ones are quiet, the next one is lit, and the others wait. */
+.lesson-keys { gap: 14px 5px; border-top: 4px solid #59626d; border-radius: 2px; }
+.lesson-key { min-height: 212px; padding: 100px 14px 12px; border-bottom-width: 7px; border-color: #15181c; background: var(--quiet-ground); color: #d5dae0; } .lesson-key small { color: #8b949e; }
+.lesson-key:hover { background: #242930; }
+.lesson-key.done { background: #262c33; border-color: #1b1f24; color: #fff; } .lesson-key.done small { color: var(--quiet); } .lesson-key.done .sign { color: var(--right); }
+.lesson-key.next { background: var(--white-key); border-color: var(--white-lip); color: #14171a; } .lesson-key.next small { color: #59616b; }
+.lesson-key.next .sign:empty { border-radius: 14px; background: #14171a; }
+.lesson-key.sharp::after, .lesson-key.done.sharp::after { height: 84px; background: linear-gradient(#0b0d0f, #15181c); box-shadow: 0 0 0 5px var(--paper); clip-path: inset(0 -5px -5px); }
+.lesson-key[aria-current] { margin-bottom: -10px; border-bottom-width: 14px; } .lesson-key.done[aria-current] { border-bottom-color: #59626d; } .lesson-key:not(.done, .next)[aria-current] { border-bottom-color: #434b55; } .lesson-key[aria-current] .sign, .lesson-key.done[aria-current] .sign { border-radius: 16px; background: #fff; color: #14171a; font-size: var(--size-quiet); } .lesson-key.next[aria-current] .sign { background: #14171a; color: #fff; }
+
+.way { padding: 24px; } .way b { font-size: 1.25rem; } .way:first-child:not(:disabled) { background: #fff; color: #14171a; } .way:first-child:not(:disabled) small { color: #4a525c; opacity: 1; } .way.main b { font-size: 1.75rem; }
+.settings { border-radius: 24px; background: #1b1f24; --paper: #1b1f24; --quiet-ground: #2b3138; --quiet-over: #39414a; --line: #2b3138; } .settings::backdrop { background: rgb(6 7 8 / 0.66); }
+.settings h2 { font-size: 1.375rem; } .settings h3 { font-size: 1.0625rem; } .line select { border-radius: 12px; }
+[role="switch"] { background: #4a525c; } [role="switch"]::before { background: #fff; } [role="switch"]:checked { background: var(--right); }
+.sign-card .sheet { padding: 0 8px; border-radius: 12px; color: #14171a; } .sign-card { padding: 12px 12px 16px; } .sign-card > :not(.sheet) { padding-inline: 8px; } .sign-card b { font-size: 1.125rem; }
+
+/* How it went */
+.fill, .bars .fill, .stats .fill, .hero .fill { height: 8px; border-radius: 4px; } .fill i { border-radius: 4px; }
+.result { gap: clamp(12px, 3vh, 28px) 56px; font-size: clamp(1rem, 2.3vh, 1.1875rem); } .accuracy > span, .result h2 { color: var(--quiet); font-weight: 550; } .accuracy p { color: var(--quiet); } .accuracy p b { color: var(--ink); }
+.accuracy strong { font-size: clamp(4rem, 14vh, 7rem); letter-spacing: -0.05em; }
+.how .fill i { background: var(--right); } .timing { height: clamp(28px, 4.6vh, 40px); border-radius: 20px; } .timing em { border-radius: 20px; } .timing i { width: 10px; height: 10px; margin: -5px; box-shadow: none; }
+.bars .fill i { background: var(--right); } .bars .worst { background: var(--stage-raised); color: var(--ink); } .bars .worst .fill { background: #434b55; } .bars .worst .fill i { background: var(--wrong); }
+.meter div { height: 10px; background: var(--quiet-over); } .meter i { width: 32px; height: 32px; margin: -16px; }
+.pick span { color: var(--quiet); } .pick select { padding-inline: 16px; border-radius: 14px; }
+.track { height: 8px; background: var(--quiet-over); }
+@media (max-width: 900px) {
+  .scene, .scene:has(> .middle.nothing) { --teacher: 60px; } .words h1 { font-size: 1.3125rem; } .text, .note { font-size: 1rem; }
+  .scene:has(> .middle.nothing) .face { width: 116px; } .scene:has(> .middle.nothing) .words h1 { font-size: 1.875rem; } .scene:has(> .middle.nothing) .text { font-size: 1.125rem; }
+  .lesson-keys { gap: 4px; border-top: 0; border-left: 4px solid #59626d; } .lesson-key { min-height: 62px; padding: 10px 14px 10px 72px; border-bottom-width: 0; border-right: 6px solid #15181c; } .lesson-key.done { border-right-color: #1b1f24; } .lesson-key.next { border-right-color: var(--white-lip); }
+  .lesson-key[aria-current] { margin: 0; border-bottom-width: 0; border-right-width: 14px; } .lesson-key.sharp::after, .lesson-key.done.sharp::after { height: 32px; box-shadow: 0 0 0 4px var(--paper); clip-path: inset(-4px -4px -4px 0); }
+}
+@media (max-width: 760px) {
+  .page { padding-inline: 16px; } .page > .hero { min-height: 0; padding: 26px 24px 28px; border-radius: 24px; } .hero .say { max-width: none; } .hero b { font-size: 2rem; } .hero .teacher { top: 22px; right: 20px; bottom: auto; width: 84px; transform: none; } .hero small { max-width: calc(100% - 100px); }
+  .head h1 { font-size: 2.5rem; } .head .art { right: 4px; top: 34px; bottom: auto; width: 64px; transform: none; } .extra { min-height: 128px; } .zones { padding: 8px; gap: 6px; } .zone { border-radius: 14px; }
+}
+/* One button alone is no choice, so it stays quiet. */
+.zone:only-child, .zone.main:only-child { background: none; } .zone.main:only-child:is(:hover, .chosen) { background: var(--stage-raised); }
+.sign-card .sheet { background: #fff; } .sign-card .sheet * { color: #14171a; }
+.xp b, .tiles strong { font-variant-numeric: normal; }
+.bars div { align-content: start; } .bars .worst { margin: -8px 0; }
+.bars .fill { background: #39414a; }
+.text, .hero .say > span { text-wrap: pretty; }
+.stats small { letter-spacing: 0; } .stats .fill i, .track i { background: var(--right); }
+.week .played { background: var(--right); color: #14171a; }
+@media (max-width: 640px) {
+  header { padding-inline: 12px 8px; gap: 4px; } header nav { margin-left: 4px; } header nav a { padding: 0 11px; } .brand { flex: none; }
+  /* In a lesson its name matters more than the level, which stands on the page "You". */
+  .xp, #app:not([data-page="list"]) .chip { display: none; }
+  .row .side { flex-direction: column; align-items: flex-end; gap: 4px; max-width: 7.5em; }
+}
+/* The light of a right key: strong at first, then calm for as long as the key is down. Only opacity moves. */
+.beam { position: fixed; z-index: 30; pointer-events: none; opacity: 0.6; background: linear-gradient(to top, rgb(52 208 106 / 0.44), rgb(52 208 106 / 0.19) 35%, rgb(52 208 106 / 0)); transition: opacity 0.17s; animation: hit 0.26s ease-out; }
+.beam.front { background: linear-gradient(to bottom, rgb(52 208 106 / 0.44), rgb(52 208 106 / 0.19) 35%, rgb(52 208 106 / 0)); }
+.beam.strong { background: linear-gradient(to top, rgb(52 208 106 / 0.69), rgb(52 208 106 / 0.28) 35%, rgb(52 208 106 / 0)); }
+.beam.strong::after { content: ""; position: absolute; inset: auto 0 -4px; height: 5px; border-radius: 3px; background: #f2fff6; box-shadow: 0 0 14px 1px var(--right); }
+.beam.leaves { opacity: 0; }
+@keyframes hit { from { opacity: 1; } }
+/* Only two narrow strips, not the whole screen. */
+.edge.right, .edge.wrong { --glow: var(--right); box-shadow: none; } .edge.wrong { --glow: var(--wrong); }
+.edge::before, .edge::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 56px; background: linear-gradient(to right, color-mix(in srgb, var(--glow, transparent) 62%, transparent), transparent); } .edge::after { inset: 0 0 0 auto; transform: scaleX(-1); }
+.edge { z-index: 31; } .edge::before, .edge::after { mask: linear-gradient(transparent 8%, #000 45%, #000 70%, transparent); }
+.lesson-key b { overflow-wrap: normal; hyphens: manual; }
+@media (min-width: 901px) and (max-width: 1120px) { .lesson-key { padding-inline: 10px; } .lesson-key b { font-size: 1rem; } }
+@media (max-width: 370px) { header nav a { padding: 0 8px; font-size: 0.875rem; } header nav { margin-left: 0; } #app[data-page="list"] .chip { display: none; } }

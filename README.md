@@ -19,24 +19,24 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="public/assets/pictures/zones-light.webp" alt="" width="100%" />
+      <img src="public/assets/pictures/zones.webp" alt="" width="100%" />
       <strong>A rating that counts the rhythm too</strong><br />
       Accuracy needs the right keys, the beat, and the length of each note.
     </td>
     <td width="50%" valign="top">
-      <img src="public/assets/pictures/wait-light.webp" alt="" width="100%" />
+      <img src="public/assets/pictures/wait.webp" alt="" width="100%" />
       <strong>Real sheet music</strong><br />
       It waits for you. If you get stuck, the next key lights up.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="public/assets/pictures/course-light.webp" alt="" width="100%" />
+      <img src="public/assets/pictures/course.webp" alt="" width="100%" />
       <strong>From the first key to Bach</strong><br />
       New things come several times, with less help each time, and again on later days. Most lessons end with a short check, and what you learned is asked again on another day.
     </td>
     <td width="50%" valign="top">
-      <img src="public/assets/pictures/songs-light.webp" alt="" width="100%" />
+      <img src="public/assets/pictures/songs.webp" alt="" width="100%" />
       <strong>62 songs, and your own</strong><br />
       Open a MIDI or MusicXML file and practice it one hand at a time. MusicXML also shows the sheet music.
     </td>
