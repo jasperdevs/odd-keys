@@ -160,7 +160,7 @@ export const reading: Unit = {
         { do: "say", title: "Three looks before you play", text: "Where does it start? Where are the skips? Which notes are long?", sheet: { right: "C4q D4 E4h|F4q E4 D4h|E4q G4 F4 D4|C4w" } },
         { do: "play", music: { right: "C4q D4 E4h|F4q E4 D4h|E4q G4 F4 D4|C4w" }, once: true, view: "sheet", title: "The first new tune", text: "Find the first note yourself. Your hand is on its five keys." },
         { do: "play", music: { right: "G4q F4 E4h|D4q E4 F4h|E4q G4 E4 D4|C4w" }, once: true, view: "sheet", title: "The second one", text: "It starts somewhere else. Look first." },
-        { do: "beat", music: { right: "E4q E4 F4h|G4q F4 E4h|D4q F4 E4 D4|C4w", bpm: 60 }, view: "sheet", speed: 0.85, title: "One with the beat", text: "Look at the first note before the clicks. If you miss one, go on." },
+        { do: "beat", music: { right: "E4q E4 F4h|G4q F4 E4h|D4q F4 E4 D4|C4w", bpm: 60 }, view: "sheet", speed: 1, title: "One with the beat", text: "Look at the first note before the clicks. If you miss one, go on." },
       ],
     },
     {

@@ -13,7 +13,7 @@ export const leftHand: Unit = {
     {
       id: "bass-fg", title: "The bass clef", about: "Its own two notes to hold on to", minutes: 5,
       steps: [
-        { do: "say", title: "Another clef, another place", text: "This one is for the lower half of the piano, mostly for your left hand. The lines look the same, but the notes on them have other names.", sheet: { left: "R" } },
+        { do: "say", title: "Another clef, another place", text: "This is the bass clef. It is for the lower half of the piano, mostly for your left hand. The lines look the same, but the notes on them have other names.", sheet: { left: "R" } },
         { do: "press", keys: "C3/5 F3/2 G3/1", hand: "l", title: "Place your left hand", text: "Little finger on the C below middle C. Finger 2 is on F, and the thumb is on G." },
         { do: "say", title: "The two dots point at F", text: "A note on the line between the dots is F. Finger 2 plays it.", sheet: { left: "F3w" }, names: true, light: ["F3"] },
         { do: "say", title: "G is right above it", text: "In the space above the F line. Your thumb is on it.", sheet: { left: "F3h G3" }, names: true, light: ["F3", "G3"] },
@@ -96,7 +96,7 @@ export const bothHands: Unit = {
       steps: [
         { do: "play", music: turns, bars: [1, 2], title: "Right, then left", text: "Both hands wait on their five keys. The left thumb answers." },
         { do: "play", music: turns, title: "Pass the tune along", text: "While one hand plays, the other one stays on its keys." },
-        { do: "beat", music: { ...turns, bpm: 90 }, speed: 0.55, once: true, title: "With the beat", text: "55% of full speed." },
+        { do: "beat", music: { ...turns, bpm: 90 }, speed: 0.65, once: true, title: "With the beat", text: "65% of full speed." },
         { do: "beat", music: { ...turns, bpm: 90 }, speed: 0.7, title: "Without a gap", text: "Nobody should hear where the hands change." },
       ],
     },
@@ -125,7 +125,7 @@ export const bothHands: Unit = {
         { do: "play", music: holds, hands: "l", view: "sheet", title: "The left hand alone", text: "C, G, G, C. Count to 4 on each one." },
         { do: "play", music: holds, bars: [1, 2], view: "sheet", title: "Both, two bars", text: "Press the first note of each bar with both hands. Then the left one rests on its key while the right one goes on." },
         { do: "play", music: holds, view: "sheet", title: "Both, all four", text: "Slowly. Only the first note of each bar is together." },
-        { do: "beat", music: { ...holds, bpm: 90 }, speed: 0.6, view: "sheet", title: "With the beat", text: "60% of full speed. Both hands land on 1." },
+        { do: "beat", music: { ...holds, bpm: 90 }, speed: 0.65, view: "sheet", title: "With the beat", text: "65% of full speed. Both hands land on 1." },
       ],
     },
     {
@@ -149,7 +149,7 @@ export const bothHands: Unit = {
         { do: "play", music: mirror, hands: "l", view: "sheet", title: "Left hand", text: "Down to the little finger, and back. The same fingers in the same order." },
         { do: "play", music: mirror, bars: [1, 1], view: "sheet", title: "Both, one bar", text: "Thumbs, then 2, 3, 4. The hands move apart." },
         { do: "play", music: mirror, view: "sheet", title: "Both, all of it", text: "Apart, and back together." },
-        { do: "beat", music: { ...mirror, bpm: 90 }, speed: 0.5, view: "sheet", title: "With the beat", text: "50% of full speed." },
+        { do: "beat", music: { ...mirror, bpm: 90 }, speed: 0.65, view: "sheet", title: "With the beat", text: "65% of full speed." },
       ],
     },
     {
@@ -164,7 +164,7 @@ export const bothHands: Unit = {
     },
     {
       id: "first-waltz", title: "First Waltz", about: "Strong, light, light", minutes: 14, song: "first-waltz",
-      steps: [{ do: "learn", music: song("first-waltz"), parts: [[1, 8]], speeds: [0.6, 0.8], intro: "A small waltz. The left hand holds one note in each bar." }],
+      steps: [{ do: "learn", music: song("first-waltz"), parts: [[1, 8]], speeds: [0.6, 0.8], intro: "A waltz is a dance in three. The left hand holds one note in each bar." }],
     },
     {
       id: "saints", title: "When the Saints Go Marching In", about: "Both hands, the first half", minutes: 14, song: "saints",
