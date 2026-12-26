@@ -119,6 +119,12 @@ class Stage {
     if (what === "sheet") this.middle.replaceChildren(this.sheet.root);
     else if (what === "nothing") this.middle.replaceChildren();
     else this.middle.replaceChildren(content ?? "");
+    // The styles read these. Asking the page with :has() what it shows costs too much on every key.
+    const first = this.middle.firstElementChild;
+    for (const part of [this.scene, this.middle, this.board]) {
+      part.classList.toggle("empty", what === "nothing");
+      for (const [name, inside] of [["falls", "fall"], ["large", "beside"], ["judged", "result"]]) part.classList.toggle(name, !!first?.classList.contains(inside));
+    }
   }
   /** Empties the screen for the next thing. */
   clear() {

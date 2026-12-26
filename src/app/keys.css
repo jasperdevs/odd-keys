@@ -16,7 +16,7 @@
 :is(.key, .big-key).wrong { --top: var(--bad-top); --shade: var(--bad-shade); --edge: var(--bad-edge); }
 
 /* While there is a key to press, that one stays white and the others step back into the dark. So the only colors are green and red. */
-:is(.closeup, .keys):has(.lit) :is(.key, .big-key).white:not(.lit, .good, .wrong) { --top: var(--rest-top); --shade: var(--rest-shade); --edge: var(--rest-edge); }
+:is(.closeup, .keys).aims :is(.key, .big-key).white:not(.lit, .good, .wrong) { --top: var(--rest-top); --shade: var(--rest-shade); --edge: var(--rest-edge); }
 .black.lit { --top: #ffffff; --shade: #ffffff; --edge: #b9b9bf; }
 
 /* Large keys */
@@ -41,4 +41,4 @@
 .key.down { --front: 1px; } .key.white.down { height: calc(100% - 3px); } .key.black.down { height: 61%; --front: 2px; }
 .key.black.down:not(.lit, .good, .wrong) { --top: #55555b; } .key.white.down:not(.lit, .good, .wrong) { --top: #d9d9dd; }
 @media (prefers-reduced-motion: reduce) { .key::after, .big-key::after { transition: none; } }
-.key.white .letter { color: #5f5f65; } .keys:has(.lit) .key.white:not(.lit, .good, .wrong) .letter { color: #2c2c30; }
+.key.white .letter { color: #5f5f65; } .keys.aims .key.white:not(.lit, .good, .wrong) .letter { color: #2c2c30; }

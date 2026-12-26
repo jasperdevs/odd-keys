@@ -97,11 +97,11 @@ main { min-height: 0; overflow: hidden; }
 .big-key .letter { font-size: clamp(1.0625rem, calc(var(--big) * 0.24), 1.75rem); font-weight: 600; color: #14171a; }
 .big-key.black .letter { font-size: clamp(0.875rem, calc(var(--big) * 0.18), 1.25rem); color: #fff; }
 .big-key.lit .tag { width: min(64px, calc(var(--big) * 0.56)); font-size: clamp(1.125rem, calc(var(--big) * 0.29), 2.25rem); font-weight: 700; }
-.middle:has(> .fall, > .beside) { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+.middle:is(.falls, .large) { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
 .fall { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; }
 .fall .closeup { flex: 0 0 clamp(150px, 24vh, 210px); }
 /* While notes fall there is nothing to choose, so they get the space of the buttons. */
-#app:has(.fall) .zones[hidden] { display: none !important; }
+.board.falls .zones[hidden] { display: none !important; }
 .fall .falling { display: block; flex: 1; min-height: 0; height: 0; width: var(--wide); }
 
 .letter-card { display: grid; place-items: center; min-width: 1.6em; padding: 0.05em 0.25em; font: 400 clamp(5rem, min(17vw, 26vh), 14rem)/1.1 var(--font-heading); color: var(--main); }
@@ -249,10 +249,10 @@ main { min-height: 0; overflow: hidden; }
 .way.main b { font-size: 2.25rem; } .way.main small { color: inherit; }
 .ways.quick > div { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Only words: the stage is all black, and the teacher gets the room. */
-#app:has(.scene:not([hidden]) > .middle.nothing) .zones { visibility: visible; background: var(--stage); }
-.scene:has(> .middle.nothing) { justify-content: center; background: var(--stage); --teacher: clamp(140px, 34vh, 330px); }
-.scene:has(> .middle.nothing) .words h1 { font-size: clamp(2rem, 8.4vh, 5rem); line-height: 1; } .scene:has(> .middle.nothing) .text { margin-top: 18px; font-size: clamp(1.125rem, 3.2vh, 1.75rem); }
-.scene:has(> .middle.nothing) .middle { flex: 0 0 auto; }
+#app[data-page="play"] .board.empty .zones { visibility: visible; background: var(--stage); }
+.scene.empty.empty { justify-content: center; background: var(--stage); --teacher: clamp(140px, 34vh, 330px); }
+.scene.empty.empty .words h1 { font-size: clamp(2rem, 8.4vh, 5rem); line-height: 1; } .scene.empty.empty .text { margin-top: 18px; font-size: clamp(1.125rem, 3.2vh, 1.75rem); }
+.scene.empty.empty .middle { flex: 0 0 auto; }
 .scene:has(.ways) .middle { flex: 1 0 auto; padding-block: 24px; }
 .settings { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); }
 .settings::backdrop { background: rgb(0 0 0 / 0.45); }
@@ -307,11 +307,11 @@ main { min-height: 0; overflow: hidden; }
   .where b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 0.9375rem; text-wrap: balance; } .bar { inset-inline: 16px; height: 4px; }
   .chip { padding: 0 11px; }
   .ways { grid-template-columns: 1fr; }
-  .scene, .scene:has(> .middle.nothing) { --teacher: 72px; }
+  .scene, .scene.empty.empty { --teacher: 72px; }
   .scene { padding-inline: 16px; overflow-y: auto; }
   .lesson-head { gap: 16px; width: calc(100% + 32px); padding-inline: 16px; }
   .result { grid-template-columns: minmax(0, 1fr); }
-  .middle { flex: 1 0 auto; } .middle.sheet, .middle:has(> .fall, > .beside) { flex: 1 1 260px; min-height: 220px; }
+  .middle { flex: 1 0 auto; } .middle.sheet, .middle:is(.falls, .large) { flex: 1 1 260px; min-height: 220px; }
   .words h1 { font-size: 1.375rem; } .text, .note { font-size: 1rem; }
   .page > * { min-width: 0; }
   .closeup { --big: calc((100vw - 32px) / var(--whites)); }
@@ -324,7 +324,7 @@ main { min-height: 0; overflow: hidden; }
   .octave .unit h2 { font-size: 1.625rem; } .octave .number { font-size: 3.25rem; } .octave .unit { align-items: flex-start; } .octave .have { font-size: 0.9375rem; } .page .octave { padding-top: 48px; } .lesson-keys { padding-block: 0; }
 }
 @media (max-width: 900px) {
-  .scene:has(> .middle.nothing) .lesson-head { grid-template-columns: minmax(0, 1fr); gap: 24px; } .scene:has(> .middle.nothing) .face { width: 190px; } .scene:has(> .middle.nothing) .words h1 { font-size: 2.5rem; } .scene:has(> .middle.nothing) .text { font-size: 1.1875rem; }
+  .scene.empty.empty .lesson-head { grid-template-columns: minmax(0, 1fr); gap: 24px; } .scene.empty.empty .face { width: 190px; } .scene.empty.empty .words h1 { font-size: 2.5rem; } .scene.empty.empty .text { font-size: 1.1875rem; }
 }
 /* On a phone the big buttons stay in view while the piano itself can be moved. */
 @media (max-width: 1059px) { .zones { position: sticky; left: 0; width: 100vw; } .with-falling .zones { position: sticky; inset: auto; } }
@@ -387,7 +387,7 @@ main { min-height: 0; overflow: hidden; }
 /* A phone has no room for the bar. The level stands on the page "You" too. */
 @media (max-width: 640px) { .xp { padding: 0 6px; } .xp-bar { display: none; } .xp b { font-size: 0.875rem; } #app[data-page="list"] .xp { display: none; } }
 @media (min-width: 1100px) { .head .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 20px; } .head .tiles strong, .head .tiles b { white-space: nowrap; } }
-@media (max-width: 900px) { .lesson-head:has(.lost:not([hidden])) { grid-template-columns: calc(var(--teacher) * 1.15) minmax(0, 1fr); } .scene:has(> .middle.nothing) .lesson-head:has(.lost:not([hidden])) { grid-template-columns: minmax(0, 1fr); } .lesson-head .lost { grid-column: -2 / -1; justify-self: start; margin: -6px 0 0; } }
+@media (max-width: 900px) { .lesson-head:has(.lost:not([hidden])) { grid-template-columns: calc(var(--teacher) * 1.15) minmax(0, 1fr); } .scene.empty.empty .lesson-head:has(.lost:not([hidden])) { grid-template-columns: minmax(0, 1fr); } .lesson-head .lost { grid-column: -2 / -1; justify-self: start; margin: -6px 0 0; } }
 .picture { display: block; width: min(100%, 640px); height: 100%; max-height: 46vh; } .picture text { font-family: var(--font-text); } .middle.own:has(> .picture) { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
 .signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .sign-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 18px 16px; border-radius: 16px; background: var(--quiet-ground); text-decoration: none; scroll-margin: 80px; }
@@ -403,18 +403,18 @@ main { min-height: 0; overflow: hidden; }
 @media (max-width: 760px) { .zones:has(> :nth-child(8)) small { display: none; } .watch.two { flex-direction: column; gap: 12px; } .watch.two video { flex: 1 1 auto; width: 100%; max-height: 34vh; } .watch.two .picture { flex: 0 1 auto; max-height: 18vh; } }
 /* A phone on its side: everything smaller, so that the falling notes and the keys fit above the piano. */
 @media (max-height: 480px) {
-  .scene:has(.fall) { --teacher: 52px; padding-bottom: 0; }
-  .scene:has(.fall) .lesson-head:has(.lost:not([hidden])) { grid-template-columns: calc(var(--teacher) * 1.15) minmax(0, 1fr) auto; padding-block: 0; }
-  .scene:has(.fall) .lesson-head .lost { grid-column: auto; margin: 0; }
-  .middle:has(> .fall) { flex: 1 1 0; min-height: 0; }
+  .scene.falls { --teacher: 52px; padding-bottom: 0; }
+  .scene.falls .lesson-head:has(.lost:not([hidden])) { grid-template-columns: calc(var(--teacher) * 1.15) minmax(0, 1fr) auto; padding-block: 0; }
+  .scene.falls .lesson-head .lost { grid-column: auto; margin: 0; }
+  .middle.falls { flex: 1 1 0; min-height: 0; }
   .fall .closeup { flex: 0 0 60px; min-height: 0; }
 }
 /* Notes fall in the dark, so that the light at the keys can be seen. */
-.scene:has(> .middle > .fall) { background: var(--stage); }
+.scene.falls.falls { background: var(--stage); }
 .fall { --note: #fff; --on-note: #14171a; --ink: #fff; --line: #353c44; --quiet: #7b858f; --paper: var(--stage); }
 .fall .closeup { --paper: #14171a; }
 .fall .closeup::before { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; height: 4px; background: #7b858f; }
-.scene:has(> .middle > .fall) .dots { --note: #fff; --on-note: #14171a; } .scene:has(> .middle > .fall) .dots.beats i:not(.now) { background: #353c44; color: #fff; }
+.scene.falls.falls .dots { --note: #fff; --on-note: #14171a; } .scene.falls.falls .dots.beats i:not(.now) { background: #353c44; color: #fff; }
 /* On black the black keys need a color of their own, or they look like holes. */
 .fall .big-key.black:not(.lit, .good, .wrong) { background: #2f363e; }
 .fall .big-key.good { background: linear-gradient(#8ff0b0, var(--right) 40%); }

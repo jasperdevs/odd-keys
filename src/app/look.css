@@ -45,10 +45,10 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 .words h1 { font-size: clamp(1.5rem, 4.1vh, 2.25rem); line-height: 1.15; }
 .text, .note { font-size: clamp(1.0625rem, 2.6vh, 1.4375rem); line-height: 1.42; } .text { color: #c5c5c7; } .note { color: #fff; }
 .lost { min-height: 38px; padding-inline: 18px; border-radius: 19px; background: var(--stage-raised); font-size: var(--size-quiet); } .lost:hover { background: #404042; }
-.scene:has(> .middle.nothing) { --teacher: clamp(110px, 22vh, 190px); }
-.scene:has(> .middle.nothing) .lesson-head { gap: clamp(24px, 4vw, 52px); }
-.scene:has(> .middle.nothing) .words h1 { font-size: clamp(1.875rem, 5.6vh, 3.25rem); line-height: 1.1; }
-.scene:has(> .middle.nothing) .text { max-width: 34em; margin-top: 14px; font-size: clamp(1.125rem, 2.9vh, 1.5rem); }
+.scene.empty.empty { --teacher: clamp(110px, 22vh, 190px); }
+.scene.empty.empty .lesson-head { gap: clamp(24px, 4vw, 52px); }
+.scene.empty.empty .words h1 { font-size: clamp(1.875rem, 5.6vh, 3.25rem); line-height: 1.1; }
+.scene.empty.empty .text { max-width: 34em; margin-top: 14px; font-size: clamp(1.125rem, 2.9vh, 1.5rem); }
 .edge { border: 0; }
 
 /* The large keys hang from a rail, as they do where notes fall. */
@@ -120,8 +120,8 @@ header nav a[aria-current] { background: var(--stage-raised); color: #fff; }
 .pick span { color: var(--quiet); } .pick select { padding-inline: 16px; border-radius: 14px; }
 .track { height: 8px; background: var(--quiet-over); }
 @media (max-width: 900px) {
-  .scene, .scene:has(> .middle.nothing) { --teacher: 60px; } .words h1 { font-size: 1.3125rem; } .text, .note { font-size: 1rem; }
-  .scene:has(> .middle.nothing) .face { width: 116px; } .scene:has(> .middle.nothing) .words h1 { font-size: 1.875rem; } .scene:has(> .middle.nothing) .text { font-size: 1.125rem; }
+  .scene, .scene.empty.empty { --teacher: 60px; } .words h1 { font-size: 1.3125rem; } .text, .note { font-size: 1rem; }
+  .scene.empty.empty .face { width: 116px; } .scene.empty.empty .words h1 { font-size: 1.875rem; } .scene.empty.empty .text { font-size: 1.125rem; }
   .lesson-keys { gap: 4px; border-top: 0; border-left: 4px solid #616163; } .lesson-key { min-height: 62px; padding: 10px 14px 10px 72px; border-bottom-width: 0; border-right: 6px solid #18181a; } .lesson-key.done { border-right-color: #1e1e20; } .lesson-key.next { border-right-color: var(--white-lip); }
   .lesson-key[aria-current] { margin: 0; border-bottom-width: 0; border-right-width: 14px; } .lesson-key.sharp::after, .lesson-key.done.sharp::after { height: 32px; box-shadow: 0 0 0 4px var(--paper); clip-path: inset(-4px -4px -4px 0); }
 }
@@ -231,7 +231,7 @@ header nav a, header nav a[aria-current] { padding: 0 12px; background: none; fo
 
 /* The small piano shows where you are. The names are on the large keys when those are there. */
 .keys { border-top: 0; } .key .letter { color: #74747a; font-weight: 500; } .key:is(.lit, .good, .wrong, .down, .middle-c) .letter { color: #141415; font-weight: 700; }
-.key.black .letter { opacity: 0.55; } [data-page="list"] .key:not(.middle-c) .letter, #app:has(.scene:not([hidden]) :is(.beside, .fall)) .key:not(.middle-c, .lit, .good, .wrong) .letter { visibility: hidden; } .keyboard.choosing .key:not(.middle-c) .letter { visibility: hidden; }
+.key.black .letter { opacity: 0.55; } [data-page="list"] .key:not(.middle-c) .letter, #app[data-page="play"] .board:is(.falls, .large) .key:not(.middle-c, .lit, .good, .wrong) .letter { visibility: hidden; } .keyboard.choosing .key:not(.middle-c) .letter { visibility: hidden; }
 
 /* Large keys: plain, a little rounder, and they spring back. */
 @media (prefers-reduced-motion: no-preference) { .big-key.lit .tag { animation: pop 0.22s var(--spring); } @keyframes pop { from { transform: scale(0.8); } } .scene, .page { animation: scene-in 0.18s ease-out; } @keyframes scene-in { from { opacity: 0; } } }
@@ -283,13 +283,13 @@ html:root { --column: 1044px; --party-0: #34d06a; --party-1: #ffffff; --party-2:
 .lesson-head { padding-inline: max(24px, calc(50% - 498px)); }
 .button, .hero .go, .zone, .free .button, .pick select, .line select, .chip { border-radius: 12px; } .notice, .extra, .way, .sign-card, .free, .settings, .middle.sheet, .middle:not(.sheet) > .sheet { border-radius: 20px; }
 .icon svg { width: 22px; height: 22px; } [data-page="play"] .where b { color: #c9c9ce; font-size: 1.0625rem; }
-.icon, .restart:not([hidden]), .chip.on, .lost, header nav a, .xp b { color: #9d9da3; } .lost { font-size: 1rem; } .scene:has(.result) .lost { display: none; }
+.icon, .restart:not([hidden]), .chip.on, .lost, header nav a, .xp b { color: #9d9da3; } .lost { font-size: 1rem; } .scene.judged .lost { display: none; }
 /* Each word stands over its own group of keys, with a line as wide as that group. */
 .zones { gap: 4px; padding: 8px 2px 8px; }
 [data-page="list"] .zones { min-height: 54px; gap: 4px; padding: 0 2px 6px; } [data-page="list"] .zone { color: #b4b4ba; box-shadow: inset 0 -2px 0 #333337; } [data-page="list"] .zone:hover { box-shadow: inset 0 -2px 0 #77777d; } [data-page="list"] .zone.main { box-shadow: inset 0 -3px 0 #fff; }
 [data-page="list"] .zone b { font-size: clamp(1rem, 1.4vw, 1.1875rem); }
 [data-page="play"] .zones:not(:has(> :nth-child(5))) .zone:not(:only-child) { min-height: 72px; } [data-page="play"] .zones:not(:has(> :nth-child(5))) .zone:not(:only-child) b { font-size: clamp(1.125rem, 1.8vw, 1.5rem); }
-.scene:has(> .middle.nothing) { --teacher: clamp(96px, 17vh, 140px); }
+.scene.empty.empty { --teacher: clamp(96px, 17vh, 140px); }
 /* The first thing on the page. */
 .hero .teacher { width: clamp(120px, 14vw, 168px); } .hero .go { min-width: 168px; min-height: 58px; justify-content: center; font-size: 1.1875rem; display: inline-flex; align-items: center; }
 .notice { background: none; padding: 0; } .notice .button:not(.main) { background: none; padding-inline: 12px; color: #c9c9ce; } .notice .button:not(.main):first-child { background: var(--flat-over); color: #fff; }

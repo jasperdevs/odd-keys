@@ -22,6 +22,9 @@ export interface Light { midi: number; hand?: Hand; finger?: number; label?: str
 /** A quiet one only changes a setting. */
 export interface Zone { label: string; about?: string; main?: boolean; quiet?: boolean; run: () => void; id?: string }
 
+/** Most keys stay as they are, and writing the same text again would cost as much as a new one. */
+export const write = (part: Element, text: string) => { if (part.textContent !== text) part.textContent = text; };
+
 export class Keyboard {
   readonly root = el("div", { class: "keyboard" });
   private keys = new Map<number, HTMLElement>();
@@ -83,15 +86,17 @@ export class Keyboard {
   }
   private paint() {
     const lit = new Map(this.lights.map((one) => [one.midi, one]));
+    this.keys.get(FIRST)!.parentElement!.classList.toggle("aims", lit.size > 0);
     for (const [midi, key] of this.keys) {
       const light = lit.get(midi);
       key.classList.toggle("lit", !!light);
       key.classList.toggle("left-hand", light?.hand === "l");
-      key.firstElementChild!.textContent = light ? (light.label ?? (light.finger ? String(light.finger) : "")) : "";
+      write(key.firstElementChild!, light ? (light.label ?? (light.finger ? String(light.finger) : "")) : "");
       const named = this.naming === "all" ? !isBlack(midi) : this.naming === "c" ? midi % 12 === 0 : false;
-      key.lastElementChild!.textContent = !named ? "" : midi === 60 && this.naming === "c" ? "C" : this.naming === "c" ? "C" : pretty(letterOf(midi, this.flat));
+      write(key.lastElementChild!, !named ? "" : midi === 60 && this.naming === "c" ? "C" : this.naming === "c" ? "C" : pretty(letterOf(midi, this.flat)));
       key.classList.toggle("middle-c", midi === 60);
-      key.title = midi === 60 ? "Middle C" : pretty(nameOf(midi, this.flat));
+      const title = midi === 60 ? "Middle C" : pretty(nameOf(midi, this.flat));
+      if (key.title !== title) key.title = title;
     }
   }
   /** A short sign on a key that was just pressed. */

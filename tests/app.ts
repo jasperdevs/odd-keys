@@ -946,7 +946,10 @@ const checks: Record<string, () => Promise<void>> = {
     const page = await context.newPage();
     await page.goto(address);
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.waitForFunction(async () => (await (await caches.open("oddkeys-1")).keys()).filter((one) => one.url.endsWith(".mp3")).length >= 74, undefined, { timeout: 45000, polling: 300 });
+    // waitForFunction takes a promise for a yes, so this asks again and again by itself.
+    const saved = () => page.evaluate(async () => (await (await caches.open("oddkeys-1")).keys()).filter((one) => one.url.endsWith(".mp3")).length);
+    for (let i = 0; i < 150 && (await saved()) < 74; i++) await page.waitForTimeout(300);
+    assert.ok((await saved()) >= 74, "the sounds aren't saved");
     const missing = () => page.evaluate(async () => { const cache = await caches.open("oddkeys-1"); const gone = []; for (const { name } of performance.getEntriesByType("resource")) if (name.startsWith(location.origin) && /\.(js|css|woff2)$/.test(name) && !name.endsWith("sw.js") && !(await cache.match(name, { ignoreVary: true }))) gone.push(name); return gone; });
     for (let i = 0; i < 40 && (await missing()).length; i++) await page.waitForTimeout(250);
     assert.equal((await missing()).join(), "");

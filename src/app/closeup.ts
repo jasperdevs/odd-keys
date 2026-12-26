@@ -2,7 +2,7 @@
 import { glow } from "./glow.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
-import { shift, type Light } from "./keyboard.ts";
+import { shift, write, type Light } from "./keyboard.ts";
 import { isBlack, letterOf, pretty } from "./score.ts";
 
 export class Closeup {
@@ -51,12 +51,13 @@ export class Closeup {
   clear() { this.keys.clear(); this.root.replaceChildren(); }
   light(lights: Light[]) {
     const lit = new Map(lights.map((one) => [one.midi, one]));
+    this.root.classList.toggle("aims", [...lit.keys()].some((midi) => this.keys.has(midi)));
     for (const [midi, key] of this.keys) {
       const light = lit.get(midi);
       key.classList.toggle("lit", !!light);
       key.classList.toggle("left-hand", light?.hand === "l");
-      key.firstElementChild!.textContent = light ? (light.label ?? (light.finger ? String(light.finger) : "")) : "";
-      key.lastElementChild!.textContent = light || (!isBlack(midi) && !this.bare) ? pretty(letterOf(midi, this.flat)) : "";
+      write(key.firstElementChild!, light ? (light.label ?? (light.finger ? String(light.finger) : "")) : "");
+      write(key.lastElementChild!, light || (!isBlack(midi) && !this.bare) ? pretty(letterOf(midi, this.flat)) : "");
     }
   }
   mark(midi: number, right: boolean) { glow(this.keys.get(midi), midi, right); }
