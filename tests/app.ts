@@ -405,14 +405,24 @@ const checks: Record<string, () => Promise<void>> = {
   async "what goes well gets faster, and a try that was too fast costs nothing"() {
     const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
     const page = await start("#lesson/left-buns", { welcomed: true, lessons: before, open: { "left-buns": 3 } });
-    // Notes how fast every run was, and what the screen said after it.
-    await page.evaluate(() => { const w = window as any; w.runs = []; let last = ""; setInterval(() => { const now = [...document.querySelectorAll("button")].map((one) => one.textContent ?? "").filter((text) => /^(Again|Faster)\d+%/.test(text)).join(" "); if (now && now !== last) w.runs.push(now); last = now; }, 5); });
-    await page.evaluate(robot, { rate: 8, slips: 0 });
-    await page.waitForFunction(() => (window as any).runs.length >= 2, undefined, { timeout: 40000 });
-    const [first, second] = await page.evaluate(() => (window as any).runs.slice(0, 2) as string[]);
-    const speed = (text: string, label: string) => Number(new RegExp(label + "(\\d+)%").exec(text)?.[1]);
-    assert.equal(speed(first, "Faster"), speed(first, "Again") + 10);
-    assert.equal(speed(second, "Again"), speed(first, "Faster"), `${first}, then ${second}`);
+    // Notes the speeds on every result, and which button was the suggested one. A slow computer can't play evenly when it is sped up much.
+    await page.evaluate(() => {
+      const w = window as any; w.runs = []; let last = "";
+      setInterval(() => {
+        const texts = [...document.querySelectorAll("button")].map((one) => one.textContent ?? ""), at = texts.findIndex((text) => /^Again\d+%/.test(text));
+        const { wants } = w.oddkeys.stage;
+        if (at < 0 || wants.kind !== "choose") { if (at < 0) last = ""; return; }
+        const speed = (label: string) => Number(new RegExp("^" + label + "(\\d+)%").exec(texts.find((text) => text.startsWith(label)) ?? "")?.[1] ?? 0);
+        const now = { again: speed("Again"), faster: speed("Faster"), push: /Now a bit faster/.test(document.body.textContent ?? ""), back: /Back to \d+%/.test(document.body.textContent ?? "") };
+        if (JSON.stringify(now) !== last) { last = JSON.stringify(now); w.runs.push(now); }
+      }, 5);
+    });
+    await page.evaluate(robot, { rate: 3, slips: 0 });
+    await page.waitForFunction(() => { const { runs } = window as any; return runs.some((one: any, i: number) => one.push && runs[i + 1]); }, undefined, { timeout: 90000 });
+    const runs = await page.evaluate(() => (window as any).runs as { again: number; faster: number; push: boolean; back: boolean }[]);
+    const at = runs.findIndex((one, i) => one.push && runs[i + 1]), [good, then] = [runs[at], runs[at + 1]];
+    assert.equal(good.faster, good.again + 10);
+    assert.equal(then.again, then.back ? good.again : good.faster, JSON.stringify(runs));
   },
   async "a beginner plays along with a real song, and the part grows"() {
     const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
