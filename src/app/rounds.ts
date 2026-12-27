@@ -46,7 +46,7 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
     case "find":
       if (same(step, after) && clean) return null;
       if (step.help) return { ...step, round, help: false, count: Math.min(step.count, 4), title: step.count > 4 ? step.title.replace(/\ball \d+ of them/i, "any 4 of them").replace(/\b\d+\b/, "4") : step.title, text: "Now find them without the lights." };
-      return until(1, 1, 3) ? null : { ...step, round, text: "Try it again without a wrong key." };
+      return until(1, 1, 3) ? null : { ...step, round, text: "Try it one more time." };
     case "echo":
       // The lights only go when it went well with them.
       if (step.lit && !clean && round.at < 3) return { ...step, round, text: "Play the same notes again, and watch the lights." };

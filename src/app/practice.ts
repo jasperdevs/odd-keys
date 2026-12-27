@@ -109,7 +109,8 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
   const all = moments(there);
   if (there.length < every.length) stage.tell("Your piano doesn't have all of these keys. Leave those notes out.");
   // A long note may be held to its end before anybody is stuck.
-  let held = 0;
+  // And a new line has to be looked at first.
+  let held = 1500;
   const traits = new Map(lookAt(pick(part.score, part.hands, from, to)).map(({ note, traits: found }) => [note.id, found]));
   const bars = new Map<number, number>();
   const outcome: Outcome = { notes: all.length, right: 0, wrong: 0, late: 0, early: 0, loose: 0, bars, share: 0, total: new Map(), offs: [], close: 0, touch: { r: [], l: [] }, hit: 0, rhythm: 0, hints: 0, held: null };
@@ -143,7 +144,7 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
     if (help !== "lit") timer = after((help === "stuck" ? patience() : 9000) + (voice.talking ? 2500 : 0) + held, () => { outcome.hints++; light(); voice.next(letters()); });
     const shown = now() + held;
     held = Math.min(4000, Math.max(...moment.notes.map((note) => note.ticks)) * (60000 / part.score.bpm / QUARTER));
-    let slips = 0, again = 0;
+    let slips = 0, again = 0, slipAt = -Infinity;
     const played = all.filter((one) => one.bar === moment.bar && one.start < moment.start);
     let instead: number | null = null;
     const hintsBefore = outcome.hints;
@@ -161,6 +162,8 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
           const notes = moment.notes.filter((one) => one.midi === midi);
           if (notes.length) {
             if (struck.has(midi)) return;
+            // The same when the neighbor comes a moment before the right key.
+            if (slips === 1 && time - slipAt < 50 && Math.abs(midi - instead!) <= 2) { slips = 0; instead = null; outcome.wrong--; bars.set(moment.bar, bars.get(moment.bar)! - 1); stage.tell(""); }
             begun ||= now();
             struck.add(midi);
             outcome.touch[notes[0].hand].push(velocity);
@@ -189,6 +192,7 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
           // After a slip many people start the bar again. That is no mistake.
           if (slips && played[again]?.notes.some((one) => one.midi === midi)) { light(); stage.tell("No need to start the bar again. Go on from the lit key.", again++ ? "" : "wrong", "Go on from the lit key."); return; }
           slips++;
+          slipAt = time;
           instead ??= midi;
           outcome.wrong++;
           bars.set(moment.bar, (bars.get(moment.bar) ?? 0) + 1);

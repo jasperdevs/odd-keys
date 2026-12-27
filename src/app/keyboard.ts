@@ -116,7 +116,8 @@ export class Keyboard {
     this.zoneRow.replaceChildren(...zones.map((zone) => el("button", { type: "button", class: `zone ${zone.main ? "main" : zone.quiet ? "quiet" : ""}`, onclick: zone.run }, el("b", {}, zone.label), zone.about ? el("small", {}, zone.about) : null)));
     this.zoneRow.style.setProperty("--count", String(zones.length));
     const { left, wide } = this.ends;
-    this.zoneRow.style.paddingInline = wide > 0.99 ? "" : `${left * 100}% ${(1 - left - wide) * 100}%`;
+    // On a narrow screen the piano is wider than the screen, and the buttons need all of the room.
+    this.zoneRow.style.paddingInline = wide > 0.99 || innerWidth < 1060 ? "" : `${left * 100}% ${(1 - left - wide) * 100}%`;
     for (const [midi, key] of this.keys) {
       const zone = zones.length ? this.zoneOf(midi, zones.length) : -1;
       key.classList.toggle("odd-zone", zones.length > 1 && zone % 2 === 1);

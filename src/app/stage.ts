@@ -21,6 +21,10 @@ export interface Choosing {
   calm?: boolean;
   /** What the lowest key chooses, if not what lies above it. */
   lowest?: number;
+  /** Up to how many answers are read out. */
+  read?: number;
+  /** What the highest key does instead of choosing, for example hear it again. */
+  high?: () => void;
 }
 export type Wants =
   | { kind: "nothing" }
@@ -29,9 +33,9 @@ export type Wants =
   | { kind: "beat"; notes: { midi: number; at: number; until: number }[] };
 
 /** Where the answers lie on the piano, for somebody who doesn't look at the screen. A long list would only be noise. */
-export const choicesAloud = (labels: string[]) => {
+export const choicesAloud = (labels: string[], most = 4) => {
   const all = labels.map((label) => label.replace(/[.?!]$/, ""));
-  return all.length < 2 ? "" : all.length === 2 ? `Low keys: ${all[0]}. High keys: ${all[1]}.` : all.length === 3 ? `Low keys: ${all[0]}. Middle: ${all[1]}. High keys: ${all[2]}.` : all.length === 4 ? `From low to high: ${all.join(". ")}.` : "";
+  return all.length < 2 ? "" : all.length === 2 ? `Low keys: ${all[0]}. High keys: ${all[1]}.` : all.length === 3 ? `Low keys: ${all[0]}. Middle: ${all[1]}. High keys: ${all[2]}.` : all.length <= most ? `From low to high: ${all.join(". ")}.` : "";
 };
 
 class Stage {
@@ -159,7 +163,7 @@ class Stage {
   }
 
   /** Splits the piano into big buttons, and waits until one is chosen: with a key, the pedal, the mouse, or Enter. */
-  async choose(scope: Scope, choices: { label: string; about?: string; main?: boolean; quiet?: boolean }[], { hidden = false, calm = false, lowest }: Choosing = {}): Promise<number> {
+  async choose(scope: Scope, choices: { label: string; about?: string; main?: boolean; quiet?: boolean }[], { hidden = false, calm = false, lowest, read, high }: Choosing = {}): Promise<number> {
     const main = Math.max(0, choices.findIndex((choice) => choice.main));
     const life = scope.child();
     // What is still held down belongs to what came before.
@@ -184,6 +188,7 @@ class Stage {
         });
         life.onUp(({ midi }) => {
           if (!free) { if (input.held.size === 0 && !input.pedalDown) { free = true; open = now() + 200; } return; }
+          if (high && first?.midi === midi && !many && midi === settings.high) { first = null; high(); return; }
           // Several keys at once is somebody who plays and not somebody who chooses.
           if (first && first.midi === midi && !many && !(this.lowestIsMenu && midi === settings.low)) pick(midi === settings.low && lowest !== undefined ? lowest : this.keyboard.zoneOf(midi, choices.length));
           if (input.held.size === 0) { first = null; many = false; }
@@ -193,7 +198,7 @@ class Stage {
           if (down && this.pedalGoesOn && now() >= open && input.held.size === 0) pick(main);
         });
         // Whoever knows the way has chosen by now. The others hear it.
-        if (choices.length > 1) void voice.ready().then(() => { if (!life.ended) { const hear = after(2200, () => { if (!/Low keys|From low/.test(this.said)) voice.next(choicesAloud(choices.map(({ label }) => label))); }); life.atEnd(() => clearTimeout(hear)); } });
+        if (choices.length > 1) void voice.ready().then(() => { if (!life.ended) { const hear = after(2200, () => { if (!/Low keys|From low/.test(this.said)) voice.next(choicesAloud(choices.map(({ label }) => label), read)); }); life.atEnd(() => clearTimeout(hear)); } });
         const reminder = after(900, () => { if (!free && input.pedalDown) this.tell("Lift the pedal first."); });
         life.atEnd(() => clearTimeout(reminder));
         const keys = (event: KeyboardEvent) => {

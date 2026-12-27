@@ -49,6 +49,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
     let wanted = 0;
     let before = -1;
     let missedAt = 0;
+    let hitAt = -Infinity;
     let name = "";
     const next = () => {
       const pool = open.filter(([from, notes]) => score >= from || notes.every((one) => (progress.notes[one]?.level ?? 0) >= 3)).flatMap(([, notes]) => notes).filter((one) => one !== last);
@@ -65,15 +66,17 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
       clock.textContent = String(Math.max(0, Math.ceil((end - time) / 1000)));
       if (time >= end) done();
     });
-    life.onDown(({ midi, velocity }) => {
+    life.onDown(({ midi, velocity, time }) => {
       const right = midi === wanted;
+      // A finger that brushes the neighbor in the same moment didn't mean the next note.
+      if (!right && time - hitAt < 50) return;
       // The hand corrects itself before the eyes see the next note.
       if (!right && midi === before && now() - missedAt < 700) return;
       if (!right && velocity < 0.1) return;
       stage.mark(midi, right);
       knew(name, right);
       notice(["note"], right, { item: `note:${name}` });
-      if (right) { score++; stage.tell(""); }
+      if (right) { hitAt = time; score++; stage.tell(""); }
       else { before = wanted; missedAt = now(); left--; missed = name; stage.tell(`That one was ${pretty(name)}.`, "wrong", pretty(name)); }
       paint();
       if (!left) done(); else next();

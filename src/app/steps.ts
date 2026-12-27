@@ -35,8 +35,8 @@ interface Said { title: string; text?: string; /** What the hands should do, sai
 export const went: { well: boolean; instead: number | null; /** Cards that were wrong or needed help. */ missed: string[]; /** What is asked right now: a note, a letter, a chord, or a key. */ asked: string | null; /** How fast the last piece with the beat really was. */ speed: number } = { well: true, instead: null, missed: [], asked: null, speed: 0 };
 /** When the last right key went down. */
 let answered = -Infinity;
-/** A check is passed with 9 of 10 right. In a short one everything has to be right. */
-const passed = (asked: number) => went.missed.length <= Math.floor(asked / effort().forgives);
+/** A check is passed with 9 of 10 right. One slip in 6 cards is fine, too, because everybody slips. In a shorter one everything has to be right. */
+const passed = (asked: number) => went.missed.length <= Math.max(asked >= 6 && effort().forgives <= 10 ? 1 : 0, Math.floor(asked / effort().forgives));
 /** Cards of one kind: what to ask, how often, and in which order depends on what you know. */
 function deckOf(kind: string, pool: string[], step: { once?: boolean; check?: number; count: number; times?: number }, most: number): Deck {
   const { mind } = progress;
@@ -114,6 +114,7 @@ async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean;
   // The lowest key only opens the menu when it isn't asked for itself.
   stage.menuKey(!wanted.ok(settings.low));
   let slips = 0;
+  let slipAt = -Infinity;
   let hinted = false;
   went.instead = null;
   const light = () => stage.light(wanted.light());
@@ -135,10 +136,15 @@ async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean;
       // A finger that brushes the neighbor in the same moment didn't mean the next key.
       if (time - answered < 50) return;
       if (wanted.again) sound.quiet();
-      if (wanted.ok(midi)) { answered = time; stage.mark(midi, true); done(); return; }
+      if (wanted.ok(midi)) {
+        // The same when the neighbor comes a moment before the right key.
+        if (slips === 1 && time - slipAt < 50 && Math.abs(midi - went.instead!) <= 2) { slips = 0; went.instead = null; stage.tell(""); }
+        answered = time; stage.mark(midi, true); done(); return;
+      }
       if (velocity < 0.1) return;
       if (wanted.again && midi === settings.high) { stage.tell(""); wanted.again(); return; }
       slips++;
+      slipAt = time;
       went.instead ??= midi;
       stage.mark(midi, false);
       if (wanted.again) {
@@ -220,6 +226,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
     if (await place(scope, score, step.hands ?? handsOf(score), bars ? bars[0] - 1 : 0, bars ? bars[1] - 1 : score.bars.length - 1)) stage.clear();
   }
   went.well = true;
+  went.speed = 0;
   went.missed = [];
   went.asked = null;
   if (step.do === "learn") return learn(step.music, step);
@@ -266,16 +273,19 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       if (alone) stage.bare();
       if (hands.length) for (const at of step.split ? [0, step.split] : [0]) { const side = lights[at].hand!; stage.closeup.hold(hands[at], side); saw([{ side, fingers: hands[lights.findLastIndex(({ hand }) => hand === side)], first: [], key: 0 }]); }
       if (step.together) { await holdAll(scope, lights, step.dark); return; }
+      let missed = 0;
       for (const [i, light] of lights.entries()) {
         stage.count(i, lights.length);
         went.asked = parts[i].join("/");
         const moves = i > 0 && light.hand === lights[i - 1].hand && hands[i] !== hands[i - 1];
         if (hands.length) stage.closeup.hold(hands[i], light.hand);
         if (moves && !step.dark) stage.tell(moveTo(lights[i - 1], light, light.hand!, pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))));
-        await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: /[A-G]b/.test(step.keys), aloud: alone ? undefined : `${pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))}${(i === 0 || moves) && light.finger ? `, finger ${light.finger}` : ""}` });
+        if (!await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: /[A-G]b/.test(step.keys), aloud: alone ? undefined : `${pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))}${(i === 0 || moves) && light.finger ? `, finger ${light.finger}` : ""}` })) missed++;
         // The next one must not stand beside the answer to the last one.
         stage.tell("");
       }
+      // One slip in a long row is not a reason to do all of it again.
+      went.well = missed <= (lights.length >= 8 ? 1 : 0);
       stage.count(lights.length, lights.length);
       await scope.wait(350);
       return;
@@ -487,7 +497,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       if (one.play) { await scope.until(Promise.all([voice.ready(), sound.ready(musicOf(one.play).notes.map((note) => note.midi))])); await scope.wait(500); hear(); }
       for (;;) {
         stage.menuKey(false);
-        const answer = stage.choose(scope, step.answers.map((label) => ({ label })));
+        const answer = stage.choose(scope, step.answers.map((label) => ({ label })), { high: one.play && (() => { sound.quiet(); hear(); }) });
         stage.wants = { kind: "choose", count: step.answers.length, main: one.right };
         const chosen = await answer;
         const right = chosen === one.right;
@@ -522,7 +532,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       const outcome = await waitMode(scope, { score, hands, from, to, help: step.help ?? "stuck", names: step.names, fingers: true, view: step.view, lead: step.lead });
       save();
       if (step.balance) { const said = balance(outcome); stage.tell(said.text, said.good ? "good" : ""); if (!said.good) voice.say(said.text); await scope.wait(1800); }
-      went.well = outcome.share >= 0.9 && outcome.hints <= Math.max(1, outcome.notes * 0.1);
+      went.well = outcome.notes - outcome.right <= Math.max(outcome.notes >= 6 ? 1 : 0, outcome.notes * 0.1) && outcome.hints <= Math.max(1, outcome.notes * 0.1);
       if (hands !== "b") learned(hands === "l" ? "left" : "right", outcome.share);
       // The bar that went wrong most gets another look, on its own.
       const [worst, slips] = [...outcome.bars].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
@@ -594,9 +604,11 @@ async function holdChord(scope: Scope, pitches: number[], lights: Light[], help 
   let hinted = false;
   const timer = after(8000, () => { hinted = !help; light(); });
   life.atEnd(() => clearTimeout(timer));
+  // What was down before and isn't part of it. Bluetooth sometimes loses that a key came up.
+  const stale = new Set([...input.held.keys()].filter((key) => !pitches.includes(key % 12)));
   // Also when a key goes up: a wrong one was lifted, and what stays is the chord.
   const look = (done: () => void) => {
-    const held = new Set([...input.held.keys()].map((key) => key % 12));
+    const held = new Set([...input.held.keys()].filter((key) => !stale.has(key)).map((key) => key % 12));
     if (held.size === pitches.length && pitches.every((pitch) => held.has(pitch))) done();
   };
   stage.wants = { kind: "keys", keys, together: true };
@@ -629,7 +641,10 @@ async function find(step: Extract<Step, { do: "find" }>, scope: Scope) {
   const robot = () => { const next = good.findIndex((_, at) => !found.has(at)); stage.wants = { kind: "keys", keys: good[next] ?? [], together: true }; };
   show(); robot();
   stage.count(0, count);
-  const timer = after(20000, () => { if (!step.help) went.well = false; stage.light(good.flat()); });
+  // Every one that you find gives you the whole time again.
+  let timer = 0;
+  const wait = () => { clearTimeout(timer); timer = after(20000, () => { if (!step.help) went.well = false; stage.light(good.flat()); }); };
+  wait();
   scope.atEnd(() => clearTimeout(timer));
   await scope.promise<void>((done) => scope.onDown(({ midi }) => {
     const at = good.findIndex((keys) => keys.includes(midi));
@@ -643,6 +658,7 @@ async function find(step: Extract<Step, { do: "find" }>, scope: Scope) {
     if (!good[at].every((key) => input.held.has(key))) { stage.mark(midi, true); if (step.group) stage.tell(`Press all ${step.group} at once.`); return; }
     for (const key of good[at]) stage.mark(key, true);
     found.add(at);
+    wait();
     // Somebody who looks at the keys has to hear that it was right.
     stage.tell(yes(), "good");
     stage.count(found.size, count);
@@ -654,7 +670,7 @@ async function find(step: Extract<Step, { do: "find" }>, scope: Scope) {
 }
 
 /** The piece that was just played with the beat, and how fast it may be next. */
-let lastRun: { piece: string; top: number } | null = null;
+let lastRun: { piece: string; top: number; /** What went well stays the least. */ low: number } | null = null;
 async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<More> {
   const score = musicOf(step.music);
   const hands = step.hands ?? handsOf(score);
@@ -662,7 +678,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   const piece = JSON.stringify([score.id === "lesson" ? step.music : score.id, hands, step.bars ?? null]);
   const planned = step.exact ? step.speed! : step.anyKey ? step.speed ?? 1 : Math.max(slowestFor(score, step.speed ?? 0.7), speedFor(progress.mind, score, pick(score, hands, step.bars ? step.bars[0] - 1 : 0, step.bars ? step.bars[1] - 1 : score.bars.length - 1), paced(step.speed ?? 0.7)));
   // The same piece never jumps ahead: a small step up after a good run, and none after a bad one.
-  const speed = !step.exact && !step.anyKey && lastRun?.piece === piece ? Math.min(planned, lastRun.top) : planned;
+  const speed = !step.exact && !step.anyKey && lastRun?.piece === piece ? Math.min(Math.max(planned, lastRun.low), lastRun.top) : planned;
   went.speed = speed;
   if (!step.anyKey && step.text && /\d+% (of full speed|now)/.test(step.text)) stage.say(step.title, step.text.replace(/\d+%/, `${Math.round(speed * 100)}%`), `${step.title}.`);
   const from = step.bars ? step.bars[0] - 1 : 0;
@@ -681,7 +697,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
     }
   }
   went.well = isGood(outcome);
-  lastRun = { piece, top: Math.min(1, Math.round((speed + (!isGood(outcome) ? 0 : outcome.share >= 0.95 ? 0.15 : 0.1)) * 20) / 20) };
+  lastRun = { piece, low: isGood(outcome) ? speed : 0, top: Math.min(1, Math.round((speed + (!isGood(outcome) ? 0 : outcome.share >= 0.95 ? 0.15 : 0.1)) * 20) / 20) };
   const said = review(outcome, score);
   const title = said.title;
   const text = !isGood(outcome) ? said.text : step.balance ? balance(outcome).text : outcome.dynamics ?? said.text;
@@ -788,6 +804,8 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
     stage.wants = { kind: "keys", keys: notes[at] ? [notes[at].midi] : [], together: false, short: !joined, smooth: joined };
   };
   let misses = 0;
+  // A wrong key makes the next one come late, or stays down. That was one mistake and not two.
+  let slipped = false;
   // The first times from the start. Then only a step back, and it doesn't have to be as exact.
   const again = (why: string, short: string) => { misses++; stage.tell(why, "wrong", misses === 1 || misses === 4 ? why : short); at = misses > 2 ? Math.max(0, at - 2) : 0; before = null; show(); };
   const kind = () => (misses > 9 ? Infinity : misses > 4 ? 2.5 : 1);
@@ -802,10 +820,11 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
     });
     scope.onDown(({ midi, time }) => {
       if (at >= notes.length) return;
-      if (midi !== notes[at].midi) { went.well = false; stage.mark(midi, false); stage.tell(explain(midi, [notes[at].midi]), "wrong", brief(midi, [notes[at].midi], true)); return; }
-      if (joined && before && before.up && time - before.up > 110 * kind()) { stage.mark(midi, false); again("There was a gap. Hold each key until the next one is down.", "Hold it longer."); return; }
+      if (midi !== notes[at].midi) { went.well = false; slipped = true; stage.mark(midi, false); stage.tell(explain(midi, [notes[at].midi]), "wrong", brief(midi, [notes[at].midi], true)); return; }
+      if (joined && !slipped && before && before.up && time - before.up > 110 * kind()) { stage.mark(midi, false); again("There was a gap. Hold each key until the next one is down.", "Hold it longer."); return; }
       // Joined is not glued: only the last key may still be down, and only until the next one sounds.
-      if (joined && misses <= 4 && [...input.held.keys()].some((key) => key !== midi && key !== before?.midi)) { stage.mark(midi, false); again("You held the old key too long. Let go when you press the next one.", "Let the old one go."); return; }
+      if (joined && !slipped && misses <= 4 && [...input.held.keys()].some((key) => key !== midi && key !== before?.midi)) { stage.mark(midi, false); again("You held the old key too long. Let go when you press the next one.", "Let the old one go."); return; }
+      slipped = false;
       before = { midi, down: time, up: 0 };
       stage.mark(midi, true);
       at++;

@@ -34,8 +34,8 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   const called = { b: "Both hands", r: "Right hand", l: "Left hand" };
   let part = score.bars.length > size * 3 ? 1 : 0;
   let hand = 0;
-  let speed = speeds.indexOf(progress.songs[score.id]?.speed ?? 0.6);
-  if (speed < 0) speed = 2;
+  // Lessons have more speeds than this room.
+  let speed = Math.max(0, speeds.findLastIndex((one) => one <= (progress.songs[score.id]?.speed ?? 0.6) + 0.001));
   let main = 4;
   /** Where it went wrong last time, so that fixing starts there. */
   let spot: [number, number] | null = null;
@@ -82,7 +82,8 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
       ], { calm: main === 6 });
       message = "";
       redo = null;
-      if (picked > 3) stage.onAgain = () => { redo = picked; again = true; life.end(); };
+      // While you play, the lowest key only goes back to these choices.
+      if (picked > 3) { stage.onAgain = () => { redo = picked; again = true; life.end(); }; asking(); }
       if (picked === 3) {
         settings.band = !settings.band;
         if (settings.band) void sound.loadBand();
@@ -104,7 +105,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           score = one.score!;
         }
       } else if (chosen === 1) hand = (hand + 1) % hands.length;
-      else if (chosen === 2) { asking(); stage.say(score.title, "How fast? 100% is the full speed.", "How fast?"); speed = await stage.choose(life, speeds.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === speed })), { calm: true }); }
+      else if (chosen === 2) { asking(); stage.say(score.title, "How fast? 100% is the full speed.", "How fast? Low keys are slow, high keys are fast."); speed = await stage.choose(life, speeds.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === speed })), { calm: true }); }
       else if (!pick(score, hands[hand], from, to).length) message = `Your ${called[hands[hand]].toLowerCase()} has nothing to play in these bars.`;
       else {
         stage.clear();
@@ -118,7 +119,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
             stage.say(score.title, `You first played all of it on ${new Date(first.at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Listen to how much you've improved.`, "The song, or your first try?");
             mine = await stage.choose(life, [{ label: "My first try" }, { label: "The song", main: true }], { calm: true }) === 0;
           }
-          stage.onMenu = () => { left = true; life.end(); };
+          asking();
           stage.clear();
           if (mine) { stage.say("Your first try", "", "This was your first try."); await replay(life, { score: written, hands: all, fingers: true, view: "sheet", speed: first!.speed }, first!.take); }
           else await listen(life, { ...about, speed: speeds[speed] });
@@ -136,7 +137,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         }
         if (chosen === 5) {
           await fix(life, about, spot ?? [from, Math.min(to, from + 1)]);
-          stage.onMenu = () => { left = true; life.end(); };
+          asking();
         }
         if (chosen === 6) {
           const outcome = await beatMode(life, { ...about, speed: speeds[speed] });
@@ -160,10 +161,12 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           if (stars > before) { message = stars === 3 ? "3 stars. That is the whole song at full speed." : `${stars === 1 ? "Your first star" : "2 stars"}. The next one: ${nextStar(stars)}.`; party(); }
           if (next === "slower") speed = Math.max(0, speed - 1);
           if (next === "faster") speed = Math.min(speeds.length - 1, speed + 1);
+          // It plays right away, except when there is a new star to look at.
+          if ((next === "again" || next === "slower" || next === "faster") && !message) redo = 7;
           if (next === "bar") {
             const bar = hardest(outcome)!;
             await fix(life, about, [bar, bar]);
-            stage.onMenu = () => { left = true; life.end(); };
+            asking();
           }
           if (next === "on" && outcome.share >= 0.9 && speed < speeds.length - 1) { speed++; if (stars === before) message = `Next time at ${Math.round(speeds[speed] * 100)}%.`; }
         }

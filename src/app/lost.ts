@@ -139,5 +139,5 @@ function forMusic(step: Extract<Step, { do: "play" | "beat" }>, bar: number, spe
   ];
   if (step.do === "play") return [...out, { ...step, bars: [here, to], help: "stuck", extra: true, text: "Play on from here. OddKeys waits for each note." }];
   const before = speed || (step.speed ?? 0.7), now = slower(score, before);
-  return [...out, { ...step, exact: true, speed: now, text: `${now < before ? "It's slower now. " : ""}If you miss a note, keep going.` }];
+  return [...out, { ...step, exact: true, safe: undefined, speed: now, text: `${now < before ? "It's slower now. " : ""}If you miss a note, keep going.` }];
 }

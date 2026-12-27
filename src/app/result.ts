@@ -68,7 +68,7 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
     ...(faster !== undefined || back ? [{ label: "Faster", about: `${Math.round((back ? speed : faster!) * 100)}%`, main: push, is: "faster" as const }] : []),
     { label: "Go on", main: done || enough, is: "on" },
   ];
-  const { is } = choices[await stage.choose(scope, choices, { calm: true })];
+  const { is } = choices[await stage.choose(scope, choices, { calm: true, read: 5 })];
   if (is !== "hear") return is;
   await hear!();
   return showResult(scope, { outcome, score, from, to, speed, slower, faster, safe, result, title, text: about, onlyBar, tries, goods, need, hear }, true);

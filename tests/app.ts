@@ -120,7 +120,11 @@ const checks: Record<string, () => Promise<void>> = {
         const wants = stage.wants;
         if (wants !== last) { last = wants; since = Date.now(); return; }
         if (Date.now() - since < 60 || wants.kind !== "keys" || !wants.keys.length) return;
-        for (const key of [wants.keys[0] + 1, wants.keys[0]]) { input.down(key, 0.6, "piano"); input.up(key, "piano"); }
+        // Not in the same moment: that would be a neighbor that was only brushed.
+        since = Infinity;
+        const [key] = wants.keys;
+        input.down(key + 1, 0.6, "piano"); input.up(key + 1, "piano");
+        setTimeout(() => { input.down(key, 0.6, "piano"); input.up(key, "piano"); since = Date.now(); }, 15);
       }, 20);
     });
     await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Nearly there", undefined, { timeout: 120000 });
@@ -462,6 +466,29 @@ const checks: Record<string, () => Promise<void>> = {
     await page.evaluate(() => { const { stage, input, now, setRate } = (window as any).oddkeys; setRate(4); const one = stage.wants.notes[2]; setTimeout(() => { input.down(one.midi, 0.6, "piano"); setTimeout(() => input.up(one.midi, "piano"), 100); }, (one.at - now()) / 4); });
     await page.waitForSelector(".accuracy strong", { timeout: 45000 });
     assert.match(await page.locator(".zone", { hasText: "Faster" }).textContent() ?? "", /100%/);
+    // The chosen speed stays for whoever starts over.
+    await page.locator(".zone", { hasText: "Again" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+    await page.getByRole("button", { name: "Start over" }).click();
+    await page.waitForTimeout(300);
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+    await page.evaluate(() => (window as any).oddkeys.stage.onMenu?.());
+    assert.match(await page.locator(".zone", { hasText: "Speed" }).textContent() ?? "", /90%/);
+  },
+  async "in a song, faster plays right away, and the lowest key goes back to its choices"() {
+    const page = await start("#song/hot-cross-buns");
+    await page.evaluate(() => (window as any).oddkeys.setRate(4));
+    const speed = () => page.locator(".zone", { hasText: "Speed" }).textContent();
+    await page.locator(".zone", { hasText: "With the beat" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+    await page.evaluate(() => { const { stage, input, now } = (window as any).oddkeys, one = stage.wants.notes[2]; setTimeout(() => { input.down(one.midi, 0.6, "piano"); setTimeout(() => input.up(one.midi, "piano"), 100); }, (one.at - now()) / 4); });
+    await page.waitForSelector(".accuracy strong", { timeout: 45000 });
+    await page.locator(".zone", { hasText: "Faster" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+    await press(page, 21);
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "choose");
+    assert.match(await speed() ?? "", /70%/);
+    assert.equal(await page.evaluate(() => location.hash), "#song/hot-cross-buns");
   },
   async "start over begins the same exercise or song again, and counts nothing"() {
     const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
@@ -991,7 +1018,8 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => document.querySelector(".hero")?.getAttribute("href") === "#lesson/catch-up");
     await page.evaluate(robot, { rate: 12, slips: 0 });
     await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Caught up", undefined, { timeout: 40000 });
-    await page.waitForFunction(() => location.hash === "#course" && document.querySelector(".hero")?.getAttribute("href") !== "#lesson/catch-up");
+    // The robot may already be in the next lesson.
+    await page.waitForFunction(() => location.hash !== "#lesson/catch-up" && document.querySelector(".hero")?.getAttribute("href") !== "#lesson/catch-up");
   },
   async "the page about you says what you did, and the piano leaves it"() {
     const day = new Date().toLocaleDateString("sv");

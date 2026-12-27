@@ -65,13 +65,13 @@ export async function fixBars(outer: Scope, { goal = 1, runs = 16, inLesson = fa
   for (let run = 0; run < runs; run++) {
     const good = await turn(async (life) => {
       stage.clear();
-      stage.say(`${Math.round(speed * 100)}%`, "After two good runs it gets faster. Press the lowest key to stop.", run === 0 ? `Now with the beat, ${Math.round(speed * 100)}%. It repeats. Stop playing to end it.` : row ? "" : `${Math.round(speed * 100)}%.`);
+      stage.say(`${Math.round(speed * 100)}%`, `After ${inLesson ? "a good run" : "two good runs"} it gets faster. Press the lowest key to ${inLesson ? "pause" : "stop"}.`, run === 0 ? `Now with the beat, ${Math.round(speed * 100)}%. It repeats. Stop playing to end it.` : row ? "" : `${Math.round(speed * 100)}%.`);
       stage.menuKey(true);
       const outcome = await beatMode(life, { ...part, speed });
       if (outcome.empty) return null;
       const well = isGood(outcome);
       if (well) sound.done(); else sound.over();
-      stage.tell(well ? "Good." : outcome.late > outcome.early ? "A bit late." : outcome.early > outcome.late ? "A bit early." : "Again.", well ? "good" : "");
+      stage.tell(well ? "Good." : outcome.hit < 0.8 ? "Again." : outcome.late > outcome.early ? "A bit late." : outcome.early > outcome.late ? "A bit early." : "Again.", well ? "good" : "");
       await voice.ready();
       await life.wait(700);
       return well;
@@ -82,7 +82,8 @@ export async function fixBars(outer: Scope, { goal = 1, runs = 16, inLesson = fa
     if (speed >= goal && row >= 2) return best;
     // The hands need the way first.
     if (row <= -2 && speed <= floor + 0.001 && !await calmly("Play it once without the beat, with a relaxed hand.")) return best;
-    ({ speed, row } = nextSpeed(speed, row));
+    // In a lesson there are only a few runs, and two good ones at the last speed show enough.
+    ({ speed, row } = nextSpeed(speed, inLesson && good && speed < goal ? 2 : row));
     speed = Math.max(floor, Math.min(speed, Math.max(goal, part.speed)));
   }
   return best;

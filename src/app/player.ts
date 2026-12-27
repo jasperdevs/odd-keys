@@ -63,13 +63,15 @@ export async function menu(scope: Scope, speed = 0): Promise<"go" | "again" | "b
 const speeds = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
 async function pickSpeed(scope: Scope, speed: number): Promise<number> {
   stage.clear();
-  stage.say("How fast?", "100% is the full speed of the song.", "How fast?");
-  const near = speeds.reduce((best, one, at) => (Math.abs(one - speed) < Math.abs(speeds[best] - speed) - 0.001 ? at : best), 0);
-  return speeds[await stage.choose(scope, speeds.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === near })), { calm: true })];
+  stage.say("How fast?", "100% is the full speed of the song.", "How fast? Low keys are slow, high keys are fast.");
+  const all = [...new Set([...speeds, speed])].sort((a, b) => a - b), near = all.indexOf(speed);
+  return all[await stage.choose(scope, all.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === near })), { calm: true, lowest: near })];
 }
 
 /** Steps where you play until something is done. These end with a sound. Playing with the beat has its own. */
 const finishes = (step: Step) => !["say", "ask", "listen", "beat", "jam", "learn"].includes(step.do);
+/** What you had for weeks and missed once comes back soon, but not as if you had never known it. */
+const lapsed = (times: number) => Math.max(1, Math.floor(Math.min(times, 4) / 2));
 /** Waits until the hands are quiet, so that nobody who plays on skips the next screen. */
 async function settle(scope: Scope) {
   let last = now();
@@ -163,7 +165,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
         const known = step.from ? progress.lessons[step.from] : undefined;
         // It was only claimed until now. From here on it comes back like everything else.
         if (step.from && !known && step.check === 1) { progress.lessons[step.from] = { at: Date.now(), times: 1 }; save(); }
-        if (step.from && known && step.check === 1) { progress.lessons[step.from] = { at: Date.now(), times: went.well ? known.times + 1 : 1 }; save(); }
+        if (step.from && known && step.check === 1) { progress.lessons[step.from] = { at: Date.now(), times: went.well ? known.times + 1 : lapsed(known.times) }; save(); }
         if (went.well) shaky.delete(step.do);
         else { const help = repair(step, went.missed); extra.unshift(...help); shaky.add(step.do); }
       }
@@ -187,6 +189,8 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
         // The next songs may start faster, too.
         if (speed > went.speed) ran(1);
         resume = { ...rest, exact: true, speed, safe: undefined };
+        // It stays, also for whoever starts over.
+        if (extra.length) extra[0] = resume; else extra = [resume];
         keep();
         continue;
       }
@@ -204,7 +208,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
         if (!over && "check" in step && step.check === 1) {
           // Skipping the help is not passing the check.
           shaky.add(step.do);
-          if (step.from && progress.lessons[step.from]) progress.lessons[step.from] = { at: Date.now(), times: 1 };
+          if (step.from && progress.lessons[step.from]) progress.lessons[step.from] = { at: Date.now(), times: lapsed(progress.lessons[step.from].times) };
           help[help.length - 1] = { ...step, check: 2 };
         }
         extra = [...help, ...(over ? extra : extra.slice(1))];
