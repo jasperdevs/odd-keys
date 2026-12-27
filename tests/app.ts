@@ -61,8 +61,9 @@ const checks: Record<string, () => Promise<void>> = {
     });
     await page.goto(address + "#lesson/steps-skips");
     await page.waitForFunction(() => (window as any).said.some((text: string) => /^[A-G]\b/.test(text)));
-    // Only the letter, without a sentence around it.
-    assert.ok(await page.evaluate(() => (window as any).said.every((text: string) => text.length < 16)));
+    // One sentence explains the step. A key is only its letter, without a sentence around it.
+    const said: string[] = await page.evaluate(() => (window as any).said);
+    assert.ok(said.filter((text) => text.length >= 16).length <= 1 && said.filter((text) => /^[A-G]\b/.test(text)).every((text) => text.length < 16), said.join(" | "));
     await page.evaluate(() => { (window as any).said = []; });
     // The first mistake is only a low sound. The second time it says the letter.
     await press(page, 70);
