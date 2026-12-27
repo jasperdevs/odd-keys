@@ -245,8 +245,10 @@ async function joinIn(id: string, mine: Scope) {
   go(await along(one, mine, top) === "song" ? `#song/${id}` : "#along");
 }
 
+/** Only the file you want. Another one that can't be shown is no reason to stop. */
+const opened = (id: string) => { const one = files().find((file) => file.id === id); try { return one && scoreOf(one); } catch { return undefined; } };
 async function practice(id: string, mine: Scope) {
-  const score = songs.find((song) => song.id === id)?.score ?? files().map(scoreOf).find((one) => one.id === id);
+  const score = songs.find((song) => song.id === id)?.score ?? opened(id);
   if (!score) return go("#songs");
   layout("play");
   await room(score as Score, mine, top);
@@ -380,6 +382,7 @@ async function songList(mine: Scope) {
     try {
       const data = await file.arrayBuffer(), name = file.name.replace(/\.\w+$/, "");
       const saved = /\.midi?$/i.test(file.name) ? openMidi(data, name) : await openSheet(data, name);
+      if (!(saved.bpm > 0) || !scoreOf(saved).bars.length) throw new Error("OddKeys can't show this file.");
       const old = files().find((one) => one.id === saved.id);
       keep([saved, ...files().filter((one) => one.id !== saved.id)]);
       // Another file with the same name is another song.
@@ -645,7 +648,7 @@ function openSettings() {
   };
   void paintOwn();
   const chooser = el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (event: Event) => { const from = event.target as HTMLInputElement; void loadCopy(from.files?.[0], note); from.value = ""; } });
-  const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget everything"; return; } void unlink(); forget(); forgetFirsts(); forgetLook(); dialog.close(); go("#course"); } }, "Start over");
+  const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget my progress"; return; } void unlink(); forget(); forgetFirsts(); forgetLook(); dialog.close(); go("#course"); } }, "Start over");
   dialog.append(
     el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
     el("div", { class: "scroll" },

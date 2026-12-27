@@ -367,6 +367,28 @@ const checks: Record<string, () => Promise<void>> = {
       assert.equal(await page.evaluate((one) => (window as any).oddkeys.progress[one].level, name), top, name);
     }
   },
+  async "a warning at the top can be seen and clicked"() {
+    for (const hash of ["#course", "#lesson/black-keys", "#song/mary"]) {
+      const page = await start(hash, { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } } });
+      assert.ok(await page.evaluate(() => { const one = document.querySelector<HTMLElement>(".silent")!; one.hidden = false; const box = one.getBoundingClientRect(); return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === one; }), hash);
+      await page.context().close();
+    }
+  },
+  async "coming back from another tab doesn't play everything missed at once, and isn't a failed run"() {
+    const page = await start("#song/mary", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } } });
+    await page.evaluate(() => { const { sound } = (window as any).oddkeys; (window as any).clicks = 0; const was = sound.click.bind(sound); sound.click = (...all: unknown[]) => { (window as any).clicks++; was(...all); }; const real = window.requestAnimationFrame.bind(window); let hidden: FrameRequestCallback[] | null = null; window.requestAnimationFrame = (what) => hidden ? hidden.push(what) : real(what); (window as any).hide = () => { hidden = []; }; (window as any).back = () => { const all = hidden!; hidden = null; for (const one of all) real(one); }; });
+    await page.locator(".zone", { hasText: "Right hand" }).click();
+    await page.locator(".zone", { hasText: "With the beat" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat", null, { timeout: 15000 });
+    await page.evaluate(() => { const { stage, now } = (window as any).oddkeys; const first = stage.wants.notes[0]; return new Promise<void>((done) => setTimeout(done, Math.max(0, first.at - now()))).then(() => { const send = (...data: number[]) => (window as any).piano.onmidimessage({ data: new Uint8Array(data) }); send(0x90, first.midi, 80); send(0x80, first.midi, 0); }); });
+    await page.evaluate(() => { (window as any).hide(); (window as any).clicks = 0; });
+    await page.waitForTimeout(5000);
+    await page.evaluate(() => (window as any).back());
+    await page.waitForTimeout(700);
+    const { clicks, runs } = await page.evaluate(() => ({ clicks: (window as any).clicks, runs: (window as any).oddkeys.progress.runs }));
+    assert.ok(clicks <= 1, `${clicks} clicks at once`);
+    assert.equal(runs, 0);
+  },
   async "a whole song brings a star, a goal for today, and a first try to hear again"() {
     const page = await start("#song/hot-cross-buns", { welcomed: true, lessons: { hello: { at: Date.now(), times: 1 } } });
     await page.evaluate(robot, { rate: 8, slips: 0 });
@@ -700,7 +722,7 @@ const checks: Record<string, () => Promise<void>> = {
     // Starting over leaves the file alone.
     await page.locator('[aria-label="Settings"]').click();
     await page.getByText("OddKeys.json gets your progress").waitFor();
-    await page.getByRole("button", { name: "Start over" }).click(); await page.getByRole("button", { name: "Forget everything" }).click();
+    await page.getByRole("button", { name: "Start over" }).click(); await page.getByRole("button", { name: "Forget my progress" }).click();
     await page.waitForTimeout(600);
     assert.equal(await lessonsHere(), 0);
     assert.equal(await inFile(), 7);

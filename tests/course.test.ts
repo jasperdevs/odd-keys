@@ -231,6 +231,8 @@ test("a copy of your progress comes back whole, and nothing else gets in", () =>
   assert.equal(odd.progress.rating, 400);
   assert.deepEqual(odd.progress.days, []);
   assert.ok(!("extra" in odd.progress));
+  const bad = unpack(JSON.stringify({ app: "OddKeys", version: 1, progress: { ratings: ["1\" onload=x", 500], notes: { C4: null, D4: { level: 2, at: 1 } }, lessons: { hello: null } }, settings: { volume: 50 } }));
+  assert.deepEqual([bad.progress.ratings, bad.progress.notes, bad.progress.lessons, bad.settings.volume], [[500], { D4: { level: 2, at: 1 } }, {}, 1]);
   assert.throws(() => unpack("hello"), /not a copy/);
   assert.throws(() => unpack('{"app":"OddKeys","version":9,"progress":{}}'), /newer/);
 });

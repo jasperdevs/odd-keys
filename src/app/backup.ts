@@ -21,5 +21,19 @@ export function unpack(text: string): Copy {
   if (!isObject(data) || data.app !== "OddKeys" || !isObject(data.progress)) throw new Error("This is not a copy from OddKeys.");
   if (typeof data.version !== "number" || data.version > 1) throw new Error("This copy is from a newer OddKeys. Reload the page, then try once more.");
   const isFile = (one: unknown) => isObject(one) && typeof one.id === "string" && typeof one.title === "string" && Array.isArray(one.notes);
-  return { progress: { ...known(nothing(), data.progress), welcomed: true }, settings: known(usual(), data.settings), files: Array.isArray(data.files) ? data.files.filter(isFile) : [], saved: typeof data.saved === "string" ? data.saved : "" };
+  const progress: Progress = { ...known(nothing(), data.progress), welcomed: true }, settings: Settings = known(usual(), data.settings);
+  // What is inside counts too: one wrong entry would leave every page empty.
+  const number = (one: unknown) => typeof one === "number" && Number.isFinite(one);
+  const only = <T>(all: Record<string, T>, ...names: string[]) => Object.fromEntries(Object.entries(all).filter(([, one]) => isObject(one) && names.every((name) => number(one[name]))));
+  progress.ratings = progress.ratings.filter(number);
+  progress.days = progress.days.filter((day) => typeof day === "string");
+  progress.lessons = only(progress.lessons, "at", "times");
+  progress.songs = only(progress.songs, "at", "speed", "right");
+  progress.notes = only(progress.notes, "level", "at");
+  const within = (one: number, low: number, high: number) => Math.max(low, Math.min(high, one));
+  settings.volume = within(settings.volume, 0, 1);
+  settings.voiceVolume = within(settings.voiceVolume, 0, 1);
+  settings.voiceSpeed = within(settings.voiceSpeed, 0.5, 2);
+  settings.pace = within(settings.pace, 0.5, 4);
+  return { progress, settings, files: Array.isArray(data.files) ? data.files.filter(isFile) : [], saved: typeof data.saved === "string" ? data.saved : "" };
 }

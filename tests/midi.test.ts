@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parsePacket } from "../src/app/ble.ts";
-import { openMidi } from "../src/app/midifile.ts";
+import { openMidi, scoreOf } from "../src/app/midifile.ts";
 import { moments, pick } from "../src/app/score.ts";
 import { songs } from "../src/content/songs.ts";
 
@@ -22,6 +22,16 @@ test("a MIDI file with two tracks becomes two hands", () => {
   const saved = openMidi(file.buffer, "Two hands");
   assert.equal(saved.title, "Two hands");
   assert.equal(saved.notes.length, 3);
+});
+
+test("a file with odd numbers still opens, or says why not", () => {
+  const text = (word: string) => [...word].map((letter) => letter.charCodeAt(0));
+  const file = (key: number, ...first: number[]) => { const all = [...first, 0, 0x90, key, 80, 96, key, 0, 0, 0xff, 0x2f, 0]; return new Uint8Array([...text("MThd"), 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, ...text("MTrk"), 0, 0, all.length >> 8, all.length & 255, ...all]).buffer; };
+  for (const odd of [[0, 0xff, 0x58, 4, 0, 2, 24, 8], [0, 0xff, 0x58, 4, 255, 0, 24, 8], [0, 0xff, 0x51, 3, 0, 0, 0]]) {
+    const saved = openMidi(file(60, ...odd), "Odd");
+    assert.ok(saved.bpm >= 20 && saved.bpm <= 300 && scoreOf(saved).bars.length === 1, JSON.stringify(saved));
+  }
+  assert.throws(() => openMidi(file(5), "Too low"), /no notes for a piano/);
 });
 
 test("something that isn't a MIDI file says so", () => assert.throws(() => openMidi(new TextEncoder().encode("hello, this is a text file").buffer as ArrayBuffer, "x"), Error));

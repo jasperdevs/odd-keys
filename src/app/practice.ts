@@ -4,7 +4,7 @@ import { learning, readable } from "./taught.ts";
 import { isSlow, notice, patience, took } from "./adapt.ts";
 import { band, type Hit } from "./band.ts";
 import { lookAt } from "./mind.ts";
-import { after, now } from "./clock.ts";
+import { after, now, real } from "./clock.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
 import { isBlack, letterOf, moments, nameOf, pick, pretty, QUARTER, beatTicks, strength, type Hand, type Hands, type Note, type Score } from "./score.ts";
@@ -230,9 +230,11 @@ const bandFor = (part: Part, from: number, to: number) => {
   return band(part.song ?? part.score, from, to);
 };
 
-interface Beats { from: number; to: number; speed: number; clicks: boolean; countIn: boolean; /** Plays instead of the clicks. */ band?: Hit[]; onFrame: (ticks: number, ms: number) => void }
-/** A steady beat: counts in, moves everything along, and ends after the last bar. */
-async function beats(scope: Scope, score: Score, { from, to, speed, clicks, countIn, band: hits, onFrame }: Beats): Promise<void> {
+interface Beats { from: number; to: number; speed: number; clicks: boolean; countIn: boolean; /** Plays instead of the clicks. */ band?: Hit[]; onFrame: (ticks: number, ms: number) => void; yours?: boolean }
+/** A steady beat: counts in, moves everything along, and ends after the last bar.
+    While another tab is in front, or the computer sleeps, no pictures are drawn. Everything missed would then sound at once.
+    So a run that you play ends with "away", and one that only sounds goes on where it was. */
+async function beats(scope: Scope, score: Score, { from, to, speed, clicks, countIn, band: hits, onFrame, yours = false }: Beats): Promise<void | "away"> {
   const tick = 60000 / (score.bpm * speed) / QUARTER;
   const beat = beatTicks(score);
   const full = (score.time[0] * 192) / score.time[1];
@@ -241,7 +243,8 @@ async function beats(scope: Scope, score: Score, { from, to, speed, clicks, coun
   // With an upbeat the count goes on until the note that comes before the first full bar.
   const missing = from === 0 && score.pickup ? full - score.bars[0].ticks : 0;
   const lead = countIn ? full + missing : 0;
-  const zero = now() + 500 + lead * tick;
+  let zero = now() + 500 + lead * tick;
+  let drawn = performance.now();
   const lamps = stage.dots;
   const perBar = Math.round(full / beat);
   lamps.replaceChildren(...Array.from({ length: perBar }, (_, i) => el("i", {}, i + 1)));
@@ -251,8 +254,11 @@ async function beats(scope: Scope, score: Score, { from, to, speed, clicks, coun
   let shown = "";
   const big = el("div", { class: "count-in" });
   if (countIn) stage.middle.append(big);
-  await scope.promise<void>((done) => {
+  return scope.promise<void | "away">((done) => {
     scope.frames((time) => {
+      const gap = performance.now() - drawn;
+      drawn += gap;
+      if (gap > 1500) { if (yours) { done("away"); return; } zero += gap / real(1); }
       const at = (time - zero) / tick;
       while (next * tick + zero - time < LOOK_AHEAD && next < end - start) {
         const inBar = Math.round(((next + missing + full * 4) % full) / beat) % perBar;
@@ -468,7 +474,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   await scope.until(voice.ready());
   const lost = scope.promise<"lost">((done) => scope.atEnd(input.on("change", () => { if (input.waiting || (device && !input.piano)) done("lost"); })));
   const ended = await Promise.race([lost, beats(scope, score, {
-    from, to, speed, clicks: settings.click, countIn: true, band: bandFor(part, from, to),
+    from, to, speed, clicks: settings.click, countIn: true, band: bandFor(part, from, to), yours: true,
     onFrame(at, time) {
       if (!begun) {
         begun = true;
@@ -491,7 +497,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
       }
     },
   })]);
-  if (ended === "lost" || !played) {
+  if (ended === "lost" || ended === "away" || !played) {
     stage.wants = { kind: "nothing" };
     stage.light([]);
     scope.end();

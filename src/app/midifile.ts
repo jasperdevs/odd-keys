@@ -56,16 +56,19 @@ export function openMidi(data: ArrayBuffer, title: string): Saved {
   const notes = tracks.flatMap((track, number) => track.notes.map((note): Saved["notes"][number] => [grid(note.start), Math.max(3, grid(note.end) - grid(note.start)), note.midi, (byTrack ? number : note.midi >= 60 ? 0 : 1) as 0 | 1]))
     .filter(([start, , midi]) => midi >= 21 && midi <= 108 && !seen.has(`${start} ${midi}`) && !!seen.add(`${start} ${midi}`))
     .sort((a, b) => a[0] - b[0] || a[2] - b[2]);
-  const signature = time ?? [4, 4];
+  if (!notes.length) throw new Error("There are no notes for a piano in this file.");
+  if (notes.length > 20_000) throw new Error("This file is too long. OddKeys can take 20,000 notes.");
+  // Some files say nonsense here. Then it is counted in four.
+  const signature: [number, number] = time && time[0] > 0 && time[0] / time[1] <= 8 ? time : [4, 4];
   const full = (signature[0] * 192) / signature[1];
   const skip = Math.floor(notes[0][0] / full) * full;
-  return { id: `file-${title}`, title, time: signature, bpm: bpm || 100, notes: notes.map(([start, ticks, midi, hand]) => [start - skip, ticks, midi, hand]) };
+  return { id: `file-${title}`, title, time: signature, bpm: Math.max(20, Math.min(300, bpm || 100)), notes: notes.map(([start, ticks, midi, hand]) => [start - skip, ticks, midi, hand]) };
 }
 
 export function scoreOf(saved: Saved): Score {
   if (saved.page) try { return read(saved.page); } catch { /* the notes are still there */ }
   const full = (saved.time[0] * 192) / saved.time[1];
-  const end = Math.max(...saved.notes.map(([start, ticks]) => start + ticks));
+  const end = saved.notes.reduce((last, [start, ticks]) => Math.max(last, start + ticks), 0);
   const bars: Bar[] = Array.from({ length: Math.max(1, Math.ceil(end / full - 0.02)) }, (_, i) => ({ start: i * full, ticks: full, signs: [], chords: [] }));
   // Somebody who recorded a chord never pressed all keys in the same instant. What is this close belongs together.
   let beat = -99;

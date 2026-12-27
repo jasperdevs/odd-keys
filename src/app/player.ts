@@ -68,7 +68,7 @@ async function settle(scope: Scope) {
 
 /** Whoever starts further on still needs to know how to pause, what helps, and when to stop. */
 const hello = () => ["The lowest key opens the menu", "When you are lost", "Pain is a stop sign"].map((title) => units[0].lessons.concat(units[1].lessons).flatMap((one) => one.steps).find((step) => "title" in step && step.title === title)!);
-const first = (lesson: Lesson) => progress.from > 0 && lesson.id === units[progress.from].lessons[0].id && !Object.keys(progress.lessons).length;
+const first = (lesson: Lesson) => progress.from > 0 && lesson.id === units[progress.from].lessons[0].id && !progress.lessons[lesson.id];
 /** What you said you know already, and nobody has checked yet. The last things come first, because they need the most from before. */
 const claimed = () => units.slice(0, progress.from).flatMap((unit) => unit.lessons).filter((one) => !progress.lessons[one.id] && !one.song && checkOf(stepsOf(one))).reverse();
 
@@ -190,7 +190,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       }
       if (chosen === "leave") { if (free) delete progress.open[lesson.id]; return "left"; }
       // Skipping means the whole exercise, with all its rounds.
-      if (chosen === "skip") { if (!over && "check" in step && step.check) shaky.add(step.do); if (extra.length || !over) at++; extra = []; }
+      if (chosen === "skip") { if (!over && "check" in step && step.check) shaky.add(step.do); if (!over && !free && step.do === "beat" && step.title === whole?.title) shaky.add("song"); if (extra.length || !over) at++; extra = []; }
       else if (chosen === "again" && over && !extra.length) at = Math.max(0, at - 1);
       else if (chosen === "back") { extra = []; at = Math.max(0, at - 1); }
       else if (chosen === "go" && !over && rest.do === "play" && "bars" in rest.music) {

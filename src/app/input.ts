@@ -33,6 +33,9 @@ class Input {
   private tell<K extends keyof Events>(kind: K, event: Events[K]) { for (const listener of [...this.listeners[kind]]) listener(event); }
 
   down(midi: number, velocity: number, source: Source, time = now()) {
+    // Bluetooth can lose the release of a key. Then the next press counts all the same, but not one that only arrives twice.
+    const before = this.held.get(midi);
+    if (source === "piano" && before?.source === "piano" && time - before.time > 60) this.up(midi, source);
     if (midi < 21 || midi > 108 || this.held.has(midi)) return;
     const press = { midi, velocity, time, source };
     this.held.set(midi, press);

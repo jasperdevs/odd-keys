@@ -63,7 +63,7 @@ export async function fixBars(outer: Scope, { goal = 1, runs = 16, inLesson = fa
   for (let run = 0; run < runs; run++) {
     const good = await turn(async (life) => {
       stage.clear();
-      stage.say(`${Math.round(speed * 100)}%`, "Two good runs, and it gets faster. The lowest key ends it.", run === 0 ? `Now with the beat, ${Math.round(speed * 100)}%. It repeats. Stop playing to end it.` : row ? "" : `${Math.round(speed * 100)}%.`);
+      stage.say(`${Math.round(speed * 100)}%`, "Two good runs, and it gets faster. The lowest key stops it.", run === 0 ? `Now with the beat, ${Math.round(speed * 100)}%. It repeats. Stop playing to end it.` : row ? "" : `${Math.round(speed * 100)}%.`);
       stage.menuKey(true);
       const outcome = await beatMode(life, { ...part, speed });
       if (outcome.empty) return null;

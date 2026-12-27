@@ -84,6 +84,8 @@ class Sound {
       this.hall = new ConvolverNode(this.context, { buffer: echo });
       this.notes.connect(this.hall).connect(this.wet).connect(this.out);
     }
+    // Every sound takes a lot of memory. Only the grand piano and the one you chose stay.
+    for (const name of this.own.keys()) if (name !== settings.sound) this.own.delete(name);
     if (kind.own) void this.fetchOwn(settings.sound);
   }
   private async fetchOwn(name: SoundName) {
