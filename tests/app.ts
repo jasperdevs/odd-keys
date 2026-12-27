@@ -517,7 +517,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.count > 5);
     await page.getByRole("button", { name: "At my pace" }).click();
     await title(page, "Put your hands here");
-    assert.match(await page.locator(".text").innerText(), /Left hand: little finger on C, thumb on G\..*Right hand: thumb on C, little finger on G\. Middle finger starts\./);
+    assert.match(await page.locator(".text").innerText(), /Left hand: little finger on C, thumb on G\..*Right hand: thumb on C, little finger on G\. Middle finger plays first\./);
     assert.equal(await page.locator(".hand text").count(), 10);
     await page.waitForTimeout(500); await press(page, 60);
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
@@ -730,12 +730,12 @@ const checks: Record<string, () => Promise<void>> = {
   },
   async "whoever starts further on still hears how to pause, and what comes after works"() {
     const page = await start("#lesson/c-scale", { welcomed: true, from: 7, rating: 900 });
-    for (const title of ["The lowest key opens the menu", "When you are lost", "Pain is a stop sign"]) {
+    for (const title of ["The lowest key opens the menu", "When you are lost", "Stop if it hurts"]) {
       await page.waitForFunction((text) => document.querySelector("h1")?.textContent === text, title);
       await page.evaluate(() => (window as any).oddkeys.stage.onMenu?.());
       await page.locator(".zone", { hasText: "Skip this" }).click();
     }
-    await page.waitForFunction(() => document.querySelector("h1")?.textContent !== "Pain is a stop sign");
+    await page.waitForFunction(() => document.querySelector("h1")?.textContent !== "Stop if it hurts");
   },
   async "somebody from an older version gets the missing lesson first, and a warm-up without anything new"() {
     const then = Date.now() - 2 * 86_400_000, done = lessons.slice(0, 26).filter((one) => one.id !== "by-touch" && one.id !== "touch");

@@ -22,7 +22,7 @@ export async function pickBars(outer: Scope, score: Score, hands: Hands, start: 
   try {
     for (let first = true; ; first = false) {
       stage.clear();
-      stage.say(named(score, ...bars), "Move it until the hard spot is inside. The lowest key goes back.", first ? `${named(score, ...bars)}. The highest keys start.` : `${named(score, ...bars)}.`);
+      stage.say(named(score, ...bars), "Choose the bars that are hard for you. The lowest key takes you back.", first ? `${named(score, ...bars)}. The highest keys start.` : `${named(score, ...bars)}.`);
       lay({ score, hands, from: bars[0], to: bars[1], fingers: true, view: "sheet" });
       stage.menuKey(true);
       const chosen = await stage.choose(life, [{ label: "Earlier" }, { label: "Later" }, { label: "Shorter" }, { label: "Longer" }, { label: "Start", main: true }]);
@@ -60,12 +60,12 @@ export async function fixBars(outer: Scope, { goal = 1, runs = 16, inLesson = fa
     await life.wait(500);
     return true;
   });
-  if (!await calmly("First without the beat. It waits for you.")) return best;
+  if (!await calmly("First without the beat. OddKeys waits for you.")) return best;
   // More than this in one go only makes hands tired.
   for (let run = 0; run < runs; run++) {
     const good = await turn(async (life) => {
       stage.clear();
-      stage.say(`${Math.round(speed * 100)}%`, "Two good runs, and it gets faster. The lowest key stops it.", run === 0 ? `Now with the beat, ${Math.round(speed * 100)}%. It repeats. Stop playing to end it.` : row ? "" : `${Math.round(speed * 100)}%.`);
+      stage.say(`${Math.round(speed * 100)}%`, "After two good runs it gets faster. Press the lowest key to stop.", run === 0 ? `Now with the beat, ${Math.round(speed * 100)}%. It repeats. Stop playing to end it.` : row ? "" : `${Math.round(speed * 100)}%.`);
       stage.menuKey(true);
       const outcome = await beatMode(life, { ...part, speed });
       if (outcome.empty) return null;
@@ -81,7 +81,7 @@ export async function fixBars(outer: Scope, { goal = 1, runs = 16, inLesson = fa
     row = good ? Math.max(1, row + 1) : Math.min(-1, row - 1);
     if (speed >= goal && row >= 2) return best;
     // The hands need the way first.
-    if (row <= -2 && speed <= floor + 0.001 && !await calmly("Once without the beat. Let your hand go loose.")) return best;
+    if (row <= -2 && speed <= floor + 0.001 && !await calmly("Play it once without the beat, with a relaxed hand.")) return best;
     ({ speed, row } = nextSpeed(speed, row));
     speed = Math.max(floor, Math.min(speed, Math.max(goal, part.speed)));
   }

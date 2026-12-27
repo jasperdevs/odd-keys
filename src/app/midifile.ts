@@ -9,7 +9,7 @@ export function openMidi(data: ArrayBuffer, title: string): Saved {
   if (data.byteLength < 14 || word(0) !== "MThd") throw new Error("This is not a MIDI file.");
   const division = view.getUint16(12);
   if (!division) throw new Error("This MIDI file is damaged. Download it again.");
-  if (division & 0x8000) throw new Error("This MIDI file counts in film frames. OddKeys can't read those yet.");
+  if (division & 0x8000) throw new Error("This MIDI file measures time in film frames. OddKeys can't read that yet.");
   const tracks: { notes: { start: number; end: number; midi: number }[] }[] = [];
   let bpm = 0;
   let time: [number, number] | null = null;

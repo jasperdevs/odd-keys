@@ -21,7 +21,7 @@ const steps: [from: number, notes: string][] = [
 export async function rush(scope: Scope): Promise<"home" | "again"> {
   playedToday();
   stage.clear();
-  stage.say("Note Rush", "Press the note you see. 90 seconds, and the third mistake ends it.");
+  stage.say("Note Rush", "Press the key for each note you see. You have 90 seconds, and the third mistake ends the game.");
   stage.show("own", el("div", { class: "count" }, el("strong", {}, String(progress.rush || 90)), el("span", {}, progress.rush ? "your best" : "seconds")));
   if (await stage.choose(scope, [{ label: "Back" }, { label: "Start", main: true }]) === 0) return "home";
 
@@ -88,7 +88,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
   save();
   stage.clear();
   sound.lesson();
-  stage.say(best ? "A new best" : left ? "Time is up" : "Three mistakes", missed ? `The last one you missed was ${pretty(missed)}.` : "And no mistake at all.", `${best ? "A new best." : left ? "Time is up." : "That's it."} ${score} notes.`);
+  stage.say(best ? "A new best" : left ? "Time is up" : "Three mistakes", missed ? `The last one you missed was ${pretty(missed)}.` : "You made no mistakes.", `${best ? "A new best." : left ? "Time is up." : "That's it."} ${score} notes.`);
   if (best) stage.teacher.mood("proud");
   stage.show("own", el("div", { class: "count" }, el("strong", {}, String(score)), el("span", {}, `${score === 1 ? "note" : "notes"}, your best is ${progress.rush}`)));
   return await stage.choose(scope, [{ label: "Back" }, { label: "Again", main: true }], { calm: true }) === 0 ? "home" : "again";

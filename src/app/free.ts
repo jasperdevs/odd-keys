@@ -42,7 +42,7 @@ interface Played { midi: number; velocity: number; at: number; until: number }
 export async function free(scope: Scope): Promise<void> {
   playedToday();
   stage.clear();
-  stage.say("Free play", "Play anything. Nothing is counted here.", "Play anything.");
+  stage.say("Free play", "Play anything you like. OddKeys doesn't check it.", "Play anything.");
   // Here the lowest key is only a key.
   stage.menuKey(false);
   let kept: Played[] = [];

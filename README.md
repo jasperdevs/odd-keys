@@ -21,7 +21,7 @@
     <td width="50%" valign="top">
       <img src="public/assets/pictures/zones.webp" alt="" width="100%" />
       <strong>A rating that counts the rhythm too</strong><br />
-      Accuracy needs the right keys, the beat, and the length of each note.
+      Accuracy looks at the right keys, the beat, and how long you hold each note.
     </td>
     <td width="50%" valign="top">
       <img src="public/assets/pictures/wait.webp" alt="" width="100%" />
@@ -33,7 +33,7 @@
     <td width="50%" valign="top">
       <img src="public/assets/pictures/course.webp" alt="" width="100%" />
       <strong>From the first key to Bach</strong><br />
-      New things come several times, with less help each time, and again on later days. Most lessons end with a short check, and what you learned is asked again on another day.
+      New things come several times, with less help each time, and again on later days. Most lessons end with a short check, and OddKeys asks you about it again on another day.
     </td>
     <td width="50%" valign="top">
       <img src="public/assets/pictures/songs.webp" alt="" width="100%" />
@@ -49,19 +49,19 @@ A small model in your browser learns from every key which notes, moves, and rhyt
 
 ## When it gets hard
 
-- **I'm lost** explains the same thing another way, shows it, and makes it smaller. It is on the screen and in the menu on the lowest key.
+- **I'm lost** explains the same thing another way, shows it, and lets you try a smaller part first. It is on the screen and in the menu on the lowest key.
 - **Hear yourself** plays back what you just played, and then how it is written.
-- **Loop a part** repeats the bars you choose. After two good runs it gets faster, after two weak ones slower.
-- **Read new music**, **Train your ear**, and **Train your rhythm** never run out. Each has levels that follow how you do.
+- **Loop a part** repeats the bars you choose. It gets faster after two good runs, and slower after two weak ones.
+- **Read new music**, **Train your ear**, and **Train your rhythm** never run out. Each one has levels that get harder or easier, depending on how you do.
 - **The left hand** of most songs can be one low note, whole chords, broken chords, or as written.
 - **Play along** gives you a few notes in a real song, from the first weeks on. Your part grows with your lessons.
 - **The band** plays drums and a bass with any song, from its own chords.
 - **Watch your hands** films 15 seconds and shows you what to look for. The video never leaves your device, and OddKeys doesn't judge it.
 - **Look up a sign** shows every mark on the page and the lesson that explains it.
 
-## Why you come back
+## A plan for each day
 
-A plan for each day in the order of a piano lesson, with 3 to 5 small parts, and up to 3 stars for each song. Your first try of a whole song is kept, so that you can hear how far you have come. A missed day costs nothing.
+Each day you get a plan with 3 to 5 small parts, in the order of a piano lesson. You can earn up to 3 stars for each song. Your first try of a whole song is kept, so that you can hear how much you've improved. If you miss a day, you lose nothing.
 
 ## Connect your piano
 
@@ -74,7 +74,7 @@ A plan for each day in the order of a piano lesson, with 3 to 5 small parts, and
 
 **Not in the list?** Turn the piano off and on while the list is open.
 
-## Steer it with the piano
+## Control it with the piano
 
 - When there is something to choose, the 88 keys split into parts. Any key in a part presses its button.
 - The pedal presses the main button.
@@ -100,10 +100,10 @@ npm run dev
 |---|---|
 | `npm test` | Every bar adds up, every reach fits a hand, Bluetooth packets, MIDI and MusicXML files, the band |
 | `npm run build && npm run test:app` | Connecting, the pause key, MIDI files, no internet |
-| `npm run test:course` | A robot plays all 171 lessons on a pretended piano, in about 6 minutes |
+| `npm run test:course` | A robot plays all 171 lessons on a simulated piano, in about 6 minutes |
 | `npm run pictures` | Takes the pictures above from the app |
 
-The lessons are in [`src/content/course.ts`](src/content/course.ts), with sheet music in [`reading.ts`](src/content/reading.ts) both hands in [`hands.ts`](src/content/hands.ts), scales and other kinds of music in [`technique.ts`](src/content/technique.ts), and harder pieces in [`pieces.ts`](src/content/pieces.ts). The songs are in [`src/content/songs.ts`](src/content/songs.ts). All are plain text, so a new song is a few lines.
+The lessons are in [`src/content/course.ts`](src/content/course.ts), with sheet music in [`reading.ts`](src/content/reading.ts), both hands in [`hands.ts`](src/content/hands.ts), scales and other kinds of music in [`technique.ts`](src/content/technique.ts), and harder pieces in [`pieces.ts`](src/content/pieces.ts). The songs are in [`src/content/songs.ts`](src/content/songs.ts). All are plain text, so a new song is a few lines.
 
 ## Contributing
 

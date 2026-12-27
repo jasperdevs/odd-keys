@@ -17,5 +17,5 @@ export function lastTime(steps: Step[], at: number): Step | null {
   if (!newPart(steps, at)) return null;
   const name = part(steps[at - 1]);
   const found = steps.slice(0, at).findLast((step) => step.do === "play" && part(step) === name);
-  return found ? { ...found, once: true, title: "From last time", text: "First the part that you learned last." } as Step : null;
+  return found ? { ...found, once: true, title: "From last time", text: "Start with the part you learned last time." } as Step : null;
 }

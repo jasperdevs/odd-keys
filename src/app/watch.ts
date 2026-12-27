@@ -12,13 +12,13 @@ interface View { label: string; about: string; place: string; picture: Picture; 
 const SECONDS = 15;
 export const views: View[] = [
   { label: "From the side", about: "Wrists and arms", picture: "curve", place: "Put the camera beside the keys, as high as your hands. Your wrist and your elbow should be in the picture.", looks: [
-    { id: "wrist", ask: "Is your wrist level?", text: "It should be about as high as your hand, not hanging and not raised.", fix: "Let your arm hang, then lift only the forearm until the hand lies on the keys. Keep that height." },
-    { id: "curve", ask: "Are your fingers round?", text: "As if they lay on a ball. The last joint shouldn't fold in.", fix: "Put your hand on your knee, and lift it to the keys in the same shape." },
+    { id: "wrist", ask: "Is your wrist level?", text: "It should be about as high as your hand, not lower and not higher.", fix: "Let your arm hang, then lift only the forearm until the hand lies on the keys. Keep that height." },
+    { id: "curve", ask: "Are your fingers round?", text: "They should curve as if they lay on a ball. The last joint shouldn't bend inward.", fix: "Put your hand on your knee, and lift it to the keys in the same shape." },
     { id: "elbow", picture: "sit", ask: "Is your elbow as high as the keys?", text: "A little higher is fine, too. Lower pulls the wrist down.", fix: "Change the height of your seat first. A firm cushion helps if it is too low." },
   ] },
   { label: "From above", about: "Thumbs and fingers", picture: "fingers", place: "Hold the camera above the keys, or let somebody hold it. Both hands should be in the picture.", looks: [
     { id: "line", ask: "Is your hand in line with your arm?", text: "It shouldn't bend toward the little finger.", fix: "Move the whole arm along the keys, so that the hand stays straight in front of it." },
-    { id: "near", ask: "Do the resting fingers stay near the keys?", text: "Look at the little finger. It likes to stand up.", fix: "Play five keys very slowly and softly. Let each finger lie on its key until its turn." },
+    { id: "near", ask: "Do the resting fingers stay near the keys?", text: "Look at the little finger. It often sticks up.", fix: "Play five keys very slowly and softly. Let each finger lie on its key until its turn." },
     { id: "numbers", ask: "Do the right fingers play?", text: "Compare them with the numbers on the page. OddKeys can't hear this.", fix: "Say the finger numbers out loud while you play, slowly, one hand at a time." },
   ] },
 ];
@@ -138,7 +138,7 @@ export async function watchHands(outer: Scope): Promise<void> {
       for (;;) {
         // More than one thing at a time only makes the hands stiff.
         if (wrong.length) say("One thing to work on", `${wrong[0].fix}${wrong.length > 1 ? " The rest can wait until this is easy." : ""}`);
-        else say("That looks right", "Do it again in a week or two, because habits come back quietly.");
+        else say("That looks right", "Check again in a week or two, because old habits can come back.");
         show(); void film.play().catch(() => undefined);
         const next = await stage.choose(scope, [{ label: "Done" }, { label: "Save the video", about: "To compare later" }, { label: "Film again", main: wrong.length > 0 }].map((one, i) => ({ ...one, main: one.main || (!wrong.length && i === 0) })), { calm: true });
         if (next === 1) { el("a", { href: address, download: `hands-${new Date().toLocaleDateString("sv")}.${video.type.includes("mp4") ? "mp4" : "webm"}` }).click(); continue; }

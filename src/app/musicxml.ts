@@ -87,7 +87,7 @@ export async function openSheet(file: ArrayBuffer, title: string): Promise<Saved
 export function fromXml(text: string, fallback: string): Saved {
   const root = xml(text).inside.find((one) => one.name.startsWith("score-"));
   if (!root) throw new Error("This is not a sheet music file.");
-  if (root.name === "score-timewise") throw new Error("This sheet music file is of a rare kind. Export it again as MusicXML.");
+  if (root.name === "score-timewise") throw new Error("OddKeys can't open this kind of sheet music file. Export it again as MusicXML.");
   const parts = all(root, "part").filter((part) => deep(part, "pitch").length);
   if (!parts.length) throw new Error("There are no notes in this file.");
   // The piano is the part with two staves. Two parts with one staff each are nearly always the two hands.

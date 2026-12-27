@@ -44,7 +44,7 @@ export function explain(played: number, wanted: number[], flat = false): string 
   const named = past("by-touch");
   const [was, is] = [played, target].map((midi) => (isBlack(midi) && !named ? "a black key" : pretty(letterOf(midi, flat))));
   const away = target - played;
-  if (isBlack(target) && !named) return `That was ${was}. The right one is a black key further ${away > 0 ? "right" : "left"}.`;
+  if (isBlack(target) && !named) return `That was ${was}. You need a black key further ${away > 0 ? "right" : "left"}.`;
   if (away % 12 === 0) return `Right letter, wrong place. You need ${Math.abs(away) === 12 ? `the next ${is}` : `a ${is} further away,`} to the ${away > 0 ? "right" : "left"}.`;
   let whites = 0;
   for (let midi = Math.min(played, target) + 1; midi <= Math.max(played, target); midi++) if (!isBlack(midi)) whites++;
@@ -106,7 +106,7 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
   const { from, to, flat } = lay(part);
   const every = pick(part.score, part.hands, from, to), there = every.filter(onPiano);
   const all = moments(there);
-  if (there.length < every.length) stage.tell("Some notes are beyond your keys. Leave those out.");
+  if (there.length < every.length) stage.tell("Your piano doesn't have all of these keys. Leave those notes out.");
   // A long note may be held to its end before anybody is stuck.
   let held = 0;
   const traits = new Map(lookAt(pick(part.score, part.hands, from, to)).map(({ note, traits: found }) => [note.id, found]));
@@ -170,7 +170,7 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
             if (stays.length && struck.size + stays.length === wanted.length) stage.tell(`Let go of ${letters()}, then press it again.`, "wrong");
             if (struck.size === wanted.length) {
               ended = time;
-              if (!input.listening && older.some((note) => note.start + note.ticks < moment.start && input.held.has(note.midi) && ![...last, ...moment.notes].some((one) => one.midi === note.midi)) && ++stuck === 3) stage.tell("Let go of the old key when the next one sounds.", "wrong", "Let go of old keys.");
+              if (!input.listening && older.some((note) => note.start + note.ticks < moment.start && input.held.has(note.midi) && ![...last, ...moment.notes].some((one) => one.midi === note.midi)) && ++stuck === 3) stage.tell("Let go of each key when you press the next one.", "wrong", "Let go of the old key.");
               older = last; last = moment.notes;
               if (now() - begun > 700) {
                 outcome.loose++;
@@ -319,7 +319,7 @@ export async function listen(scope: Scope, part: Part & { speed?: number }): Pro
   let next = 0;
   let lit = "";
   const on: Note[] = [];
-  stage.tell("Any key skips this.");
+  stage.tell("Press any key to skip this.");
   const life = scope.child();
   try {
     await Promise.race([
@@ -351,7 +351,7 @@ export async function replay(scope: Scope, part: Part & { speed: number }, { key
   const tick = 60000 / (score.bpm * speed) / QUARTER;
   const notes = [...keys].sort((a, b) => a.from - b.from), gone = [...missed].sort((a, b) => a.at - b.at);
   let next = 0, lost = 0, lit = "";
-  stage.tell("Any key skips this.");
+  stage.tell("Press any key to skip this.");
   const life = scope.child();
   try {
     await Promise.race([
@@ -379,10 +379,10 @@ export async function replay(scope: Scope, part: Part & { speed: number }, { key
 /** First yours, then how it is written, at the same speed. */
 export async function hearBoth(scope: Scope, part: Part & { speed: number }, take: Taken): Promise<void> {
   stage.clear();
-  stage.say("This was you", "Listen for what came early or late.", "This was you.");
+  stage.say("This was you", "Listen for notes that were early or late.", "This was you.");
   await replay(scope, part, take);
   stage.clear();
-  stage.say("And this is how it is written", "The same speed. What is different?", "And this is how it goes.");
+  stage.say("And this is how it is written", "It's the same speed. What sounds different?", "And this is how it goes.");
   await listen(scope, part);
 }
 /** The beat goes on, whether you hit a note or not, as in a band. */
@@ -544,15 +544,15 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   const idle = (["r", "l"] as const).find((hand) => wanted.some(({ note }) => note.hand === hand) && !hits.some(({ note }) => note.hand === hand));
   const rolled = hits.filter((one) => hits.some((other) => other.at === one.at && other.note.hand === one.note.hand && Math.abs(other.off - one.off) > 90)).length;
   if (moved.length >= Math.max(3, wanted.length / 2)) outcome.why = { title: "Right letters, wrong place", text: `Move your hand 7 white keys to the ${moved[0] > 0 ? "right" : "left"}.`, place: true };
-  else if (part.hands === "b" && idle && hits.length > 3) outcome.why = { title: "Only one hand played", text: `The ${idle === "l" ? "left" : "right"} hand was missing. Go slower, and let it join in.` };
-  else if (last > 1 && wanted.length - last > 4 && hits.length > last * 0.8) outcome.why = { title: "The beat went on", text: `You were with it until bar ${barName(score, wanted[last].note.bar)}. If you stop, join in again at the next 1.` };
-  else if (rolled > hits.length / 2) outcome.why = { title: "Right keys, not together", text: "Let all keys of a chord go down at the same moment." };
+  else if (part.hands === "b" && idle && hits.length > 3) outcome.why = { title: "Only one hand played", text: `The ${idle === "l" ? "left" : "right"} hand didn't play. Go slower, and try to add it.` };
+  else if (last > 1 && wanted.length - last > 4 && hits.length > last * 0.8) outcome.why = { title: "You stopped, but the beat went on", text: `You kept up until bar ${barName(score, wanted[last].note.bar)}. If you stop, join in again on the next 1.` };
+  else if (rolled > hits.length / 2) outcome.why = { title: "Right keys, not together", text: "Press all the keys of a chord at the same moment." };
   // The right keys alone are not music yet. Whoever hits few of them doesn't get points for hitting those in time.
   outcome.share = outcome.hit * (0.4 + 0.45 * outcome.rhythm + 0.15 * (outcome.held ?? outcome.rhythm));
   if (forces.f.length > 2 && forces.p.length > 2 && new Set([...forces.f, ...forces.p]).size > 2) {
     const middle = (all: number[]) => [...all].sort((a, b) => a - b)[Math.floor(all.length / 2)];
     const more = middle(forces.f) / middle(forces.p);
-    outcome.dynamics = more >= 1.25 ? "Loud and soft were clear." : more >= 1.08 ? "Loud and soft were close together. Make the soft bars softer." : "Loud and soft sounded the same. The soft bars want slower fingers.";
+    outcome.dynamics = more >= 1.25 ? "I could clearly hear loud and soft." : more >= 1.08 ? "Loud and soft were almost the same. Play the soft bars softer." : "Loud and soft sounded the same. Press the keys more slowly in the soft bars.";
   }
   return outcome;
 }
@@ -571,13 +571,13 @@ export function review(outcome: Outcome, score: Score): { title: string; text: s
   const { right, notes, late, early, share, hit, rhythm, held } = outcome;
   if (outcome.why) return outcome.why;
   if (hit >= 0.9 && rhythm < 0.7 && late > notes * 0.8) return { title: "Right keys, a bit late", text: "Press together with the click, not after it." };
-  if (hit >= 0.9 && rhythm < 0.7) return { title: "Right keys, uneven beat", text: `Count out loud and go again.${late > early * 2 ? " You were mostly late." : early > late * 2 ? " You were mostly early." : ""}` };
+  if (hit >= 0.9 && rhythm < 0.7) return { title: "Right keys, uneven beat", text: `Count out loud and try again.${late > early * 2 ? " You were mostly late." : early > late * 2 ? " You were mostly early." : ""}` };
   if (hit >= 0.9 && held !== null && held < 0.6) return { title: "In time, but cut short", text: "Hold each key until the next note comes." };
-  const off = late > early * 2 && late > notes * 0.2 ? " Many came late. Look a little ahead." : early > late * 2 && early > notes * 0.2 ? " Many came early. Wait for the click." : "";
+  const off = late > early * 2 && late > notes * 0.2 ? " Many were late. Find the next key a little earlier." : early > late * 2 && early > notes * 0.2 ? " Many were early. Wait for the click." : "";
   const title = share > 0.97 ? (off || early || late ? "Every note, nearly in time" : "Every note, in time") : share >= 0.8 ? "That works" : share >= 0.55 ? "Getting there" : "Too fast for now";
   const worst = hardest(outcome);
   const where = share < 0.97 && worst !== null ? ` Bar ${barName(score, worst)} is the hardest one.` : "";
-  return { title, text: `You hit ${right} of ${notes} notes.${off || where}` };
+  return { title, text: `You played ${right} of ${notes} notes.${off || where}` };
 }
 
 export const heldLetters = () => new Set([...input.held.keys()].map((midi) => midi % 12));

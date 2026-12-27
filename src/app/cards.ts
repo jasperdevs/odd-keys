@@ -16,12 +16,12 @@ export function cardOf(kind: Sorting): Card {
   switch (kind) {
     case "line": { const at = between(2, 10); const line = at % 2 === 0; return { sheet: { right: `${nameAt(at)}w` }, right: line ? 0 : 1, why: line ? "A line goes through the middle of it." : "It sits between two lines." }; }
     case "way": { const { one, two, sheet } = pair(some([0, 0, 1, 1, 2, 3])); return { sheet, right: one === two ? 1 : two < one ? 0 : 2, why: one === two ? "Both sit at the same height." : two < one ? "The second one is lower." : "The second one is higher." }; }
-    case "stay": { const { one, two, sheet } = pair(some([0, 1])); return { sheet, right: one === two ? 0 : 1, why: one === two ? "The same place, so the same key." : "It moved to the place right beside it." }; }
-    case "skip": { const { one, two, sheet } = pair(some([1, 2])); const far = Math.abs(one - two) === 2; return { sheet, right: far ? 1 : 0, why: !far ? "Right beside it, so it is a step." : one % 2 === 0 ? "From line to line, one space is left out." : "From space to space, one line is left out." }; }
+    case "stay": { const { one, two, sheet } = pair(some([0, 1])); return { sheet, right: one === two ? 0 : 1, why: one === two ? "It's in the same place, so it's the same key." : "It moved to the very next place, so it's a step." }; }
+    case "skip": { const { one, two, sheet } = pair(some([1, 2])); const far = Math.abs(one - two) === 2; return { sheet, right: far ? 1 : 0, why: !far ? "It's right beside the first one, so it's a step." : one % 2 === 0 ? "It goes from line to line. The space between them is left out." : "It goes from space to space. The line between them is left out." }; }
     default: {
       const beats = some(kind === "length" ? [1, 2] : [1, 2, 4]);
       const name = nameAt(between(2, 5));
-      return { sheet: { right: `${name}${beats === 1 ? "q" : beats === 2 ? "h" : "w"}`, time: [beats, 4] }, right: beats === 1 ? 0 : beats === 2 ? 1 : 2, why: beats === 1 ? "Filled with a stem is 1 beat." : beats === 2 ? "Hollow with a stem is 2 beats." : "Hollow without a stem is 4 beats." };
+      return { sheet: { right: `${name}${beats === 1 ? "q" : beats === 2 ? "h" : "w"}`, time: [beats, 4] }, right: beats === 1 ? 0 : beats === 2 ? 1 : 2, why: beats === 1 ? "A filled note with a stem is 1 beat." : beats === 2 ? "A hollow note with a stem is 2 beats." : "A hollow note without a stem is 4 beats." };
     }
   }
 }
@@ -59,7 +59,7 @@ export const onBass = (name: string, { key }: OnStaff) => key === "bass" || (key
 export const placeOf = (name: string, { key }: OnStaff): string | undefined => (key === "bass" ? bassPlaces[name] : key === "treble" ? treblePlaces[name] : undefined) ?? places[name];
 /** How to find a note on the page, starting from something you can see. */
 export const places: Record<string, string> = {
-  C4: "on a short line of its own, below the staff", D4: "right under the lowest line", E4: "on the lowest line", F4: "in the space right under the G line", G4: "on the line inside the curl",
+  C4: "on a short line of its own, below the staff", D4: "right under the bottom line", E4: "on the bottom line", F4: "in the space right under the G line", G4: "on the line inside the curl",
   A4: "in the space right above the G line", B4: "on the middle line", C5: "in the third space", D5: "on the fourth line", E5: "in the top space", F5: "on the top line", G5: "right above the top line", A5: "on the first short line above the staff", B5: "right above the first short line", C6: "on the second short line above the staff",
-  G2: "on the lowest line", A2: "in the lowest space", B2: "on the second line", C3: "in the second space", D3: "on the middle line", E3: "in the space right under the F line", F3: "on the line between the two dots", G3: "in the space right above the F line", A3: "on the top line", B3: "right above the top line",
+  G2: "on the bottom line", A2: "in the lowest space", B2: "on the second line", C3: "in the second space", D3: "on the middle line", E3: "in the space right under the F line", F3: "on the line between the two dots", G3: "in the space right above the F line", A3: "on the top line", B3: "right above the top line",
 };

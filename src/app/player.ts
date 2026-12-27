@@ -67,7 +67,7 @@ async function settle(scope: Scope) {
 }
 
 /** Whoever starts further on still needs to know how to pause, what helps, and when to stop. */
-const hello = () => ["The lowest key opens the menu", "When you are lost", "Pain is a stop sign"].map((title) => units[0].lessons.concat(units[1].lessons).flatMap((one) => one.steps).find((step) => "title" in step && step.title === title)!);
+const hello = () => ["The lowest key opens the menu", "When you are lost", "Stop if it hurts"].map((title) => units[0].lessons.concat(units[1].lessons).flatMap((one) => one.steps).find((step) => "title" in step && step.title === title)!);
 const first = (lesson: Lesson) => progress.from > 0 && lesson.id === units[progress.from].lessons[0].id && !progress.lessons[lesson.id];
 /** What you said you know already, and nobody has checked yet. The last things come first, because they need the most from before. */
 const claimed = () => units.slice(0, progress.from).flatMap((unit) => unit.lessons).filter((one) => !progress.lessons[one.id] && !one.song && checkOf(stepsOf(one))).reverse();
@@ -113,7 +113,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       rested = Date.now();
       stage.onMenu = null;
       stage.clear();
-      stage.say("A good place to stop", "A little on several days stays better than a lot at once. But keep going if you like.", "A good place to stop. Low keys: go on. High keys: stop for today.");
+      stage.say("A good place to stop", "You remember more if you practice a little on several days. But keep going if you like.", "A good place to stop. Low keys: go on. High keys: stop for today.");
       if (await stage.choose(scope, [{ label: "Keep going", main: true }, { label: "Stop for today" }], { calm: true }) === 1) { did("new"); return "left"; }
     }
     if (!extra.length && !resume && at > 0 && (Date.now() - rested > LONG || (fresh.tired && Date.now() - rested > LONG / 3))) {
@@ -122,7 +122,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       fresh.rest();
       stage.onMenu = null;
       stage.clear();
-      stage.say(tired ? "Getting tired?" : "Time for a break?", tired ? "Things you can do go wrong more often now. A pause helps more than one more round." : "Let your arms hang for a moment. If anything hurts, stop for today. OddKeys remembers where you are.", `${tired ? "Getting tired?" : "Time for a break?"} Low keys: stop. High keys: go on.`);
+      stage.say(tired ? "Getting tired?" : "Time for a break?", tired ? "You're missing notes that you usually get right. A break helps more now than playing on." : "Let your arms hang for a moment. If anything hurts, stop for today. OddKeys remembers where you are.", `${tired ? "Getting tired?" : "Time for a break?"} Low keys: stop. High keys: go on.`);
       if (await stage.choose(scope, [{ label: "Stop here" }, { label: "Keep going", main: true }], { calm: true }) === 0) { if (free) delete progress.open[lesson.id]; return "left"; }
     }
     // After a pause only the rest is played, but the next round is the whole part again.
@@ -231,12 +231,12 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   const level = bonus(times ? 25 : 50);
   party();
   const done = lessons.filter((one) => progress.lessons[one.id]).length;
-  stage.say(lesson.id === "warm-up" ? "Warmed up" : "Lesson done", lesson.id === "warm-up" ? "Your fingers remember. On to something new." : next ? [canNow(lesson), `${done} of ${lessons.length} lessons.`].filter(Boolean).join(" ") : "There is no lesson left. All your songs are waiting under Songs.");
+  stage.say(lesson.id === "warm-up" ? "Warmed up" : "Lesson done", lesson.id === "warm-up" ? "You're ready for something new." : next ? [canNow(lesson), `${done} of ${lessons.length} lessons.`].filter(Boolean).join(" ") : "That was the last lesson. You can find all your songs under Songs.");
   stage.show("own", earned(progress.xp - had, level ?? reached));
   stage.teacher.mood("proud");
   if (lesson.id === "for-you" || lesson.id === "catch-up") {
     const more = lesson.id === "for-you";
-    stage.say(more ? "You played something new" : "Caught up", more ? "The next one will be different, and it knows what went wrong in this one." : "On to something new.");
+    stage.say(more ? "You played something new" : "Caught up", more ? "The next one will be different, and it practices what went wrong in this one." : "You're ready for something new.");
     const [here, there] = more ? [{ label: "All lessons" }, { label: "Another one", main: true }] : [{ label: "Made for you" }, { label: "All lessons", main: true }];
     const which = await stage.choose(scope, [here, there], { calm: true });
     return (which === 1) === more ? { lesson: "for-you" } : "home";
@@ -260,7 +260,7 @@ function rootOf(step: Step, lesson: Lesson): Lesson | null {
 /** Lost twice in one place: maybe something from before is missing. */
 async function goBack(scope: Scope, { title }: Lesson): Promise<"there" | "help"> {
   stage.clear();
-  stage.say("Something from before may help", `${title} comes before this. Play it again, then come back. Your place here stays.`, `${title} comes before this, and may help. Low keys: explain it again. High keys: play that lesson.`);
+  stage.say("Something from before may help", `${title} comes before this. Play it again, then come back. OddKeys saves your place here.`, `${title} comes before this, and may help. Low keys: explain it again. High keys: play that lesson.`);
   return await stage.choose(scope, [{ label: "Explain it again" }, { label: "Play that lesson", about: title, main: true }], { calm: true }) === 1 ? "there" : "help";
 }
 
@@ -278,7 +278,7 @@ async function notYet(scope: Scope, lesson: Lesson, piece: boolean, steps: Step[
   save();
   stage.onMenu = null;
   stage.clear();
-  const [title, text] = tried < 2 ? ["Nearly there", "Some of this isn't sure yet, and that is normal. The next lesson builds on it, so go over it once more."]
+  const [title, text] = tried < 2 ? ["Nearly there", "You don't know all of this yet, and that's normal. The next lesson builds on it, so practice it again."]
     : tried < 4 ? ["Getting closer", "Practice it as often as you like. You can also go on, and it comes back in your warm-ups."]
     : ["You can go on now", "You gave this a lot of time. It comes back in your warm-ups. Or practice it again, as often as you like."];
   const main = tried < 4 ? 2 : 0;
@@ -300,20 +300,20 @@ export function warmUp(): Lesson | null {
   if (!(old.length || unsure.length) || (last && new Date(last).toLocaleDateString("sv") === today())) return null;
   const steps: Step[] = [];
   // One thought about the body each day, before the hands are busy.
-  const [title, text] = [["Feet flat, shoulders down", "Breathe out once before you start."], ["Loose wrists", "About level with your hands, not hanging and not raised."], ["Is your bench right?", "Elbows level with the keys, or a little higher."], ["Once it sounds, stop pressing", "Holding a key down needs hardly any force."], ["Let your jaw go loose", "Shoulders too. Tension often hides there."], ["Shake out your hands", "Let both arms hang, then bring that same loose hand to the keys."], ["Eyes up now and then", "Feel for the black keys. Your fingers find more than you think."], ["Does anything hurt?", "Then rest today. Playing through pain never helps."]][new Date().getDate() % 8];
+  const [title, text] = [["Feet flat, shoulders down", "Breathe out once before you start."], ["Loose wrists", "Keep them about level with your hands."], ["Is your bench right?", "Your elbows should be level with the keys, or a little higher."], ["Once it sounds, stop pressing", "You need very little force to hold a key down."], ["Let your jaw go loose", "Relax your shoulders too. It's easy to tense them without noticing."], ["Shake out your hands", "Let both arms hang, then bring that same loose hand to the keys."], ["Look up now and then", "Feel for the black keys, and find your place without looking down."], ["Does anything hurt?", "Then rest today. Playing through pain never helps."]][new Date().getDate() % 8];
   steps.push({ do: "say", title, text });
   // What was learned on the last days comes first, without help. One right answer on a new day is worth more than many on the same one.
   // After a long break there are more than fit in one day. Then the newest ones come first, because they fade fastest.
   const back = old.filter((lesson) => !lesson.song).sort((a, b) => progress.lessons[a.id].times - progress.lessons[b.id].times || progress.lessons[b.id].at - progress.lessons[a.id].at)
     .map((lesson) => ({ lesson, check: checkOf(stepsOf(lesson)) })).filter(({ check }) => check).slice(0, effort().back - unsure.length);
-  for (const lesson of unsure) steps.push({ ...checkOf(stepsOf(lesson)), from: lesson.id, title: "Do you know this?", text: `You started after ${lesson.title}. A quick look, without help.` } as Step);
-  for (const { lesson, check } of back) steps.push({ ...check, from: lesson.id, title: "Still know it?", text: `From ${lesson.title}. First without help.` } as Step);
+  for (const lesson of unsure) steps.push({ ...checkOf(stepsOf(lesson)), from: lesson.id, title: "Do you know this?", text: `You started after ${lesson.title}. This is a quick check, without help.` } as Step);
+  for (const { lesson, check } of back) steps.push({ ...check, from: lesson.id, title: "Still know it?", text: `From ${lesson.title}. Try it without help first.` } as Step);
   const weak = weakSkill();
   if (weak === "timing" && has("beat")) steps.push({ do: "beat", anyKey: true, speed: 1, view: has("whole-notes") ? "sheet" : "falling", music: { right: progress.lessons.eighths ? "C4q C4e C4 C4q C4|C4e C4 C4 C4 C4h|C4q C4 C4e C4 C4q|C4w" : "C4q C4 C4h|C4h C4q C4|C4q C4 C4 C4|C4w", bpm: 70 }, title: "First, only the beat", text: "Lately your notes were often early or late. Any key will do." });
   steps.push(...tailored(2));
   if (known.length >= 5) steps.push({ do: "notes", pool: neediest(progress.mind, known.map((name) => `note:${name}`), () => ["note"]).slice(0, 8).map((item) => item.slice(5)).join(" "), count: 8, once: true, title: "Notes you know least", text: weak === "reading" ? "Reading is what slows you down most right now." : "The ones you missed come first." });
-  else if (letters.length >= 3) steps.push({ do: "letters", pool: letters.join(" "), count: 8, title: "Any letter", text: "Anywhere on the piano." });
-  if (progress.lessons["f-and-g"]) steps.push({ do: "chords", pool: progress.lessons["four-chords"] ? "C F G Am Em Dm" : "C F G", count: 5, title: "Some chords", text: "In any order of their keys." });
+  else if (letters.length >= 3) steps.push({ do: "letters", pool: letters.join(" "), count: 8, title: "Any letter", text: "Press each letter anywhere on the piano." });
+  if (progress.lessons["f-and-g"]) steps.push({ do: "chords", pool: progress.lessons["four-chords"] ? "C F G Am Em Dm" : "C F G", count: 5, title: "Some chords", text: "You can press the keys of a chord in any order." });
   // Touch, pedal, rhythms, and finger patterns would never come back otherwise.
   const skill = old.filter((lesson) => !lesson.song && !back.some((one) => one.lesson === lesson) && lesson.steps.some((step) => ["touch", "force", "pedal", "echo", "press", "beat"].includes(step.do))).sort((a, b) => progress.lessons[a.id].at - progress.lessons[b.id].at)[0];
   const moves = skill && [...skill.steps].reverse().find((step) => ["touch", "force", "pedal", "echo", "press", "beat"].includes(step.do));
@@ -326,11 +326,11 @@ export function warmUp(): Lesson | null {
     const bars: [number, number] = [1, Math.min(16, last)];
     const hand = weak === "left" ? "l" : weak === "right" ? "r" : null;
     if (hand && music.notes.some((note) => note.hand === hand) && music.notes.some((note) => note.hand !== hand)) steps.push({ do: "beat", music, bars, hands: hand, speed: 0.6, view, title: `Only the ${hand === "l" ? "left" : "right"} hand`, text: "This hand missed more notes lately. OddKeys plays the other one." });
-    steps.push({ do: "play", music, bars, title: music.title, text: "You played this a while ago. Once at your own pace.", view });
+    steps.push({ do: "play", music, bars, title: music.title, text: "You played this a while ago. Play it once at your own pace.", view });
     // One day the right hand, one day the left.
     const scale = new Date().getDate() % 2 || !progress.lessons["c-scale-left"] ? { right: "C4q/1 D4/2 E4/3 F4/1|G4/2 A4/3 B4/4 C5/5|C5/5 B4/4 A4/3 G4/2|F4/1 E4/3 D4/2 C4/1" } : { left: "C3q/5 D3/4 E3/3 F3/2|G3/1 A3/3 B3/2 C4/1|C4/1 B3/2 A3/3 G3/1|F3/2 E3/3 D3/4 C3/5" };
-    if (progress.lessons["c-scale"]) steps.push({ do: "beat", music: { ...scale, bpm: 100 }, speed: 0.7, view: "sheet", title: "One scale", text: "Even and quiet." });
-    if (has("beat")) steps.push({ do: "beat", music, ...(whole ? {} : { bars: [1, last] as [number, number] }), view, speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.9 ? 0.1 : 0)), title: "And with the beat", text: whole ? "The whole piece this time." : "All the bars that you learned so far." });
+    if (progress.lessons["c-scale"]) steps.push({ do: "beat", music: { ...scale, bpm: 100 }, speed: 0.7, view: "sheet", title: "One scale", text: "Play it evenly and softly." });
+    if (has("beat")) steps.push({ do: "beat", music, ...(whole ? {} : { bars: [1, last] as [number, number] }), view, speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.9 ? 0.1 : 0)), title: "And with the beat", text: whole ? "Play the whole piece this time." : "Play all the bars you've learned so far." });
   }
   if (steps.length < 2) return null;
   return { id: "warm-up", title: "Warm-up", about: piece ? `What you learned lately, and ${song(piece.song!).title}` : "What you learned lately", minutes: 4 + back.length, steps, song: piece?.song, back: skill && [skill.id] };

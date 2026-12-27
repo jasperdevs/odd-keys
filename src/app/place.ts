@@ -24,7 +24,7 @@ export function placeText(places: Place[], flat = false): string {
   return places.map(({ side, fingers, first }) => {
     const say = (finger: number) => { const midi = fingers[finger - 1]; return midi === null ? "" : `${names[finger - 1].toLowerCase()} on ${pretty(letterOf(midi, flat && isBlack(midi)))}`; };
     const start = first[0], ends = side === "r" ? [1, 5] : [5, 1];
-    return `${side === "r" ? "Right" : "Left"} hand: ${ends.map(say).filter(Boolean).join(", ")}. ${names[start - 1]} starts.`;
+    return `${side === "r" ? "Right" : "Left"} hand: ${ends.map(say).filter(Boolean).join(", ")}. ${names[start - 1]} plays first.`;
   }).join(" ");
 }
 const shown = new Map<Hand, Fingers>();

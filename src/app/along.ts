@@ -49,7 +49,7 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
     const about: Part & { speed: number } = mine
       ? { score: mine.score, song: mine.song, hands: "r", fingers: true, names: true, help: "lit", band: settings.band, speed: mine.speed }
       : { score: song, hands: "r", fingers: true, help: "lit", band: settings.band, speed: 0.6 };
-    const where = mine ? `Right thumb on ${mine.thumb[0]}, one finger for each key. Your hand stays there.` : "You have the tune now. It is slower, and OddKeys plays the left hand.";
+    const where = mine ? `Put your right thumb on ${mine.thumb[0]}, with one finger on each key. Keep your hand there.` : "Now you play the tune. It's slower, and OddKeys plays the left hand.";
     stage.say(one.score.title, `${message} ${where}`.trim(), message || (mine ? `Thumb on ${mine.thumb[0]}.` : "Now the tune."));
     lay(about);
     if (mine) stage.light(mine.score.notes.slice(0, 1).map(({ midi, finger }) => ({ midi, finger, hand: "r" as const })));
@@ -69,14 +69,14 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
         settings.band = !settings.band;
         if (settings.band) void sound.loadBand();
         saveSettings();
-        message = !settings.band ? "The band is off." : input.listening ? "The band only plays with a cable or Bluetooth." : "Drums and a bass join in.";
+        message = !settings.band ? "The band is off." : input.listening ? "The band only works if your piano is connected with a cable or Bluetooth." : "Drums and a bass play along now.";
       }
       if (picked === 4) return "song";
       if (picked < 2) continue;
       stage.clear();
       stage.menuKey(true);
       if (picked === 2) { stage.say(one.score.title, "This is the whole song.", ""); await listen(life, { score: song, hands: "b", band: settings.band, speed: 1 }); continue; }
-      stage.say(one.score.title, "The song goes on by itself. If you miss a note, join in at the next one.", "");
+      stage.say(one.score.title, "The song keeps playing. If you miss a note, join in at the next one.", "");
       const outcome = await beatMode(life, about);
       if (outcome.empty) { message = input.waiting || input.cut ? "The connection to your piano was lost." : "No key was pressed. Join in whenever you like."; continue; }
       did("fun");
@@ -88,7 +88,7 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
         if (step >= best) progress.along[one.id] = { at: Date.now(), step };
         if (step > best) party();
         const next = steps[steps.indexOf(step) + 1];
-        if (next) { step = next; ready = false; message += " Now a bigger part, if you like."; }
+        if (next) { step = next; ready = false; message += " If you like, try a bigger part now."; }
       }
       save();
     } catch (error) {

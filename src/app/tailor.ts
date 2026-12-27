@@ -43,19 +43,19 @@ export function drillFor(spot: string, has: (lesson: string) => boolean): Step |
   const play = (title: string, text: string, music: string): Step => ({ do: "play", music: { [side]: music }, view, title, text, once: true } as Step);
   const beat = (title: string, text: string, music: string): Step => ({ do: "beat", music: { right: music, bpm: 70 }, speed: 0.8, exact: true, view: has("read-skips") ? "sheet" : "falling", title, text, once: true });
   switch (kind) {
-    case "step": return play(`For you: steps, ${side} hand`, "Neighbors only. Let each finger wait on its key.", tune(keys, [1], quarters));
-    case "skip": return play(`For you: skips, ${side} hand`, "One key is left out each time. Feel the gap before you press.", tune(keys, [2], quarters));
-    case "jump": return play(`For you: jumps, ${side} hand`, "Look where you go before you leave.", tune(keys, [3, 4], quarters));
-    case "outer": return play(`For you: fingers 4 and 5, ${side} hand`, "Don't press harder. Let the hand move with them.", tune(isLeft ? ["E3/3", "D3/4", "C3/5"] : ["E4/3", "F4/4", "G4/5"], [1, 2], quarters));
-    case "hand": return play(`For you: the ${side} hand alone`, "This hand misses more than the other one. Take your time.", tune(keys, [1, 2], quarters));
-    case "short": return has("eighths") ? beat("For you: eighth notes", "Two for every beat. Say 1 and 2 and.", tune(right, [1], eighths)) : null;
-    case "dot": return has("dots") ? beat("For you: the dot", "Long, then short. Count 1 and 2 and.", tune(right, [1], dots)) : null;
-    case "black": return has("sharps-flats") ? { do: "letters", pool: "F# C# G# Bb Eb", count: 8, once: true, title: "For you: black keys", text: "Sharp is one to the right, flat is one to the left." } : null;
-    case "chord": return has("f-and-g") ? { do: "chords", pool: has("minor-chords") ? "C F G Am Dm Em" : "C F G", count: 8, title: "For you: chords", text: "In any order of their keys." } : null;
+    case "step": return play(`For you: steps, ${side} hand`, "You only move to the next key. Keep each finger resting on its own key.", tune(keys, [1], quarters));
+    case "skip": return play(`For you: skips, ${side} hand`, "You leave out one key each time. Find the next key before you press.", tune(keys, [2], quarters));
+    case "jump": return play(`For you: jumps, ${side} hand`, "Look at the next key before you move your hand.", tune(keys, [3, 4], quarters));
+    case "outer": return play(`For you: fingers 4 and 5, ${side} hand`, "Don't press harder. Let your hand move along with these fingers.", tune(isLeft ? ["E3/3", "D3/4", "C3/5"] : ["E4/3", "F4/4", "G4/5"], [1, 2], quarters));
+    case "hand": return play(`For you: the ${side} hand alone`, "This hand has missed more notes than the other one. Take your time.", tune(keys, [1, 2], quarters));
+    case "short": return has("eighths") ? beat("For you: eighth notes", "Play two notes for every beat. Count 1 and 2 and.", tune(right, [1], eighths)) : null;
+    case "dot": return has("dots") ? beat("For you: the dot", "Play a long note, then a short one. Count 1 and 2 and.", tune(right, [1], dots)) : null;
+    case "black": return has("sharps-flats") ? { do: "letters", pool: "F# C# G# Bb Eb", count: 8, once: true, title: "For you: black keys", text: "A sharp is the next key to the right. A flat is the next key to the left." } : null;
+    case "chord": return has("f-and-g") ? { do: "chords", pool: has("minor-chords") ? "C F G Am Dm Em" : "C F G", count: 8, title: "For you: chords", text: "You can press the keys of a chord in any order." } : null;
     case "both": {
       if (!has("together")) return null;
       const low = [["C3w/5", "G3w/1"], ["C3h/5 G3h/1", "G3h/1 C3h/5"]][has("saints") ? 1 : 0];
-      return { do: "play", music: { right: tune(right, [1, 2], quarters), left: `${low[0]}|${low[1]}|${low[0]}|C3w/5` }, view: has("both-clefs") ? "sheet" : "falling", title: "For you: both hands", text: "Notes above each other are pressed at the same moment.", once: true };
+      return { do: "play", music: { right: tune(right, [1, 2], quarters), left: `${low[0]}|${low[1]}|${low[0]}|C3w/5` }, view: has("both-clefs") ? "sheet" : "falling", title: "For you: both hands", text: "When notes are right above each other, press them at the same moment.", once: true };
     }
     default: return null;
   }
@@ -75,8 +75,8 @@ export function tailored(most: number, lesson?: Lesson, mind: Mind = progress.mi
     const names = pool.split(" "), written = pair[0].startsWith("note:"), taught = notesTaught(has), read = written && names.every((name) => taught.has(name));
     const letters = written && !read ? asLetters(names, has) : names;
     if (read || letters) out.push(read
-      ? { do: "notes", pool, count: 8, title: `For you: ${one} or ${other}?`, text: "You mixed these 2 up lately. Look for the difference before you press." }
-      : { do: "letters", pool: letters!.join(" "), count: 8, title: `For you: ${one} or ${other}?`, text: "You mixed these 2 up lately. Look at the black keys beside them." });
+      ? { do: "notes", pool, count: 8, title: `For you: ${one} or ${other}?`, text: "You've mixed up these 2 lately. Look for the difference before you press." }
+      : { do: "letters", pool: letters!.join(" "), count: 8, title: `For you: ${one} or ${other}?`, text: "You've mixed up these 2 lately. Look at the black keys beside them." });
   }
   for (const spot of weakSpots(mind)) {
     const drill = drillFor(spot, (id) => has(id) || id === lesson?.id);

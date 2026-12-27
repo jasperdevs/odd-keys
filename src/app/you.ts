@@ -82,15 +82,15 @@ export function you(more: { copy: () => void }): HTMLElement[] {
   const skills = ([["reading", "Reading"], ["timing", "Rhythm"], ["right", "Right hand"], ["left", "Left hand"]] as const).filter(([id]) => progress.skills[id] !== undefined);
   const gone = away();
   return [
-    el("div", { class: "head" }, el("h1", {}, "You"), el("p", {}, !done ? "Play your first lesson, and this page fills up." : gone > 1 && !progress.days.includes(today()) ? `You last played ${gone} days ago.` : "All of this stays in this browser."),
+    el("div", { class: "head" }, el("h1", {}, "You"), el("p", {}, !done ? "This page fills up once you've finished your first lesson." : gone > 1 && !progress.days.includes(today()) ? `You last played ${gone} days ago.` : "All of this stays in this browser."),
     el("div", { class: "tiles" }, tile(`Level ${levelAt(progress.xp)}`, `${progress.xp} XP`), tile(spoken(total), "played"), tile(String(progress.days.length), progress.days.length === 1 ? "day" : "days"), tile(`${done} of ${lessons.length}`, "lessons"), tile(`${played.length} of ${songs.length}`, "songs"), ...(progress.runs ? [tile(String(progress.rating), "rating")] : []), ...(progress.rush ? [tile(String(progress.rush), "Note Rush")] : []), ...([["reader", "reading"], ["ear", "ear"], ["rhythm", "rhythm"]] as const).filter(([id]) => progress[id].lines).map(([id, name]) => tile(`Level ${progress[id].level}`, name)))),
-    ...(weak.length || strong.length ? [section("What OddKeys noticed", "It learns from every key and picks your exercises by it.", el("div", { class: "both" }, list("Comes back more often", weak), list("Goes well", strong)), canMake() ? el("a", { class: "button", href: "#lesson/for-you" }, "Practice this") : "")] : []),
-    ...(progress.ratings.length > 1 ? [section("Rating", "It moves with each piece that you play with the beat.", ratingLine(progress.ratings))] : []),
-    section("Your days", "A missed day changes nothing. Sleep is when it settles.", calendar()),
+    ...(weak.length || strong.length ? [section("What OddKeys noticed", "OddKeys looks at every key you press and chooses your exercises from that.", el("div", { class: "both" }, list("Comes back more often", weak), list("Goes well", strong)), canMake() ? el("a", { class: "button", href: "#lesson/for-you" }, "Practice this") : "")] : []),
+    ...(progress.ratings.length > 1 ? [section("Rating", "It changes each time you play a piece with the beat.", ratingLine(progress.ratings))] : []),
+    section("Your days", "It's fine to miss a day. You also remember new things better after a night's sleep.", calendar()),
     ...(skills.length ? [section("Skills", "How well each one went lately.", ...skills.map(([id, name]) => meter(name, progress.skills[id]!, `${Math.round(progress.skills[id]! * 100)}%`)))] : []),
-    ...(Object.keys(progress.notes).length ? [section("Notes you can read", `You need about ${(progress.reading / 1000).toFixed(1)} seconds for one.`, noteMap())] : []),
-    section("The course", "Part by part.", ...units.map((unit) => { const all = unit.lessons.length, have = unit.lessons.filter((one) => progress.lessons[one.id]).length; return meter(unit.title, have / all, `${have} of ${all}`); })),
-    ...(played.length ? [section("Songs", "Your best run of each, the latest first.", el("div", { class: "best" }, ...played.slice(0, 12).map(({ one, best }) => el("a", { href: `#song/${one.id}` }, el("span", {}, one.title), el("b", {}, `${Math.round(best.right * 100)}% at ${Math.round(best.speed * 100)}% speed`)))))] : []),
-    section("Keep it", "If you delete this website's data, all of this is gone.", el("button", { type: "button", class: "button", onclick: more.copy }, "Save a copy")),
+    ...(Object.keys(progress.notes).length ? [section("Notes you can read", `You need about ${(progress.reading / 1000).toFixed(1)} seconds to read one.`, noteMap())] : []),
+    section("The course", "How far you are in each part.", ...units.map((unit) => { const all = unit.lessons.length, have = unit.lessons.filter((one) => progress.lessons[one.id]).length; return meter(unit.title, have / all, `${have} of ${all}`); })),
+    ...(played.length ? [section("Songs", "Your best run of each song. The latest one comes first.", el("div", { class: "best" }, ...played.slice(0, 12).map(({ one, best }) => el("a", { href: `#song/${one.id}` }, el("span", {}, one.title), el("b", {}, `${Math.round(best.right * 100)}% at ${Math.round(best.speed * 100)}% speed`)))))] : []),
+    section("Save your progress", "If you delete this website's data in your browser, all of this is gone.", el("button", { type: "button", class: "button", onclick: more.copy }, "Save a copy")),
   ];
 }

@@ -64,7 +64,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     let again = false;
     const asking = () => { stage.onMenu = () => { back = true; life.end(); }; };
     stage.clear();
-    stage.say(score.title, message || (score.written ? "Choose with the keys. The lowest key goes back." : "Your file has no sheet music, so the notes fall. The lowest key leaves."), message);
+    stage.say(score.title, message || (score.written ? "Press a key to choose. The lowest key takes you back." : "Your file has no sheet music, so you see falling notes. The lowest key takes you back."), message);
     lay({ score, hands: hands[hand], from, to, fingers: true, view: "sheet" });
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };
@@ -87,18 +87,18 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         settings.band = !settings.band;
         if (settings.band) void sound.loadBand();
         saveSettings();
-        message = !settings.band ? "The band is off. The clicks are back." : input.listening ? "The band only plays with a cable or Bluetooth. A microphone would hear it, too." : "Drums and a bass play along when you listen, and with the beat.";
+        message = !settings.band ? "The band is off. The clicks are back." : input.listening ? "The band only works with a cable or Bluetooth, because the microphone would hear it too." : "Drums and a bass play along when you choose Listen or With the beat.";
         continue;
       }
       const chosen = picked > 3 ? picked - 1 : picked;
       if (chosen === 0) part = (part + 1) % parts.length;
       else if (chosen === 1 && styles.length > 1) {
         asking();
-        stage.say(score.title, "Which hand? The left one can also be easier or fuller, made from the chord letters.", "Which hand?");
+        stage.say(score.title, "Which hand do you want to play? The left hand can also be made easier or fuller.", "Which hand?");
         const which = await stage.choose(life, [{ label: "Left hand", main: hands[hand] === "l" }, { label: "Both hands", main: hands[hand] === "b" }, { label: "Right hand", main: hands[hand] === "r" }], { calm: true });
         hand = hands.indexOf((["l", "b", "r"] as const)[which]);
         if (which < 2) {
-          stage.say(score.title, "And what does the left hand play?", "And what does the left hand play?");
+          stage.say(score.title, "What should the left hand play?", "What should the left hand play?");
           const one = styles[await stage.choose(life, styles.map(({ id, label }) => ({ label, main: id === style })), { calm: true })];
           style = one.id;
           score = one.score!;
@@ -115,7 +115,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           let mine = false;
           if (first) {
             asking();
-            stage.say(score.title, `You first played all of it on ${new Date(first.at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Hear how far you have come.`, "The song, or your first try?");
+            stage.say(score.title, `You first played all of it on ${new Date(first.at).toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Listen to how much you've improved.`, "The song, or your first try?");
             mine = await stage.choose(life, [{ label: "My first try" }, { label: "The song", main: true }], { calm: true }) === 0;
           }
           stage.onMenu = () => { left = true; life.end(); };
@@ -129,7 +129,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         if (chosen === 4) {
           const outcome = await waitMode(life, { ...about, help: score.written ? "stuck" : "lit" });
           did("song");
-          message = outcome.wrong ? `${outcome.right} of ${outcome.notes} right away.` : "No wrong key.";
+          message = outcome.wrong ? `${outcome.right} of ${outcome.notes} notes were right on the first try.` : "No wrong keys.";
           main = outcome.share > 0.9 ? 6 : 4;
           const bar = hardest(outcome);
           if (bar !== null) spot = [bar, bar];

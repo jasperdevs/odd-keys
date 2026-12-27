@@ -41,7 +41,7 @@ function learner(who: Player) {
     for (;;) {
       const wants = stage.wants;
       const title = `${location.hash} ${document.querySelector(".scene:not([hidden]) h1")?.textContent ?? ""}`;
-      if (title !== diary.screen) { diary.screen = title; diary.since = performance.now(); if (/warm-up|for-you|catch-up|For you|tired|break|Made for|new to play|Welcome back|Where you are/.test(title)) diary.log.push(title); }
+      if (title !== diary.screen) { diary.screen = title; diary.since = performance.now(); if (/warm-up|for-you|catch-up|For you|tired|break|Made for|new to play|Welcome back|What you know so far/.test(title)) diary.log.push(title); }
       const long = performance.now() - diary.since;
       if (long > diary.longest) { diary.longest = long; diary.stuck = title; }
       if (wants.kind === "choose") {

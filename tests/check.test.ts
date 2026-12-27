@@ -19,7 +19,7 @@ test("sorting cards are right about what they show", () => {
       if (kind === "way") assert.equal(right, Math.sign(away) + 1);
       if (kind === "stay") assert.equal(right, away ? 1 : 0);
       if (kind === "skip") assert.equal(right, Math.abs(away) - 1);
-      // E4 is on the lowest line, and every second place from there is a line.
+      // E4 is on the bottom line, and every second place from there is a line.
       if (kind === "line") assert.equal(right, (at[0] - 30) % 2);
       if (kind === "length" || kind === "lengths") assert.equal(score.notes[0].ticks / 48, [1, 2, 4][right]);
     }
@@ -73,10 +73,10 @@ test("the check at the end adds only notes from the same clef, and keeps the fir
 });
 test("the words for where a note sits match the staff", () => {
   const at = (name: string) => "CDEFGAB".indexOf(name[0]) + 7 * Number(name.slice(-1));
-  const lines = ["lowest line", "second line", "middle line", "fourth line", "top line"], spaces = ["lowest space", "second space", "third space", "top space"];
+  const lines = ["bottom line", "second line", "middle line", "fourth line", "top line"], spaces = ["lowest space", "second space", "third space", "top space"];
   for (const [name, words] of Object.entries(places)) {
     const treble = at(name) >= at("C4");
-    // 0 is the lowest line, 1 the lowest space, and so on.
+    // 0 is the bottom line, 1 the lowest space, and so on.
     const from = at(name) - at(treble ? "E4" : "G2");
     const landmark = at(treble ? "G4" : "F3") - at(treble ? "E4" : "G2");
     const truths = [from % 2 === 0 ? lines[from / 2] : spaces[(from - 1) / 2]];
@@ -84,7 +84,7 @@ test("the words for where a note sits match the staff", () => {
     if (from === landmark + 1) truths.push(treble ? "right above the G line" : "right above the F line");
     if (from === landmark - 1) truths.push(treble ? "right under the G line" : "right under the F line");
     if (from === 9) truths.push("right above the top line");
-    if (from === -1) truths.push("right under the lowest line");
+    if (from === -1) truths.push("right under the bottom line");
     if (from === -2) truths.push("short line of its own, below the staff");
     if (from === 10) truths.push("on the first short line above the staff");
     if (from === 11) truths.push("right above the first short line");

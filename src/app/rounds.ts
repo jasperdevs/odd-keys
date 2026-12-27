@@ -29,7 +29,7 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
   const { more } = effort();
   // What comes after a check is decided at the end of the lesson.
   if ("check" in step && step.check) return null;
-  if ("once" in step && step.once) return clean || round.at >= 2 ? null : { ...step, round, text: "Once more." } as Step;
+  if ("once" in step && step.once) return clean || round.at >= 2 ? null : { ...step, round, text: "Do it one more time." } as Step;
   switch (step.do) {
     case "press": {
       if (round.dark ? until(2 + Math.max(0, more), 1 + Math.max(0, more), 3 + Math.max(0, more)) : until(Math.max(2, (sure ? 2 : 3) + more), Math.max(1, (sure ? 1 : 2) + more), 5 + hard + more)) return null;
@@ -41,24 +41,24 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
       const hint = takes.includes(true) && step.heed ? `${step.heed} ` : "";
       const left = step.hand === "l" && !/left hand/i.test(step.ask ?? "") ? "Left hand. " : "";
       const what = step.ask ? `${left}${step.ask} ` : letters.length > 1 ? `${left}${letters.join(", ")}. ` : left;
-      return { ...step, round, dark: true, text: `${what}${hint}${round.at === 1 ? "Again, and the lights wait a little." : "Once more, from memory."}` };
+      return { ...step, round, dark: true, text: `${what}${hint}${round.at === 1 ? "Play it again. This time the lights wait a little." : "One more time, from memory."}` };
     }
     case "find":
       if (same(step, after) && clean) return null;
-      if (step.help) return { ...step, round, help: false, count: Math.min(step.count, 4), title: step.count > 4 ? step.title.replace(/\ball \d+ of them/i, "any 4 of them").replace(/\b\d+\b/, "4") : step.title, text: "Now without the lights." };
-      return until(1, 1, 3) ? null : { ...step, round, text: "Once more, without a wrong key." };
+      if (step.help) return { ...step, round, help: false, count: Math.min(step.count, 4), title: step.count > 4 ? step.title.replace(/\ball \d+ of them/i, "any 4 of them").replace(/\b\d+\b/, "4") : step.title, text: "Now find them without the lights." };
+      return until(1, 1, 3) ? null : { ...step, round, text: "Try it again without a wrong key." };
     case "echo":
       // The lights only go when it went well with them.
-      if (step.lit && !clean && round.at < 3) return { ...step, round, text: "The same ones again. Watch the lights." };
-      return until(2, 1, 4) ? null : { ...step, round, lit: false, text: "The same ones again, only by ear." };
+      if (step.lit && !clean && round.at < 3) return { ...step, round, text: "Play the same notes again, and watch the lights." };
+      return until(2, 1, 4) ? null : { ...step, round, lit: false, text: "Play the same notes again, this time only by ear." };
     case "play": {
       if (step.extra || (same(step, after) && clean)) return null;
       if (barsOf(step) > 8 ? until(1 + Math.max(0, more), 1 + Math.max(0, more), 2 + Math.max(0, more)) : sure && step.help !== "lit" ? until(1, 1, 4) : until(Math.max(step.help === "lit" ? 2 : 1, 2 + more), 2 + more, 4 + hard + more)) return null;
       const less = step.help === "lit" ? "stuck" : "lost";
-      return { ...step, round, help: clean ? less : step.help === "lit" ? "lit" : "stuck", text: clean ? "Good. Once more, with less help." : "Once more. Look at the next note before you move." };
+      return { ...step, round, help: clean ? less : step.help === "lit" ? "lit" : "stuck", text: clean ? "Good. Play it again, with less help." : "Play it again. Look at the next note before you move." };
     }
-    case "touch": case "force": return until(2, 1, 3) ? null : { ...step, round, text: "Once more." };
-    case "pedal": return until(2, 1, 2) ? null : { ...step, round, text: "Once more, all the way through." };
+    case "touch": case "force": return until(2, 1, 3) ? null : { ...step, round, text: "Do it one more time." };
+    case "pedal": return until(2, 1, 2) ? null : { ...step, round, text: "Play it one more time, all the way through." };
     default: return null;
   }
 }
@@ -81,12 +81,12 @@ export function recap(steps: Step[], known: string[]): Step[] {
     // Only from the clef that this lesson is about, or it would turn into another exercise.
     const bass = cards.do === "notes" && (cards.key === "bass" || pool.every((name) => midiOf(name) < 60)), treble = cards.do === "notes" && !bass && pool.every((name) => midiOf(name) >= 60);
     const old = cards.do === "notes" ? known.filter((name) => !pool.includes(name) && (bass ? midiOf(name) < 60 : !treble || midiOf(name) >= 60)).slice(0, 2) : [];
-    out.push({ ...cards, pool: [...pool, ...old].join(" "), count: (pool.length + old.length) * 2, help: false, ...look, text: "All mixed, without help." } as Step);
+    out.push({ ...cards, pool: [...pool, ...old].join(" "), count: (pool.length + old.length) * 2, help: false, ...look, text: "They're all mixed now, and you get no help." } as Step);
   }
   const lines = last("lines");
-  if (lines) out.push({ ...lines, count: 3, ...look, text: lines.names ? "Three new lines. The first letter is there." : "Three new lines, without letters." });
+  if (lines) out.push({ ...lines, count: 3, ...look, text: lines.names ? "Play three new lines. You see the letter of the first note." : "Play three new lines, without letters." });
   const sorted = last("sort");
-  if (sorted && !lines && !cards) out.push({ ...sorted, count: 6, ...look, text: "Once more, mixed." });
+  if (sorted && !lines && !cards) out.push({ ...sorted, count: 6, ...look, text: "Answer a few more, all mixed." });
   return out;
 }
 
@@ -94,9 +94,9 @@ const tries = 3;
 /** After a check that didn't go well: first only what was missed, with help, and then the check again. An empty list means that more of the same won't help today. */
 export function repair(step: Step, missed: string[]): Step[] {
   if (!("check" in step) || !step.check || step.check >= tries) return [];
-  const again = { ...step, check: step.check + 1, text: step.do === "press" && step.ask ? step.ask : "Now the check once more." } as Step;
+  const again = { ...step, check: step.check + 1, text: step.do === "press" && step.ask ? step.ask : "Now try the check again." } as Step;
   const gaps = [...new Set(missed)].slice(0, 3);
-  const look = { once: true, title: "First, what was hard", text: "With help this time." };
+  const look = { once: true, title: "First, what was hard", text: "You get help this time." };
   switch (step.do) {
     case "notes": {
       const pool = step.pool.trim().split(/\s+/).sort((a, b) => midiOf(a) - midiOf(b));
@@ -105,11 +105,11 @@ export function repair(step: Step, missed: string[]): Step[] {
       const left = onBass(gaps[0] ?? "C4", step);
       // Notes on two staffs don't fit in one line.
       const mixed = gaps.some((name) => onBass(name, step) !== left);
-      return [...(bars.length && !mixed ? [{ do: "play", music: { [left ? "left" : "right"]: bars.join("|") }, help: "lit", names: true, view: "sheet", ...look, text: "With letters and lights." } as Step] : []), again];
+      return [...(bars.length && !mixed ? [{ do: "play", music: { [left ? "left" : "right"]: bars.join("|") }, help: "lit", names: true, view: "sheet", ...look, text: "You see the letters, and the keys light up." } as Step] : []), again];
     }
     case "letters": case "chords": return [...(gaps.length ? [{ ...step, check: undefined, pool: gaps.join(" "), count: gaps.length * 2, help: true, ...look } as Step] : []), again];
-    case "press": return [{ ...step, check: undefined, dark: false, ...look, text: "With the lights." }, again];
-    case "lines": return [{ ...step, check: undefined, names: "first", count: 2, ...look, text: "The first letter is there." }, again];
+    case "press": return [{ ...step, check: undefined, dark: false, ...look, text: "The keys light up this time." }, again];
+    case "lines": return [{ ...step, check: undefined, names: "first", count: 2, ...look, text: "You see the letter of the first note." }, again];
     default: return [again];
   }
 }

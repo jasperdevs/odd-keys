@@ -22,7 +22,7 @@ export const readingLevels: ReadingLevel[] = [
   { about: "Dots and chords", needs: "skip-to-my-lou", hands: twoHands, can: [...more, "dots"], fits: (score) => chords(score) && dotted(score) },
   { about: "In G", needs: "sight-3", hands: "Right thumb on G. Left little finger on low G.", can: [...more, "dots", "g-major"], fits: (score) => score.key === "G" && both(score) },
   { about: "In F", needs: "silent-night-2", hands: "Right thumb on F. Left little finger on the F below middle C.", can: [...more, "dots", "f-major"], fits: (score) => score.key === "F" && both(score) },
-  { about: "Moving left hand", needs: "clementine", hands: "The hands lie where the piece begins.", can: [...more, "dots", "g-major", "f-major", "chord-patterns"], fits: (score) => score.notes.filter((note) => note.hand === "l").length > score.bars.length * 2 },
+  { about: "Moving left hand", needs: "clementine", hands: "Put your hands where the piece begins.", can: [...more, "dots", "g-major", "f-major", "chord-patterns"], fits: (score) => score.notes.filter((note) => note.hand === "l").length > score.bars.length * 2 },
   { about: "Minor", needs: "minor", hands: "Right thumb on A. Left little finger on the A right above low G.", can: [...more, "dots", "minor", "chord-patterns"], fits: (score) => score.key === "Am" && both(score) },
 ];
 /** How far your lessons reach. Nobody has to read what was never explained. */

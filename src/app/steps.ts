@@ -291,7 +291,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         // Not every piano has 88 keys. Whoever insists has reached the end of theirs.
         if (input.listening ? (low ? midi <= 48 : midi >= 72) : midi === key || (midi === before && (low ? midi <= 48 : midi >= 72))) { if (!input.listening) { settings[step.end] = midi; saveSettings(); } stage.mark(midi, true); done(); return; }
         before = midi;
-        stage.tell(low ? "Further left. If that is your last one, press it again." : "Further right. If that is your last one, press it again.");
+        stage.tell(low ? "Go further left. If that was your last key, press it again." : "Go further right. If that was your last key, press it again.");
       }));
       await scope.wait(500);
       return;
@@ -527,8 +527,8 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       // The bar that went wrong most gets another look, on its own.
       const [worst, slips] = [...outcome.bars].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
       if (slips >= 2 && !step.extra && to > from) {
-        const again: Step = { ...step, title: `Just bar ${barName(score, worst)}`, text: "That one was tricky. Play it twice, slowly.", bars: [worst + 1, worst + 1], extra: true };
-        return [again, { ...again, title: `Bar ${barName(score, worst)} again`, text: "Once more." }];
+        const again: Step = { ...step, title: `Only bar ${barName(score, worst)}`, text: "That one was tricky. Play it twice, slowly.", bars: [worst + 1, worst + 1], extra: true };
+        return [again, { ...again, title: `Bar ${barName(score, worst)} again`, text: "Play it one more time." }];
       }
       return;
     }
@@ -545,8 +545,8 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       for (;;) {
         stage.tell("");
         const played = await jam(scope, musicOf(step.music), keys);
-        if (!played) stage.tell("I didn't hear you. Any key is fine.");
-        else stage.tell("Yours. Nobody has played it like that before.", "good");
+        if (!played) stage.tell("I didn't hear anything. You can press any key.");
+        else stage.tell("That was your own music.", "good");
         // The last notes are still part of the tune.
         await scope.wait(900);
         if (await stage.choose(scope, [{ label: "Play another one" }, { label: "Go on", main: true }], { calm: true }) === 1) return;
@@ -602,7 +602,7 @@ async function holdChord(scope: Scope, pitches: number[], lights: Light[], help 
   stage.wants = { kind: "keys", keys, together: true };
   try {
     await life.promise<void>((done) => { life.onDown(({ midi }) => {
-      if (!pitches.includes(midi % 12)) { stage.mark(midi, false); stage.tell(`${pretty(letterOf(midi))} doesn't belong to it.`, "wrong", `Not ${pretty(letterOf(midi))}.`); if (++slips > 1) light(); }
+      if (!pitches.includes(midi % 12)) { stage.mark(midi, false); stage.tell(`${pretty(letterOf(midi))} isn't in this chord.`, "wrong", `Not ${pretty(letterOf(midi))}.`); if (++slips > 1) light(); }
       look(done);
     }); life.onUp(() => look(done)); });
   } finally { life.end(); stage.wants = { kind: "nothing" }; }
@@ -639,7 +639,7 @@ async function find(step: Extract<Step, { do: "find" }>, scope: Scope) {
       stage.tell(step.group ? (isBlack(midi) ? `That is a group of ${step.group === 2 ? 3 : 2}.` : "Only the black keys this time.") : explain(midi, good.flat()), "wrong", step.group ? (slips++ ? (isBlack(midi) ? "Wrong group." : "Black keys.") : "") : slips++ ? brief(midi, good.flat(), true) : "");
       return;
     }
-    if (found.has(at)) { stage.tell("You had that one. Find another."); voice.say("Another one.", 120); return; }
+    if (found.has(at)) { stage.tell("You already found that one. Find another."); voice.say("Another one.", 120); return; }
     if (!good[at].every((key) => input.held.has(key))) { stage.mark(midi, true); if (step.group) stage.tell(`Press all ${step.group} at once.`); return; }
     for (const key of good[at]) stage.mark(key, true);
     found.add(at);
@@ -675,7 +675,7 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
     went.well = false;
     for (;;) {
       stage.clear();
-      stage.say(input.cut ? "Your piano is gone" : "I heard nothing", input.waiting ? "Turn it on. OddKeys looks for it, and then you start again here." : input.cut ? "Check the cable. Then press any key and start again." : "Is the piano on? Then press any key and start again.");
+      stage.say(input.cut ? "Your piano is disconnected" : "I didn't hear anything", input.waiting ? "Turn it back on. When OddKeys finds it, you start again here." : input.cut ? "Check the cable. Then press any key and start again." : "Check that the piano is on. Then press any key and start again.");
       if (await stage.choose(scope, [{ label: "Skip this" }, { label: "Start again", main: true }], { calm: true }) === 0) return;
       if (!input.waiting) return [step];
     }
@@ -706,8 +706,8 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   if (next !== "bar") return [again];
   const bar = barName(score, hardest(outcome)!);
   const at = hardest(outcome)! + 1;
-  const alone: Step = { do: "fix", music: step.music, hands, bars: [at, at], speed: slower, goal: speed, view: step.view, title: `Fix bar ${bar}`, text: "Only this bar, again and again." };
-  const around: Step = { do: "play", music: step.music, hands, bars: [Math.max(from + 1, at - 1), Math.min(to + 1, at + 1)], view: step.view, extra: true, title: `Bar ${bar} and its neighbors`, text: "Now into it and out of it again." };
+  const alone: Step = { do: "fix", music: step.music, hands, bars: [at, at], speed: slower, goal: speed, view: step.view, title: `Fix bar ${bar}`, text: "Play only this bar, again and again." };
+  const around: Step = { do: "play", music: step.music, hands, bars: [Math.max(from + 1, at - 1), Math.min(to + 1, at + 1)], view: step.view, extra: true, title: `Bar ${bar} and its neighbors`, text: "Now play it together with the bars around it." };
   return [alone, around, again];
 }
 /** Whether the tune was louder than what accompanies it. */
@@ -715,7 +715,7 @@ function balance({ touch }: Outcome): { good: boolean; text: string } {
   const middle = (all: number[]) => all.reduce((sum, one) => sum + one, 0) / Math.max(1, all.length);
   if (new Set([...touch.r, ...touch.l]).size < 3) return { good: true, text: "This piano doesn't tell how hard you press, so listen for it yourself." };
   const more = middle(touch.r) - middle(touch.l);
-  return more > 0.09 ? { good: true, text: "The tune sings. The left hand stays behind it." } : more > 0 ? { good: false, text: "Nearly. The left hand can be softer still." } : { good: false, text: "The left hand was as loud as the tune. Let it whisper." };
+  return more > 0.09 ? { good: true, text: "The tune was clearly louder than the left hand." } : more > 0 ? { good: false, text: "Almost. Play the left hand even softer." } : { good: false, text: "The left hand was as loud as the tune. Play it much softer." };
 }
 /** How hard this part of the course is, for the rating. */
 let lessonLevel = 400;
@@ -744,9 +744,9 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
     })).finally(() => life.end());
   };
   if (!touchOf || Date.now() - touchOf.at > 600_000) {
-  word.textContent = "As usual";
-  voice.next("First 5 times, as you always do.");
-  stage.tell("First, press any key 5 times as you always do.");
+  word.textContent = "Normal";
+  voice.next("Press any key 5 times, as you normally do.");
+  stage.tell("First, press any key 5 times, as you normally do.");
   for (let i = 0; i < 5; i++) { stage.count(i, 5); usual.push(await press(() => "", 0.6)); }
   const middle = [...usual].sort((a, b) => a - b)[2];
   // Some keyboards send the same strength for every key. Then there is nothing to measure.
@@ -762,7 +762,7 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
     stage.count(i, pattern.length);
     word.textContent = names[want];
     voice.next(`${names[want]}.`);
-    await press((velocity) => (flat ? "" : want === "p" && velocity > soft ? "Softer. Press the key slowly." : want === "f" && velocity < loud ? "Louder. Press the key faster, with a loose arm." : want === "m" && (velocity <= soft || velocity >= loud) ? "Not that much. As usual." : ""), want === "p" ? 0.2 : want === "f" ? 0.95 : 0.6);
+    await press((velocity) => (flat ? "" : want === "p" && velocity > soft ? "Softer. Press the key slowly." : want === "f" && velocity < loud ? "Louder. Press the key faster, with a loose arm." : want === "m" && (velocity <= soft || velocity >= loud) ? "In between. Press the way you normally do." : ""), want === "p" ? 0.2 : want === "f" ? 0.95 : 0.6);
     stage.tell(yes(), "good");
     // The word stays until you have seen that it was right.
     if (i < pattern.length - 1) { await scope.wait(500 * settings.pace); stage.tell(""); }
@@ -802,7 +802,7 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
       if (midi !== notes[at].midi) { went.well = false; stage.mark(midi, false); stage.tell(explain(midi, [notes[at].midi]), "wrong", brief(midi, [notes[at].midi], true)); return; }
       if (joined && before && before.up && time - before.up > 110 * kind()) { stage.mark(midi, false); again("There was a gap. Hold each key until the next one is down.", "Hold it longer."); return; }
       // Joined is not glued: only the last key may still be down, and only until the next one sounds.
-      if (joined && misses <= 4 && [...input.held.keys()].some((key) => key !== midi && key !== before?.midi)) { stage.mark(midi, false); again("An old key stayed down. Let it come up when the next one sounds.", "Let the old one go."); return; }
+      if (joined && misses <= 4 && [...input.held.keys()].some((key) => key !== midi && key !== before?.midi)) { stage.mark(midi, false); again("You held the old key too long. Let go when you press the next one.", "Let the old one go."); return; }
       before = { midi, down: time, up: 0 };
       stage.mark(midi, true);
       at++;
@@ -811,7 +811,7 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
     });
   });
   if (misses) went.well = false;
-  stage.tell(misses > 9 ? "This one takes weeks, not minutes." : yes(), "good");
+  stage.tell(misses > 9 ? "This takes a few weeks of practice, and that's normal." : yes(), "good");
   await scope.wait(misses > 9 ? 1500 : 600);
 }
 
@@ -836,13 +836,13 @@ async function pedal(step: Extract<Step, { do: "pedal" }>, scope: Scope) {
     await until(() => lights.every((key) => input.held.has(key)));
     // Up long before the new chord leaves a gap, and that is what most people do at first.
     const early = i > 0 && !input.pedalDown && now() - lifted > 300;
-    if (early) { went.well = false; stage.tell("The pedal came up too early. First the new chord, then the foot.", "wrong", ""); }
+    if (early) { went.well = false; stage.tell("The pedal came up too early. Play the new chord first, then lift your foot.", "wrong", ""); }
     if (input.pedalDown) { cue("Pedal up"); await until(() => !input.pedalDown); }
     cue("Pedal down", early ? "Too early. Play the chord first. Pedal down now." : undefined);
     await until(() => input.pedalDown);
     cue("Let go of the keys", "Let go.");
     stage.light([]);
-    stage.tell("The sound stays.");
+    stage.tell("The pedal holds the sound.");
     await until(() => input.held.size === 0);
     await scope.wait(500);
   }

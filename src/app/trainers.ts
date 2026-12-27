@@ -50,7 +50,7 @@ const names = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const at = (midi: number) => `${names[midi % 12]}${Math.floor(midi / 12) - 1}`;
 const color = (pool: string[]) => (dice: Dice): Step => {
   const kind = any(pool, dice), root = 55 + Math.floor(dice() * 9), keys = kinds[kind].map((up) => at(root + up));
-  return { do: "ask", title: pool.length > 2 ? "Major, minor, or seventh?" : "Major or minor?", text: "First one by one, then together.", answers: pool, right: pool.indexOf(kind), why: { Major: "Major sounds bright.", Minor: "Minor sounds darker.", Seventh: "The top note pulls. It wants to go on." }[kind]!, play: { right: `${keys.map((key) => `${key}q`).join(" ")}${keys.length === 3 ? " rq" : ""}|${keys.join("+")}w`, bpm: 110 } };
+  return { do: "ask", title: pool.length > 2 ? "Major, minor, or seventh?" : "Major or minor?", text: "You hear the notes one by one, then together.", answers: pool, right: pool.indexOf(kind), why: { Major: "Major sounds bright.", Minor: "Minor sounds darker.", Seventh: "A seventh chord has an extra note on top, and it sounds unfinished." }[kind]!, play: { right: `${keys.map((key) => `${key}q`).join(" ")}${keys.length === 3 ? " rq" : ""}|${keys.join("+")}w`, bpm: 110 } };
 };
 const gap = (pool: [string, number[]][], text: string) => (dice: Dice): Step => {
   const one = any(pool, dice), size = any(one[1], dice), low = 55 + Math.floor(dice() * 10), up = dice() < 0.5;
@@ -70,7 +70,7 @@ export const earLevels: EarLevel[] = [
   { about: "Three chords in a row", sure: 3, needs: "chords-by-ear", make: path(["C", "F", "G"], 3) },
   { about: "5 notes, up to high C", needs: "c-scale", make: echo("C4 D4 E4 F4 G4 A4 B4 C5", 5, 3, "It starts on C.") },
   { about: "5 notes in G", needs: "g-major", make: echo("G3 A3 B3 C4 D4 E4 F#4 G4", 5, 3, "It starts on the G below middle C. F is sharp.") },
-  { about: "Third, fifth, or octave", sure: 3, needs: "sight-3", make: gap([["Third", [3, 4]], ["Fifth", [7]], ["Octave", [12]]], "A third is one skip. A fifth is thumb to little finger.") },
+  { about: "Third, fifth, or octave", sure: 3, needs: "sight-3", make: gap([["Third", [3, 4]], ["Fifth", [7]], ["Octave", [12]]], "A third is one skip. A fifth is from the thumb to the little finger.") },
   { about: "With A minor", sure: 3, needs: "sing-out", make: path(["Am", "C", "F", "G"], 1) },
   { about: "Pop songs: three chords in a row", sure: 3, needs: "sing-out", make: path(["Am", "F", "G"], 3) },
   { about: "Major, minor, or seventh", sure: 3, needs: "seventh-chords", make: color(["Major", "Minor", "Seventh"]) },

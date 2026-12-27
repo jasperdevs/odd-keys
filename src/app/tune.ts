@@ -6,7 +6,7 @@ import { saveSettings, settings } from "./store.ts";
 
 export function micProblem(error: unknown): string {
   const { name } = error as DOMException;
-  return /NotAllowed|Security/.test(name) ? "The browser didn't allow it. Click the sign left of the address to change that."
+  return /NotAllowed|Security/.test(name) ? "The browser didn't allow it. Click the icon to the left of the address to change that."
     : /NotFound/.test(name) ? "This computer has no microphone, or it isn't plugged in."
     : "The microphone didn't start. Another program may be using it.";
 }
@@ -27,7 +27,7 @@ export async function tuneIn(mine: Scope): Promise<boolean> {
     stage.say("Turn the microphone on", "Allow it if the browser asks. The sound stays in this browser.");
     try { await microphone.start(); } catch (error) {
       if (mine.ended) return false;
-      stage.say("Nothing to hear yet", micProblem(error));
+      stage.say("The microphone isn't on yet", micProblem(error));
       if (await stage.choose(mine, [{ label: "Another way" }, { label: "Try again", main: true }]) === 0) return false;
       continue;
     }
@@ -49,13 +49,13 @@ export async function tuneIn(mine: Scope): Promise<boolean> {
     life.end();
     stage.light([]);
     if (tuned) break;
-    stage.say("I don't hear a clear C", "Put this computer closer to the piano. It should be quiet around you.");
+    stage.say("I don't hear a clear C", "Move this computer closer to the piano, and make sure the room is quiet.");
     if (await stage.choose(mine, [{ label: "Another way" }, { label: "Try again", main: true }]) === 0) { microphone.stop(); return false; }
   }
   settings.cents = all.sort((a, b) => a - b)[1];
   microphone.tune(settings.cents);
   await mine.wait(500);
-  stage.say("Where do you hear this computer?", "With headphones, OddKeys hears your piano best. One ear can stay free.");
+  stage.say("Where do you hear this computer?", "With headphones, OddKeys hears your piano best. You can leave one ear free.");
   settings.speakers = await stage.choose(mine, [{ label: "Speakers" }, { label: "Headphones", main: true }]) === 0;
   settings.examples = "computer";
   saveSettings();

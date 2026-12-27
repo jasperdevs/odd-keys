@@ -16,6 +16,6 @@ export async function place(scope: Scope, score: Score, hands: Hands, from: numb
   stage.zoom(all, flat, undefined, true);
   for (const { side, fingers, first } of places) stage.closeup.hold(fingers, side, first);
   stage.light(places.flatMap(({ side, fingers, first }) => first.map((finger) => ({ midi: fingers[finger - 1]!, finger, hand: side }))));
-  await stage.next(scope, "Hands there? Press any key");
+  await stage.next(scope, "Press any key when you're ready");
   return true;
 }

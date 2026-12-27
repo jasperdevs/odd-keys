@@ -31,12 +31,12 @@ const look = "Look first, then press any key.";
 
 export const drills: Record<Kind, Drill> = {
   reader: {
-    title: "Read new music", what: "reading", intro: "Every line is new. It gets harder when you read well, and easier when you don't.", levels: readingLevels, good: "Read well.",
+    title: "Read new music", what: "reading", intro: "Every line is new. It gets harder when you read well, and easier when you don't.", levels: readingLevels, good: "You read that well.",
     async one(life, level, title, brief) {
       const { hands: where, line } = readingLevels[level - 1];
       const score = newLine(level, seen);
       const only = left(score) ? "l" : right(score) ? "r" : "b";
-      stage.say(title, line ? `${where} No hurry.` : `${where} Look it over first. Then press any key.`, brief ? (line ? "" : look) : undefined);
+      stage.say(title, line ? `${where} Take your time.` : `${where} Look at it first, then press any key.`, brief ? (line ? "" : look) : undefined);
       stage.menuKey(true);
       const part = { score, hands: only, view: "sheet", fingers: false } as const;
       if (line) { const outcome = await waitMode(life, { ...part, help: "stuck", plain: true }); return outcome.share >= 0.99 && !outcome.hints; }
@@ -50,7 +50,7 @@ export const drills: Record<Kind, Drill> = {
     },
   },
   ear: {
-    title: "Train your ear", what: "ear", intro: "Listen, then play it back or name it. The highest key plays a tune again.", levels: earLevels, good: "Heard well.",
+    title: "Train your ear", what: "ear", intro: "Listen, then play it back or name it. Press the highest key to hear a tune again.", levels: earLevels, good: "You heard that well.",
     async one(life, level) {
       const step = fresh(() => earLevels[level - 1].make(Math.random));
       await run(step.do === "ask" ? { ...step, quick: true } : step, life);
@@ -93,7 +93,7 @@ export async function drill(scope: Scope, kind: Kind): Promise<void> {
       try {
         stage.clear();
         const well = await one(life, level, `Level ${level}: ${levels[level - 1].about}`, i > 0 && level === before);
-        if (well === null) { stage.clear(); stage.say(input.cut ? "Your piano is gone" : "I heard nothing", input.cut ? "Check that it is on and connected. Then go on." : "Is the piano on? Then go on."); if (await stage.choose(life, [{ label: "Stop" }, { label: "Go on", main: true }], { calm: true }) === 0) return; i--; continue; }
+        if (well === null) { stage.clear(); stage.say(input.cut ? "Your piano is disconnected" : "I didn't hear anything", input.cut ? "Check that it is on and connected. Then go on." : "Check that the piano is on. Then go on."); if (await stage.choose(life, [{ label: "Stop" }, { label: "Go on", main: true }], { calm: true }) === 0) return; i--; continue; }
         if (well) good++;
         progress[kind] = moveOn(progress[kind], well, open, levels[level - 1].sure);
         save();
@@ -108,7 +108,7 @@ export async function drill(scope: Scope, kind: Kind): Promise<void> {
     const { level } = progress[kind];
     const next = level === open ? levels[open] : undefined, opens = next && lessonOf(next.needs);
     stage.clear();
-    stage.say(level > before ? `Level ${level} now` : `${good} of ${ROUND} went well`, opens && good >= 3 ? `The next level opens with the lesson ${opens.title}.` : "A few each day do more than many at once.");
+    stage.say(level > before ? `Level ${level} now` : `${good} of ${ROUND} went well`, opens && good >= 3 ? `The next level opens with the lesson ${opens.title}.` : "A few each day help more than many at once.");
     stage.show("own", el("div", { class: "count" }, el("strong", {}, String(level)), el("span", {}, `your ${what} level. Your best is ${progress[kind].best}`)));
     if (await stage.choose(scope, [{ label: "Stop" }, { label: "Five more", main: true }], { calm: true }) === 0) return;
   }

@@ -220,7 +220,7 @@ async function lookUp(mine: Scope) {
     rows.push(card);
     return card;
   }))));
-  stage.page.replaceChildren(el("div", { class: "head" }, el("h1", {}, "Signs"), el("p", {}, "What does that mark mean?"), art.note()), ...sections);
+  stage.page.replaceChildren(el("div", { class: "head" }, el("h1", {}, "Signs"), el("p", {}, "Find out what a mark on the page means."), art.note()), ...sections);
   await browse(mine, rows, 0, "Lesson", [{ label: "Course", to: "#course" }]);
 }
 
@@ -238,7 +238,7 @@ async function joinList(mine: Scope) {
   const all = alongSongs(lettersNow()), played = progress.along;
   const rows = all.map((one) => row(`#along/${one.id}`, one.score.title, one.score.by, played[one.id] ? [el("span", {}, stepNames[played[one.id].step])] : [], played[one.id] ? "done" : ""));
   stage.page.replaceChildren(
-    el("div", { class: "head" }, el("h1", {}, "Play along"), el("p", {}, "OddKeys plays a real song, and you add a few notes that you know. You can't fail here."), art.note()),
+    el("div", { class: "head" }, el("h1", {}, "Play along"), el("p", {}, "OddKeys plays a real song, and you add a few notes that you know. Wrong notes don't matter here."), art.note()),
     el("section", {}, el("div", { class: "rows" }, ...rows)),
   );
   const last = Object.keys(played).sort((a, b) => played[b].at - played[a].at)[0];
@@ -338,8 +338,8 @@ async function course(mine: Scope) {
     ? { to: "#lesson/warm-up", over: `First today, ${warm.minutes} min`, title: warm.title, about: warm.about, share: 0 }
     : rested ? (canMake() ? { to: "#lesson/for-you", over: "Your part for today is done", title: "Made for you", about: `Something short. ${next!.title} goes on tomorrow.`, share: 0 } : { to: "#rush", over: "Your part for today is done", title: "Note Rush", about: `${next!.title} goes on tomorrow.`, share: 0 })
     : then ? { to: then.to, over: "Enough new things for now", title: then.title, about: then.about, share: 0 }
-    : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${sittings(next).each} min${sittings(next).days > 1 ? " today" : ""}`, title: next.title, about: jumped(next) ? "This one is still missing. Later ones need it." : next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
-    : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "And bring them up to full speed.", share: 1 };
+    : next ? { to: `#lesson/${next.id}`, over: `${progress.open[next.id] ? "Go on" : "Next lesson"}, ${sittings(next).each} min${sittings(next).days > 1 ? " today" : ""}`, title: next.title, about: jumped(next) ? "This one is still missing, and later lessons build on it." : next.about, share: (progress.open[next.id] ?? 0) / stepsOf(next).length }
+    : { to: "#songs", over: "You finished the course", title: "Play your songs", about: "Try to bring them up to full speed.", share: 1 };
   // Only the part you are in is open. The others are one line each, until you want them.
   const current = units.find((unit) => unit.lessons.some((one) => one === next)) ?? units.at(-1);
   const made = canMake(), catching = !!old && !(back && old);
@@ -360,10 +360,10 @@ async function course(mine: Scope) {
     }),
     el("h2", { class: "practice" }, "Practice more"),
     el("div", { class: "extras plain" },
-      made ? extra("#lesson/for-you", "Made for you", "A new lesson each time, written from how you play.", face()) : "",
+      made ? extra("#lesson/for-you", "Made for you", "A new lesson each time, based on how you play.", face()) : "",
       catching ? extra("#lesson/catch-up", "Catch me up", "What you learned so far, in a few minutes.", art.again()) : "",
       canJoin() ? extra("#along", "Play along", "Join in on a real song, with the notes you know.", art.note()) : "",
-      openIn("reader") ? extra("#read", "Read new music", progress.reader.lines ? `You read at level ${progress.reader.level}. Every line is new.` : "Short lines that nobody has seen before.", art.note()) : "",
+      openIn("reader") ? extra("#read", "Read new music", progress.reader.lines ? `You read at level ${progress.reader.level}. Every line is new.` : "Short lines that you've never seen before.", art.note()) : "",
       openIn("ear") ? extra("#ear", "Train your ear", progress.ear.lines ? `Level ${progress.ear.level}. Something new each time.` : "Hear a tune or a chord, and find it.", art.ear()) : "",
       openIn("rhythm") ? extra("#rhythm", "Train your rhythm", progress.rhythm.lines ? `Level ${progress.rhythm.level}. A new one each time.` : "New rhythms to read, on any one key.", art.beat()) : "",
       ...(has("read-cg") || !learning() ? [extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note())] : []),
@@ -410,7 +410,7 @@ async function songList(mine: Scope) {
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, able ? `You can play ${able} ${able === 1 ? "song" : "songs"}, with ${stars} ${stars === 1 ? "star" : "stars"} so far. The first star is for ${nextStar(0)}.` : "Practice any of them: one hand or both, part by part, as slowly as you like."),
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a song file"), chooser, problem, art.note()),
     el("div", { class: "extras" }, canJoin() ? add(card("#along", "Play along", "Join in on a real song now, with a few notes that you know.", art.note())) : "", add(card("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", art.beat()))),
-    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files fall as notes. MusicXML files also show sheet music. They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", "aria-label": `Remove ${one.title}`, onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
+    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files show falling notes. MusicXML files also show sheet music. Your files stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", "aria-label": `Remove ${one.title}`, onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title), learning() && !lessons.some((one) => has(one.id) && songs.some((song) => song.id === one.song && song.level === at + 1)) ? el("p", {}, "These need lessons that you haven't done yet. You can still try them.") : ""), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );
   stage.page.ondragover = (event) => event.preventDefault();
@@ -441,7 +441,7 @@ async function connect(mine: Scope) {
     const first = !progress.welcomed && !progress.lessons.hello;
     if (first) {
       stage.clear();
-      stage.say("Have you played before?", "You can change your mind later. Nothing is locked.");
+      stage.say("Have you played before?", "Your answer decides where you start. You can change your mind later, because every lesson is open.");
       const answer = await stage.choose(mine, [{ label: "Never", main: true }, { label: "A little", about: "I know the keys" }, { label: "Yes", about: "I read notes" }, { label: "A lot", about: "Both hands, and chords" }]);
       progress.from = [0, 1, 3, 7][answer];
       progress.rating = [400, 500, 700, 900][answer];
@@ -461,27 +461,27 @@ async function connect(mine: Scope) {
         const off = input.on("change", () => { if (input.piano) done("without"); });
         mine.atEnd(off);
         stage.show("own", el("div", { class: "ways quick" },
-          el("button", { type: "button", class: "way main", onclick: () => done("connect") }, el("b", {}, listens ? "Listen to my piano" : "Connect"), el("small", {}, "One click, then your hands stay on the piano.")),
+          el("button", { type: "button", class: "way main", onclick: () => done("connect") }, el("b", {}, listens ? "Listen to my piano" : "Connect"), el("small", {}, "After this click you can keep your hands on the piano.")),
           el("div", {}, el("button", { type: "button", class: "button", onclick: () => done("other") }, "Another way"), el("button", { type: "button", class: "button", onclick: () => done("without") }, "Go on without it"))));
       });
       if (next === "without") { asked = true; return void open(); }
       quick = false;
       if (next === "connect" && listens) {
         stage.show("nothing");
-        try { await microphone.start(); asked = true; if (!mine.ended) return location.hash === "#connect" ? go("#course") : void open(); return; } catch (error) { if (mine.ended) return; stage.say("Nothing to hear yet", micProblem(error)); }
+        try { await microphone.start(); asked = true; if (!mine.ended) return location.hash === "#connect" ? go("#course") : void open(); return; } catch (error) { if (mine.ended) return; stage.say("The microphone isn't on yet", micProblem(error)); }
         if (await stage.choose(mine, [{ label: "Go on without it" }, { label: "Try again", main: true }]) === 0) { asked = true; return void open(); }
         quick = true;
       } else if (next === "connect") {
         stage.show("nothing");
         stage.say("Looking for your piano...", "Not in the list? Turn the piano off and on while the list is open.");
         try { if (await input.chooseBluetooth()) { asked = true; if (!mine.ended) return location.hash === "#connect" ? go("#course") : void open(); return; } } catch { if (mine.ended) return; }
-        stage.say("Not found yet", "Turn the piano off and on, then try once more.");
+        stage.say("Not found yet", "Turn the piano off and on, then try again.");
         if (await stage.choose(mine, [{ label: "Go on without it" }, { label: "Try again", main: true }]) === 0) { asked = true; return void open(); }
         quick = true;
       }
       continue;
     }
-    stage.say(again ? "Which piano?" : "Learn piano, from the first key", again ? (input.piano ? `Connected now: ${input.piano}.` : "Click how it is connected.") : "OddKeys listens to what you play, tells you what comes next, and waits for you. How is your piano connected?");
+    stage.say(again ? "Which piano?" : "Learn piano, from the first key", again ? (input.piano ? `Connected now: ${input.piano}.` : "Choose how it's connected.") : "OddKeys listens to what you play, tells you what comes next, and waits for you. How is your piano connected?");
     const choosing = mine.child();
     const way = await choosing.promise<"keep" | "bluetooth" | "cable" | "mic" | "none">((done) => {
       // Whoever only looked in here goes back with any key.
@@ -492,7 +492,7 @@ async function connect(mine: Scope) {
         ...(keep ? [el("button", { type: "button", class: "way", onclick: () => done("keep") }, el("b", {}, "Keep this one"), el("small", {}, input.piano))] : []),
         card("bluetooth", "Bluetooth", input.canBluetooth() ? "Turn the piano on. Don't pair it in your system's settings." : "This browser can't do that. Chrome and Edge can.", input.canBluetooth()),
         card("cable", "Cable", "USB from the piano to this computer.", !!navigator.requestMIDIAccess),
-        card("mic", "Microphone", microphone.can ? "For a piano without a cable. It hears chords less exactly." : "This browser can't do that.", microphone.can),
+        card("mic", "Microphone", microphone.can ? "For a piano without a cable. It can miss notes in chords." : "This browser can't do that.", microphone.can),
         card("none", "No piano yet", "Use the keys on the screen, or the letters A to L on your keyboard.")));
     }).finally(() => choosing.end());
     if (way === "keep") return finish();
@@ -501,13 +501,13 @@ async function connect(mine: Scope) {
     if (way === "mic") { if (await tuneIn(mine)) return finish(); if (mine.ended) return; continue; }
     if (way === "none") return finish();
     stage.show("nothing");
-    stage.say("Looking for your piano...", way === "bluetooth" ? "Choose it in the browser's list, then Pair. Not in the list? Turn the piano off and on while the list is open." : "If the browser asks, allow it.");
+    stage.say("Looking for your piano...", way === "bluetooth" ? "Choose it in the browser's list, then click Pair. Not in the list? Turn the piano off and on while the list is open." : "If the browser asks, allow it.");
     let problem = "";
     try {
       const found = way === "bluetooth" ? await input.chooseBluetooth() : await input.cable();
-      if (!found) problem = "No piano on a cable yet. Is it on, and does the cable carry data? Some only charge.";
+      if (!found) problem = "OddKeys found no piano on a cable. Is it turned on? Some USB cables only charge and can't send notes.";
     } catch (error) {
-      problem = (error as DOMException).name === "NotFoundError" ? "No piano was chosen. Turn it off and on, then try once more." : (error as DOMException).name === "NotAllowedError" || (error as DOMException).name === "SecurityError" ? "The browser didn't allow it. Click the sign left of the address to change that." : "The piano didn't answer. Turn it off and on, then try once more.";
+      problem = (error as DOMException).name === "NotFoundError" ? "No piano was chosen. Turn it off and on, then try again." : (error as DOMException).name === "NotAllowedError" || (error as DOMException).name === "SecurityError" ? "The browser didn't allow it. Click the icon to the left of the address to change that." : "The piano didn't answer. Turn it off and on, then try again.";
     }
     if (mine.ended) return;
     if (problem) {
@@ -522,7 +522,7 @@ async function connect(mine: Scope) {
     stage.wants = { kind: "keys", keys: [60], together: false };
     const heard = await Promise.race([mine.promise<boolean>((done) => mine.onDown(({ source }) => { if (source === "piano") done(true); })), mine.wait(25000).then(() => false)]);
     if (!heard) {
-      stage.say("I don't hear anything", "The connection is there, but no notes come. Turn the piano off and on, then try once more.");
+      stage.say("I don't hear anything", "Your piano is connected, but no notes are arriving. Turn the piano off and on, then try again.");
       if (await stage.choose(mine, [{ label: "Go on anyway" }, { label: "Try again", main: true }]) === 0) return finish();
       continue;
     }
@@ -539,12 +539,12 @@ async function who(mine: Scope) {
   await mine.wait(1300);
   [60, 64, 67].forEach((midi, i) => { setTimeout(() => input.send([0x90, midi, 80]), i * 400); setTimeout(() => input.send([0x80, midi, 0]), i * 400 + 380); });
   await mine.wait(1300);
-  stage.say("Did three notes come out of the piano?", "Not from the computer. If you wear headphones, listen there.");
+  stage.say("Did three notes come out of the piano?", "We mean the piano, not the computer. If your headphones are plugged into the piano, listen there.");
   const byItself = await stage.choose(mine, [{ label: "No, nothing" }, { label: "Yes, I heard them" }]) === 1;
   if (byItself) { settings.mine = "piano"; settings.examples = "piano"; }
   else {
     settings.examples = "computer";
-    stage.say("Where do you want to hear yourself?", "OddKeys plays its examples on this computer. So with headphones, plug them in here, choose This computer, and turn the piano's volume to 0.");
+    stage.say("Where do you want to hear yourself?", "OddKeys plays its examples on this computer. If you use headphones, plug them in here and choose From this computer. Then turn the piano's own volume down to 0.");
     settings.mine = await stage.choose(mine, [{ label: "From my piano" }, { label: "From this computer", main: true }]) === 0 ? "piano" : "computer";
   }
   saveSettings();
@@ -600,12 +600,12 @@ async function safety(): Promise<HTMLElement | null> {
   if (finished() !== before) { go("#course"); return null; }
   const card = (title: string, text: string, ...buttons: HTMLElement[]) => el("div", { class: "rush-card notice" }, el("span", {}, el("b", {}, title), el("small", {}, text)), el("span", { class: "pair" }, ...buttons));
   const button = (text: string, act: () => unknown, main = false) => el("button", { type: "button", class: `button${main ? " main" : ""}`, onclick: () => void Promise.resolve(act()).catch((error: Error) => alarm(error.message, () => {})) }, text);
-  if (state.is === "asleep") return card("Keep saving to your file?", "After a restart, the browser asks once more. Choose to allow it on every visit.", button("Yes", async () => { if (await wake()) go("#course"); }, true), button("Stop", async () => { await unlink(); go("#course"); }));
+  if (state.is === "asleep") return card("Keep saving to your file?", "After a restart, your browser asks you again. Choose to allow it on every visit.", button("Yes", async () => { if (await wake()) go("#course"); }, true), button("Stop", async () => { await unlink(); go("#course"); }));
   if (state.is === "gone") return card("Your file can't be written", `${state.name} was moved, deleted, or changed. Your progress is still in this browser.`, button("New file", async () => { if (await chooseNew(today())) go("#course"); }, true), button("Stop", async () => { await unlink(); go("#course"); }));
   const { copied } = progress;
   if (state.is === "on" || finished() - copied.lessons < 5 || Date.now() < Math.max(copied.later, copied.at + 3 * 864e5)) return null;
   const later = button("Not now", () => { progress.copied = { ...copied, later: Date.now() + 5 * 864e5 }; save(); go("#course"); });
-  return card("Keep your progress safe", canKeep() ? "Save it to a file once. Then it is safe if this browser loses it." : "Save a copy, in case this browser loses it.",
+  return card("Keep your progress safe", canKeep() ? "Choose a file once, and OddKeys saves to it after each lesson. Then you still have it if this browser loses it." : "Save a copy, in case this browser loses it.",
     ...(canKeep() ? [button("New file", async () => { if (await chooseNew(today())) go("#course"); }), button("Use one I have", async () => { if (await chooseOld()) go("#course"); })] : [button("Save a copy", () => { saveCopy(); go("#course"); }, true)]), later);
 }
 /** Your progress, settings, and songs as one file. */
@@ -660,7 +660,7 @@ function openSettings() {
   const paintOwn = async () => {
     const name = await fileName();
     const act = (text: string, what: () => Promise<unknown>) => el("button", { type: "button", class: "button", onclick: () => void what().then(paintOwn, (error: Error) => { note.textContent = error.message; }) }, text);
-    own.replaceChildren(el("span", {}, el("b", {}, "A file that updates itself"), el("small", {}, name ? `${name} gets your progress after each lesson.` : "Choose it once. In a folder of OneDrive, Google Drive, or Dropbox it also reaches your other computers.")),
+    own.replaceChildren(el("span", {}, el("b", {}, "A file that updates itself"), el("small", {}, name ? `${name} gets your progress after each lesson.` : "Choose it once. If it's in a OneDrive, Google Drive, or Dropbox folder, your other computers can use it too.")),
       el("span", { class: "pair" }, ...(name ? [act("Stop", unlink)] : [act("New file", async () => { if (await chooseNew(today())) await sync(); }), act("Use one I have", async () => { if (await chooseOld()) { await sync(); dialog.close(); go("#course"); } })])));
   };
   void paintOwn();
@@ -671,24 +671,24 @@ function openSettings() {
     el("div", { class: "scroll" },
     el("h3", {}, "Sound"),
     ...(input.listening ? [line("Where you hear this computer", "With speakers, OddKeys doesn't listen while it plays or talks.", el("select", { onchange: (event: Event) => { settings.speakers = (event.target as HTMLSelectElement).value === "speakers"; saveSettings(); } }, el("option", { value: "headphones", selected: !settings.speakers }, "Headphones"), el("option", { value: "speakers", selected: settings.speakers }, "Speakers")))] : [
-    line("Your own keys", "Who makes the sound when you play. If it is this computer, turn the piano's own volume to 0. If you hear nothing from your keys, change this.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
-    line("Examples", "Where OddKeys plays for you. If My piano stays silent, it can't do it.", choice("examples", [["computer", "This computer"], ["piano", "My piano"]])),
+    line("Your own keys", "What makes the sound when you play. If it is this computer, turn the piano's own volume to 0. If you hear nothing from your keys, change this.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
+    line("Examples", "Where you hear OddKeys play. If you choose My piano and hear nothing, your piano can't do this.", choice("examples", [["computer", "This computer"], ["piano", "My piano"]])),
     ]),
     line("Which sound", "For everything that this computer plays.", el("select", { class: "voices", onchange: (event: Event) => { settings.sound = (event.target as HTMLSelectElement).value as SoundName; saveSettings(); sound.wake(); sound.quiet(); sound.choose(); taste(); } }, ...Object.entries(kinds).map(([value, { title }]) => el("option", { value, selected: settings.sound === value }, title)))),
     line("Tone", "Left is darker, right is brighter.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: (settings.tone + 1) / 2, oninput: (event: Event) => { settings.tone = Number((event.target as HTMLInputElement).value) * 2 - 1; sound.choose(); saveSettings(); }, onchange: taste })),
-    line("Piano volume", "Of this computer's piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.volume, oninput: (event: Event) => { settings.volume = Number((event.target as HTMLInputElement).value); sound.volume(); saveSettings(); }, onchange: () => sound.note(60, 500) })),
-    line("Sounds", "High notes when something is done, a low one for a wrong key.", toggle("sounds")),
+    line("Piano volume", "How loud the piano sound of this computer is.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.volume, oninput: (event: Event) => { settings.volume = Number((event.target as HTMLInputElement).value); sound.volume(); saveSettings(); }, onchange: () => sound.note(60, 500) })),
+    line("Sounds", "You hear high notes when something is done, and a low one for a wrong key.", toggle("sounds")),
     el("h3", {}, "Teacher"),
     line("Teacher's voice", voice.able ? "Reads out what is on the screen, and what went wrong." : "This browser has no English voice.", toggle("voice")),
-    voice.all.length > 1 ? line("Which voice", "Natural ones may need the internet.", el("select", { class: "voices", onchange: (event: Event) => { settings.voiceName = (event.target as HTMLSelectElement).value; saveSettings(); voice.say("Hello, I am your teacher."); } }, el("option", { value: "" }, "Best one here"), ...voice.all.map((one) => el("option", { value: one.name, selected: settings.voiceName === one.name }, one.name.replace(/^(Microsoft|Google) /, "").replace(/ Online \(Natural\)/, ", natural").replace(/ - English /, " "))))) : "",
+    voice.all.length > 1 ? line("Which voice", "Voices marked natural may need the internet.", el("select", { class: "voices", onchange: (event: Event) => { settings.voiceName = (event.target as HTMLSelectElement).value; saveSettings(); voice.say("Hello, I am your teacher."); } }, el("option", { value: "" }, "Best available"), ...voice.all.map((one) => el("option", { value: one.name, selected: settings.voiceName === one.name }, one.name.replace(/^(Microsoft|Google) /, "").replace(/ Online \(Natural\)/, ", natural").replace(/ - English /, " "))))) : "",
     line("Teacher's volume", "Only the voice, not the piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.voiceVolume, oninput: (event: Event) => { settings.voiceVolume = Number((event.target as HTMLInputElement).value); saveSettings(); }, onchange: () => voice.say("This is how loud I am.") })),
     line("Voice speed", "Change it to hear how it sounds.", el("select", { onchange: (event: Event) => { settings.voiceSpeed = Number((event.target as HTMLSelectElement).value); saveSettings(); voice.say("This is how I talk now."); } }, ...([[0.8, "Slow"], [1, "Normal"], [1.25, "Quick"], [1.5, "Very quick"]] as [number, string][]).map(([value, label]) => el("option", { value, selected: settings.voiceSpeed === value }, label)))),
     el("h3", {}, "While you play"),
     line("How thorough", "Relaxed repeats less. Thorough repeats more, forgives less, and plans 30 minutes a day.", el("select", { onchange: (event: Event) => { settings.effort = (event.target as HTMLSelectElement).value as EffortName; saveSettings(); const goalNow = document.querySelector(".week-goal"); if (goalNow) goalNow.textContent = goalNow.textContent!.replace(/of .*/, `of ${goal() / 60_000} min`); } }, ...Object.entries(efforts).map(([value, { label }]) => el("option", { value, selected: settings.effort === value }, label)))),
     line("Pauses", "How long OddKeys waits before the next thing comes.", el("select", { onchange: (event: Event) => { settings.pace = Number((event.target as HTMLSelectElement).value); saveSettings(); } }, ...([[2.2, "Very calm"], [1.5, "Calm"], [1, "Short"], [0.6, "Very short"]] as [number, string][]).map(([value, label]) => el("option", { value, selected: settings.pace === value }, label)))),
     line("Click", "Keeps the beat while you play.", toggle("click")),
-    line("Show where hands go", "Before you play, when your hands have to go somewhere new.", toggle("places")),
-    line("Falling notes", "Under the sheet music. You learn to read without them.", toggle("falling")),
+    line("Show where hands go", "Shows you before you play, when your hands have to go somewhere new.", toggle("places")),
+    line("Falling notes", "Shows them under the sheet music. Without them, you learn to read better.", toggle("falling")),
     line("Letters on the keys", "Turn them off when you know them.", toggle("letters")),
     el("h3", {}, "Your progress"),
     el("div", { class: "line" }, el("span", {}, el("b", {}, "A copy"), el("small", {}, "Everything is saved in this browser. A copy keeps it safe, or takes it to another browser.")), el("span", { class: "pair" }, el("button", { type: "button", class: "button", onclick: saveCopy }, "Save a copy"), el("button", { type: "button", class: "button", onclick: () => chooser.click() }, "Load a copy"), chooser)),

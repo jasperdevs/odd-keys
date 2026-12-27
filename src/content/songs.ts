@@ -43,11 +43,11 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
       + "|E4q/3 E4 E4h|E4q/3 E4 E4h|E4q/3 G4/5 C4/1 D4/2|E4w/3|F4q/4 F4 F4 F4|F4/4 E4/3 E4 E4|G4/5 G4 F4/4 D4/2|C4w/1",
   },
   {
-    id: "aunt-rhody", title: "Go Tell Aunt Rhody", by: "Traditional", level: 1, about: "The left hand alone", bpm: 110,
+    id: "aunt-rhody", title: "Go Tell Aunt Rhody", by: "Traditional", level: 1, about: "For the left hand alone", bpm: 110,
     left: "E3h/3 E3q D3/4|C3h/5 C3|D3h/4 D3q F3/2|E3q/3 D3/4 C3h/5|G3h/1 G3q F3/2|E3h/3 E3q E3|D3q/4 C3/5 D3/4 E3/3|C3w/5",
   },
   {
-    id: "mary-both", title: "Mary, with both hands", by: "Traditional, United States", level: 2, about: "One long note under each bar", bpm: 110, phrases: "1-4 5-8",
+    id: "mary-both", title: "Mary, with both hands", by: "Traditional, United States", level: 2, about: "The left hand plays one long note in each bar", bpm: 110, phrases: "1-4 5-8",
     right: "E4q/3 D4/2 C4/1 D4/2|E4/3 E4 E4h|D4q/2 D4 D4h|E4q/3 G4/5 G4h|E4q/3 D4/2 C4/1 D4/2|E4/3 E4 E4 E4|D4/2 D4 E4/3 D4/2|C4w/1",
     left: "C3w/5|C3|G3/1|C3/5|C3|C3|G3/1|C3/5",
   },
@@ -62,7 +62,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
     left: "R|C3w/5|R|C3w/5|R|C3w/5|C3/5|G3/1|G3|C3/5|C3|F3/2|F3|C3/5|G3/1|C3/5",
   },
   {
-    id: "ode", title: "Ode to Joy", by: "Ludwig van Beethoven", level: 2, about: "The whole tune, both hands. Here in C, with one early note moved onto the beat", bpm: 120, chords: "C|G|C|G|C|G|C|G C|G|G|G|C G|C|G|C|G C",
+    id: "ode", title: "Ode to Joy", by: "Ludwig van Beethoven", level: 2, about: "The whole tune with both hands. Here in C, with one early note moved onto the beat", bpm: 120, chords: "C|G|C|G|C|G|C|G C|G|G|G|C G|C|G|C|G C",
     right: "E4q/3 E4 F4/4 G4/5|G4/5 F4/4 E4/3 D4/2|C4/1 C4 D4/2 E4/3|E4q./3 D4e/2 D4h|E4q/3 E4 F4/4 G4/5|G4/5 F4/4 E4/3 D4/2|C4/1 C4 D4/2 E4/3|D4q./2 C4e/1 C4h"
       + "|D4q/2 D4 E4/3 C4/1|D4/2 E4e/3 F4/4 E4q/3 C4/1|D4/2 E4e/3 F4/4 E4q/3 D4/2|C4/1 D4/2 rh|E4q/3 E4 F4/4 G4/5|G4/5 F4/4 E4/3 D4/2|C4/1 C4 D4/2 E4/3|D4q./2 C4e/1 C4h",
     left: "C3w/5|G3/1|C3/5|G3/1|C3w/5|G3/1|C3/5|G3h/1 C3/5|G3w/1|G3|G3|rh G3/1|C3w/5|G3/1|C3/5|G3h/1 C3/5",
@@ -79,12 +79,12 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
     left: "C3w/5|C3|C3|C3|F3/2|C3/5|D3/4|G3/1|C3/5|C3|C3|C3|F3/2|C3/5|G3/1|C3/5",
   },
   {
-    id: "frere-jacques", title: "Frère Jacques", by: "Traditional, France", level: 2, about: "Eighth notes, and a small stretch", bpm: 110, dynamics: "f|p|f|p|f|p|f|p", chords: "C|C|C|C|C|C|C G C C|C G C C",
+    id: "frere-jacques", title: "Frère Jacques", by: "Traditional, France", level: 2, about: "With eighth notes. The right hand moves over by one key", bpm: 110, dynamics: "f|p|f|p|f|p|f|p", chords: "C|C|C|C|C|C|C G C C|C G C C",
     right: "C4q/1 D4/2 E4/3 C4/1|C4/1 D4/2 E4/3 C4/1|E4/2 F4/3 G4h/4|E4q/2 F4/3 G4h/4|G4e/4 A4/5 G4/4 F4/3 E4q/2 C4/1|G4e/4 A4/5 G4/4 F4/3 E4q/2 C4/1|C4q/1 r C4h|C4q/1 r C4h",
     left: "C3w/5|C3|C3|C3|C3|C3|rq G3/1 C3h/5|rq G3/1 C3h/5",
   },
   {
-    id: "london-bridge", title: "London Bridge", by: "Traditional, England", level: 2, about: "Dotted notes", bpm: 120, phrases: "1-4 5-8", chords: "C|C|G|C|C|C|G|C",
+    id: "london-bridge", title: "London Bridge", by: "Traditional, England", level: 2, about: "With dotted notes", bpm: 120, phrases: "1-4 5-8", chords: "C|C|G|C|C|C|G|C",
     right: "G4q./4 A4e/5 G4q/4 F4/3|E4/2 F4/3 G4h/4|D4q/1 E4/2 F4h/3|E4q/2 F4/3 G4h/4|G4q./4 A4e/5 G4q/4 F4/3|E4/2 F4/3 G4h/4|D4h/1 G4/4|E4q/2 C4h./1",
     left: "C3w/5|C3|G3/1|C3/5|C3|C3|G3/1|C3/5",
   },
@@ -102,7 +102,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
     left: "C3w/1|G2/4|A2/3|F2/5|C3/1|G2/4|A2/3|F2/5|C3/1",
   },
   {
-    id: "silent-night", title: "Silent Night", by: "Franz Xaver Gruber", level: 3, about: "The hand moves up and down. Here in C", bpm: 90, time: [3, 4], pedal: true,
+    id: "silent-night", title: "Silent Night", by: "Franz Xaver Gruber", level: 3, about: "The right hand moves up and down a lot. Here in C", bpm: 90, time: [3, 4], pedal: true,
     chords: "C|C|C|C|G|G|C|C|F|F|C|C|F|F|C|C|G|G|C|C|C|G|C|C",
     right: "G4q./3 A4e/4 G4q/3|E4h./1|G4q./3 A4e/4 G4q/3|E4h./1|D5h/5 D5q|B4h./3|C5h/4 C5q|G4h./1|A4h/3 A4q|C5q./5 B4e/4 A4q/3|G4q./2 A4e/3 G4q/2|E4h./1|A4h/3 A4q|C5q./5 B4e/4 A4q/3|G4q./2 A4e/3 G4q/2|E4h./1"
       + "|D5h/3 D5q|F5q./5 D5e/3 B4q/1|C5h./2|E5/4|C5q./5 G4e/3 E4q/1|G4q./5 F4e/4 D4q/2|C4h.~/1|C4",
@@ -116,7 +116,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
     left: "rq|B2+D3+G3h./531|B2+D3+G3|C3+E3+G3/531|B2+D3+G3/531|B2+D3+G3|B2+D3+G3|A2+D3+F#3/521|A2+D3+F#3|B2+D3+G3/531|B2+D3+G3|C3+E3+G3/531|B2+D3+G3/531|B2+D3+G3|A2+D3+F#3/521|G2+D3+G3h.~/521|G2+D3+G3h",
   },
   {
-    id: "happy-birthday", title: "Happy Birthday", by: "Patty and Mildred Hill", level: 3, about: "In F, for the next party", bpm: 110, time: [3, 4], key: "F", pickup: true,
+    id: "happy-birthday", title: "Happy Birthday", by: "Patty and Mildred Hill", level: 3, about: "In F, with chords", bpm: 110, time: [3, 4], key: "F", pickup: true,
     chords: "|F|C|C|F|F|Bb|F F C|F",
     right: "C4e/1 C4|D4q/2 C4/1 F4/4|E4h/3 C4e/1 C4|D4q/2 C4/1 G4/5|F4h/4 C4e/1 C4|C5q/5 A4/3 F4/1|E4/2 D4/1 Bb4e/4 Bb4|A4q/3 F4/1 G4/2|F4h/1",
     left: "rq|C3+F3+A3h./521|C3+E3+G3/531|C3+E3+G3|C3+F3+A3/521|C3+F3+A3|D3+F3+Bb3/531|C3+F3+A3h/521 C3+E3+G3q/531|C3+F3+A3h/521",
@@ -130,7 +130,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
       + "|C3q/5 G3/2 C4/1|C3/5 G3/2 C4/1|G2/5 D3/2 G3/1|G2/5 D3/2 G3/1|A2/5 E3/2 A3/1|A2/5 E3/2 A3/1|E2/5 B2/2 E3/1|E2/5 B2/2 E3/1|C3/5 G3/2 C4/1|C3/5 G3/2 C4/1|G2/5 D3/2 G3/1|G2/5 D3/2 G3/1|A2/5 E3/2 A3/1|E2/5 B2/2 E3/1|A2/5 E3/2 A3/1|A2h/5",
   },
   {
-    id: "canon", title: "Canon in D", by: "Johann Pachelbel", level: 3, about: "8 chords, again and again. A shorter version", bpm: 90, key: "D", pedal: true,
+    id: "canon", title: "Canon in D", by: "Johann Pachelbel", level: 3, about: "The same 8 chords repeat until the end. A shorter version", bpm: 90, key: "D", pedal: true,
     chords: "D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D A|Bm F#m|G D|G A|D",
     right: "F#5h/5 E5/4|D5/3 C#5/2|B4/1 A4/2|B4/1 C#5/2|D5/3 C#5/2|B4/1 A4/4|G4/3 F#4/2|G4/3 E4/2|D4q/1 F#4/2 A4/4 G4/3|F#4/2 D4/1 F#4/4 E4/3|D4/2 B3/1 D4/2 A4/5|G4/2 B4/4 A4/3 G4/1|F#4/3 D4/2 E4/1 C#5/4|D5/1 F#5/3 A5/5 A4/1|B4/2 G4/1 A4/3 F#4/2|D4/1 D5/5 D5q. C#5e/4|D5w/5",
     left: "D3h/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D3/1 A2/2|B2/1 F#2/4|G2/3 D2/5|G2/3 A2/2|D2+D3w/51",
@@ -174,7 +174,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
   { id: "skip-to-my-lou", title: "Skip to My Lou", by: "Traditional, United States", level: 2, about: "Two chords, mostly two bars each", bpm: 110, chords: "C|C|G|G|C|C|G|C",
     right: "E4h/3 C4/1|E4q/3 E4e E4 G4h/5|D4h/3 B3/1|D4q/3 D4e D4 F4h/5|E4h/3 C4/1|E4q/3 E4e E4 G4h/5|D4q/2 E4e/3 F4/4 E4q/3 D4/2|C4h/1 C4",
     left: "C3+E3+G3w/531|C3+E3+G3|B2+D3+G3/531|B2+D3+G3|C3+E3+G3/531|C3+E3+G3|B2+D3+G3/531|C3+E3+G3/531" },
-  { id: "aunt-rhody-lead", title: "Go Tell Aunt Rhody, from chord letters", by: "Traditional", level: 2, about: "A lead sheet", bpm: 100, chords: "C|C|G|C|C|C|G|C",
+  { id: "aunt-rhody-lead", title: "Go Tell Aunt Rhody, from chord letters", by: "Traditional", level: 2, about: "A lead sheet: the tune and its chord letters", bpm: 100, chords: "C|C|G|C|C|C|G|C",
     right: "E4h/3 E4q D4/2|C4h/1 C4|D4h/2 D4q F4/4|E4q/3 D4/2 C4h/1|G4h/5 G4q F4/4|E4h/3 E4q E4|D4q/2 C4/1 D4/2 E4/3|C4w/1",
     left: "C3+E3+G3w/531|C3+E3+G3|B2+D3+G3/531|C3+E3+G3/531|C3+E3+G3|C3+E3+G3|B2+D3+G3/531|C3+E3+G3/531" },
   { id: "rolling-waltz", title: "First Waltz, rolling", by: "Written for OddKeys", level: 2, about: "A left hand that moves on every beat", bpm: 100, time: [3, 4], chords: "C|G|G|C|C|G|G|C",
@@ -183,7 +183,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
   { id: "joy-to-the-world", title: "Joy to the World", by: "Lowell Mason", level: 3, about: "The D major scale as a tune", bpm: 110, key: "D", chords: "D|D|D A|D|G|A|D|D|D|D|D|D|D|D|A|A|D G|D|D A|D",
     right: "D5h/5 C#5q./4 B4e/3|A4h./2 G4q/1|F#4h/3 E4/2|D4h./1 A4q/2|B4h./3 B4q|C#5h./4 C#5q|D5w~/5|D5h. D5q|D5/5 C#5/4 B4/3 A4/2|A4q./2 G4e/1 F#4q/2 D5/5|D5/5 C#5/4 B4/3 A4/2|A4q./2 G4e/1 F#4q/3 F#4|F#4/3 F#4 F#4 F#4e G4/4|A4h./5 G4e/4 F#4/3|E4q/2 E4 E4 E4e F#4/3|G4h./4 F#4e/3 E4/2|D4q/1 D5h/5 B4q/3|A4q./2 G4e/1 F#4q/3 G4/4|F#4h/3 E4/2|D4w/1",
     left: "D3w/1|D3|D3h/1 A2/4|D3w/1|G2/5|A2/4|D3/1|D3|D3|D3|D3|D3|D3|D3|A2/4|A2|D3h/1 G2/5|D3w/1|D3h/1 A2/4|D3w/1" },
-  { id: "clementine", title: "Oh My Darling, Clementine", by: "Traditional, words credited to Percy Montrose", level: 3, about: "A left hand that jumps, slowly. The short notes are even here. Many singers make them long and short", bpm: 100, time: [3, 4], key: "F", pickup: true, pedal: true, chords: "|F|F|F|C|C7|F|C7|F",
+  { id: "clementine", title: "Oh My Darling, Clementine", by: "Traditional, words credited to Percy Montrose", level: 3, about: "The left hand jumps, but slowly. The short notes are even here. Many singers make them long and short", bpm: 100, time: [3, 4], key: "F", pickup: true, pedal: true, chords: "|F|F|F|C|C7|F|C7|F",
     right: "F4e/4 F4|F4q/4 C4/1 A4e/5 A4|A4q/5 F4/3 F4e/1 A4/3|C5q./5 C5e Bb4/4 A4/3|G4h/2 G4e/2 A4/3|Bb4q/4 Bb4 A4e/3 G4/2|A4q/3 F4/1 F4e/1 A4/3|G4q/2 C4/1 E4e/3 G4/5|F4h/4",
     left: "rq|F2q/5 F3+A3h/21|F2q/5 F3+A3h/21|F2q/5 F3+A3h/21|C3q/5 E3+G3h/31|C3q/5 E3+Bb3h/31|F2q/5 F3+A3h/21|C3q/5 E3+Bb3h/31|F2q/5 F3+A3/21" },
   { id: "frere-round", title: "Frère Jacques, as a round", by: "Traditional, France", level: 3, about: "Both hands have the tune", bpm: 100,
