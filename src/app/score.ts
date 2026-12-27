@@ -64,6 +64,8 @@ export interface Sign {
   names: string[];
   /** The rest fills its bar. */
   whole: boolean;
+  /** A rest that only keeps the place. */
+  unseen?: boolean;
   tied: boolean;
   /** Only these are tied, if it isn't all of them. */
   ties?: string[];
@@ -123,7 +125,8 @@ export const isBlack = (midi: number) => [1, 3, 6, 8, 10].includes(midi % 12);
 /** F♯ instead of F#, for people. */
 export const pretty = (name: string) => name.replace("#", "♯").replace(/([A-G])b/, "$1♭").replace(/\d/, "");
 
-const token = /^(R|r|[A-G](?:#|b)?\d~?(?:\+[A-G](?:#|b)?\d~?)*)([whqest])?(\.?)(~?)(['>_^]*)(?:\/([1-5]+))?$/;
+/** "x" is a rest that isn't printed: a second voice that is over before its bar ends. */
+const token = /^(R|r|x|[A-G](?:#|b)?\d~?(?:\+[A-G](?:#|b)?\d~?)*)([whqest])?(\.?)(~?)(['>_^]*)(?:\/([1-5]+))?$/;
 
 export function read(text: SongText): Score {
   const time = text.time ?? [4, 4];
@@ -151,7 +154,7 @@ export function read(text: SongText): Score {
           const [, what, len, dot, tie, touch, fingers] = found;
           const whole = what === "R";
           if (len) { length = len as Length; dots = dot ? 1 : 0; }
-          const keys = what === "R" || what === "r" ? [] : what.split("+");
+          const keys = /^[Rrx]$/.test(what) ? [] : what.split("+");
           const names = keys.map((key) => key.replace("~", ""));
           const goes = (i: number) => !!tie || keys[i].endsWith("~");
           const some = names.filter((_, i) => goes(i));
@@ -175,7 +178,7 @@ export function read(text: SongText): Score {
           if (!text.loose && open.size && !names.some((name) => open.has(name))) throw new Error(`${where(bar)}: a tie leads nowhere`);
           open = stillOpen;
           bars[bar] ??= { start, ticks: 0, signs: [], chords: [] };
-          bars[bar].signs.push({ hand, voice, bar, start: at, ticks: long, length: whole ? "w" : length, dots: whole ? 0 : dots, names, whole, tied: some.length > 0, ...(some.length && some.length < names.length ? { ties: some } : {}), touch: [...touch] as Touch[], notes: ids });
+          bars[bar].signs.push({ hand, voice, bar, start: at, ticks: long, length: whole ? "w" : length, dots: whole ? 0 : dots, names, whole, ...(what === "x" ? { unseen: true } : {}), tied: some.length > 0, ...(some.length && some.length < names.length ? { ties: some } : {}), touch: [...touch] as Touch[], notes: ids });
           at += long;
         }
         const sum = at - start;

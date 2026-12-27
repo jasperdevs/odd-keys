@@ -30,7 +30,7 @@ const texts: (SongText & { level: 1 | 2 | 3 | 4; about: string })[] = [
     right: "E4q/3 D4/2 C4/1 D4/2|E4/3 E4 E4h|D4q/2 D4 D4h|E4q/3 G4/5 G4h|E4q/3 D4/2 C4/1 D4/2|E4/3 E4 E4 E4|D4/2 D4 E4/3 D4/2|C4w/1",
   },
   {
-    id: "ode-first", title: "Ode to Joy, first part", by: "Ludwig van Beethoven", level: 1, about: "5 keys, one hand", bpm: 110,
+    id: "ode-first", title: "Ode to Joy, first part", by: "Ludwig van Beethoven", level: 1, about: "5 keys, one hand, a little simpler", bpm: 110,
     right: "E4q/3 E4 F4/4 G4/5|G4/5 F4/4 E4/3 D4/2|C4/1 C4 D4/2 E4/3|E4/3 D4/2 D4h|E4q/3 E4 F4/4 G4/5|G4/5 F4/4 E4/3 D4/2|C4/1 C4 D4/2 E4/3|D4/2 C4/1 C4h",
   },
   {

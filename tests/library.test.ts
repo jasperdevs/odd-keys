@@ -6,7 +6,7 @@ import { midiOf, moments, read } from "../src/app/score.ts";
 
 const scores = library.map((text) => read(text));
 const hands = ["r", "l"] as const;
-const chords = /^[A-G](#|b)?m?7?$/;
+const chords = /^[A-G](#|b)?(m?7?|dim)$/;
 
 test("the library has 23 songs of its own, from level 2 to 4", () => {
   assert.equal(library.length, 23);
@@ -65,7 +65,7 @@ test("library: fingers don't cross within a chord, and a finger doesn't jump to 
 });
 
 test("library: every bar with a left hand has a chord letter, and the left hand plays that chord", () => {
-  const steps: Record<string, number[]> = { "": [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10] };
+  const steps: Record<string, number[]> = { "": [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], dim: [0, 3, 6] };
   for (const [i, score] of scores.entries()) {
     assert.equal(library[i].chords?.split("|").length, score.bars.length, score.id);
     for (const [at, bar] of score.bars.entries()) {
@@ -130,4 +130,13 @@ test("the library songs begin with the notes of their sources", () => {
     const tune = moments(score.notes.filter((note) => note.hand === "r")).map((moment) => Math.max(...moment.notes.map(({ midi }) => midi)));
     assert.deepEqual(tune.slice(0, wanted.length), wanted, `${score.id}, from ${from}`);
   }
+});
+
+test("the Turkish March has Mozart's thirds, his inner notes, and his left hand at the end", () => {
+  const { notes } = scores.find(({ id }) => id === "turkish-march")!;
+  const keys = (bar: number, hand: "r" | "l") => moments(notes.filter((note) => note.bar === bar && note.hand === hand)).map((moment) => moment.notes.map(({ name }) => name).sort().join("+")).join(" ");
+  assert.equal(keys(7, "r"), "B5 A5+F#5 E5+G5 D#5+F#5");
+  assert.equal(keys(10, "r"), "B4+D5 G4 C5+E5 D5+F5");
+  assert.equal(keys(14, "r"), "B4+G#4 E4 A4+C5 B4+D5");
+  assert.equal([20, 21, 22, 23, 24].map((bar) => keys(bar, "l")).join(" | "), "F3 A3+D#4 A3+D#4 A3+D#4 | E3 A3+E4 D3 B3+F3 | C3 A3+E3 D3 B3+F3 | A3+E3 A3+E3 E3+G#3 E3+G#3 | A2+A3");
 });

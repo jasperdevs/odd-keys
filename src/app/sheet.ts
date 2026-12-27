@@ -129,6 +129,7 @@ export class Sheet {
             });
             for (const touch of sign.touch) note.addModifier(new Articulation(codes[touch]).setPosition(touch === "^" || note.getStemDirection() < 0 ? ABOVE : BELOW), 0);
             if (sign.dots) Dot.buildAndAttach([note], { all: true });
+            if (sign.unseen) note.setStyle({ fillStyle: "transparent", strokeStyle: "transparent" });
             made.push({ sign, note });
             return note;
           });
