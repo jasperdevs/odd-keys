@@ -56,7 +56,7 @@ const where = el("div", { class: "where" });
 const bar = el("div", { class: "bar", hidden: true }, el("i"));
 const pianoName = el("span");
 const piano = el("button", { type: "button", class: "chip", onclick: () => go("#connect") }, icons.piano(), pianoName);
-const back = el("button", { type: "button", class: "icon", "aria-label": "All lessons", title: "All lessons", onclick: () => go("#course") }, icons.back());
+const back = el("button", { type: "button", class: "icon", "aria-label": "Back", title: "Back", onclick: () => go(/^#(song|along|free)/.test(location.hash) ? "#songs" : "#course") }, icons.back());
 const menuButton = el("button", { type: "button", class: "icon", "aria-label": "Menu", title: "Menu (lowest key)", onclick: () => stage.onMenu?.() }, icons.menu());
 const voiceButton = el("button", { type: "button", class: "icon voice", onclick: (event: MouseEvent) => { turnVoice(!settings.voice); if (event.detail) voiceButton.blur(); } }, icons.voice());
 function turnVoice(on: boolean) {
@@ -411,7 +411,7 @@ async function songList(mine: Scope) {
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a song file"), chooser, problem, art.note()),
     el("div", { class: "extras" }, canJoin() ? add(card("#along", "Play along", "Join in on a real song now, with a few notes that you know.", art.note())) : "", add(card("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", art.beat()))),
     own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files show falling notes. MusicXML files also show sheet music. Your files stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", "aria-label": `Remove ${one.title}`, onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
-    ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title), learning() && !lessons.some((one) => has(one.id) && songs.some((song) => song.id === one.song && song.level === at + 1)) ? el("p", {}, "These need lessons that you haven't done yet. You can still try them.") : ""), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
+    ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title), learning() && !lessons.some((one) => has(one.id) && songs.some((song) => song.id === one.song && song.level === at + 1)) ? el("p", {}, "These need lessons that you haven't done yet. You can still try them.") : !at && !able ? el("p", {}, "Start with any of these. They are short, and need only one hand.") : ""), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );
   stage.page.ondragover = (event) => event.preventDefault();
   stage.page.ondrop = (event) => { event.preventDefault(); void take(event.dataTransfer?.files[0]); };

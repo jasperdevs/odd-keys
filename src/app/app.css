@@ -34,9 +34,9 @@ header nav a[aria-current] { background: #fff; color: #14171a; }
 .chip { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: #fff; color: #14171a; font-weight: 550; font-size: var(--size-quiet); white-space: nowrap; }
 .chip.on { background: none; color: #dfe3e8; font-weight: 400; }
 .chip.on:hover { background: var(--stage-raised); }
-[data-page="list"] :is(.where, .bar), [data-page="list"] header [aria-label="Menu"], [data-page="list"] header [aria-label="All lessons"] { display: none; }
+[data-page="list"] :is(.where, .bar), [data-page="list"] header [aria-label="Menu"], [data-page="list"] header [aria-label="Back"] { display: none; }
 [data-page="play"] :is(.brand, header nav) { display: none; }
-[data-page="connect"] :is(.where, .bar, header nav, .chip, header [aria-label="Menu"], header [aria-label="All lessons"]) { display: none; }
+[data-page="connect"] :is(.where, .bar, header nav, .chip, header [aria-label="Menu"], header [aria-label="Back"]) { display: none; }
 .button { white-space: nowrap; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 16px; border: 0; border-radius: 10px; background: var(--quiet-ground); font-weight: 550; }
 .button { transition: background-color 0.15s, transform 0.08s; } .button:active { transform: translateY(1px); }
 .button:hover { background: var(--quiet-over); }

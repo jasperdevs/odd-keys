@@ -15,6 +15,7 @@ import { party } from "./xp.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { handsOf } from "./learn.ts";
+import { learning, readable } from "./taught.ts";
 import { playedToday, progress, save, saveSettings, settings } from "./store.ts";
 import type { Top } from "./player.ts";
 
@@ -32,14 +33,14 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   const all = handsOf(score);
   const hands: Hands[] = all === "b" ? ["b", "r", "l"] : [all];
   const called = { b: "Both hands", r: "Right hand", l: "Left hand" };
-  let part = score.bars.length > size * 3 ? 1 : 0;
+  let part = score.bars.length > size * 4 ? 1 : 0;
   let hand = 0;
   // Lessons have more speeds than this room.
   let speed = Math.max(0, speeds.findLastIndex((one) => one <= (progress.songs[score.id]?.speed ?? 0.6) + 0.001));
   let main = 4;
   /** Where it went wrong last time, so that fixing starts there. */
   let spot: [number, number] | null = null;
-  let message = "";
+  let message = "", lost = false;
   /** What was started over with the button. */
   let redo: number | null = null;
   top.name(score.title, score.by);
@@ -54,6 +55,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     const reached = await fixBars(life, { ...about, from: bars[0], to: bars[1], speed: Math.max(0.4, speeds[speed] - 0.1) });
     message = reached ? `${named(score, ...bars)} went well at ${Math.round(reached * 100)}%.` : `${named(score, ...bars)} needs more time. Try it again whenever you like.`;
     main = 6;
+    if (!reached) { lost = input.waiting; message = lost ? "The connection to your piano was lost. OddKeys is looking for it." : "The loop has stopped. Start it again whenever you like."; }
   };
   for (;;) {
     const [from, to] = parts[part];
@@ -65,9 +67,10 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     const asking = () => { stage.onMenu = () => { back = true; life.end(); }; };
     stage.clear();
     stage.say(score.title, message || (score.written ? "Press a key to choose. The lowest key takes you back." : "Your file has no sheet music, so you see falling notes. The lowest key takes you back."), message);
-    lay({ score, hands: hands[hand], from, to, fingers: true, view: "sheet" });
+    lay({ score, hands: hands[hand], from, to, fingers: true, view: "sheet", names: learning() && !readable(score) });
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };
+    if (lost) life.atEnd(input.on("change", () => { if (input.piano && !input.waiting) { lost = false; message = "Your piano is back."; back = true; life.end(); } }));
     const about = { score, hands: hands[hand], from, to, fingers: true, band: settings.band };
     try {
       const picked = redo ?? await stage.choose(life, [
@@ -80,7 +83,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         { label: "Loop a part", about: "Again and again" },
         { label: "With the beat", main: main === 6 },
       ], { calm: main === 6 });
-      message = "";
+      message = ""; lost = false;
       redo = null;
       // While you play, the lowest key only goes back to these choices.
       if (picked > 3) { stage.onAgain = () => { redo = picked; again = true; life.end(); }; asking(); }
@@ -141,7 +144,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         }
         if (chosen === 6) {
           const outcome = await beatMode(life, { ...about, speed: speeds[speed] });
-          if (outcome.empty) { message = input.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : input.cut ? "The connection to your piano was lost. Check the cable." : "No key was pressed, so nothing was counted."; continue; }
+          if (outcome.empty) { main = 6; lost = input.waiting; message = outcome.away ? "OddKeys stopped while you were in another window. Nothing was counted." : input.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : input.cut ? "The connection to your piano was lost. Check the cable." : "No key was pressed, so nothing was counted."; continue; }
           did("song");
           const { title, text } = review(outcome, score);
           const before = starsOf(progress.songs[score.id]);
@@ -154,7 +157,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
             if (!best) keepFirst(score.id, outcome.take, speeds[speed]);
           }
           const stars = starsOf(progress.songs[score.id]);
-          const result = count(levelOf(score, hands[hand], all, speeds[speed]), outcome.share, outcome.notes);
+          const result = outcome.why?.place ? { accuracy: outcome.share, rating: progress.rating, change: 0 } : count(levelOf(score, hands[hand], all, speeds[speed]), outcome.share, outcome.notes);
           save();
           const next = await showResult(life, { outcome, score, from, to, speed: speeds[speed], slower: speeds[Math.max(0, speed - 1)], faster: speeds[speed + 1], result, title, text, hear: () => hearBoth(life, { ...about, speed: speeds[speed] }, outcome.take!) });
           main = 6;

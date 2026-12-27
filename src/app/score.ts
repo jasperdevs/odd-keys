@@ -170,6 +170,7 @@ export function read(text: SongText): Score {
             const note: Note = { id: notes.length, midi: midiOf(name), name, hand, bar, start: at, ticks: touch.includes("'") ? long / 2 : long };
             if (touch.includes(">")) note.strong = true;
             if (fingers) note.finger = Number(fingers[i]);
+            else if (names.length === 1 && notes.at(-1)?.hand === hand && notes.at(-1)!.midi === note.midi) note.finger = notes.at(-1)!.finger;
             notes.push(note);
             if (goes(i)) stillOpen.set(name, note);
             return note.id;

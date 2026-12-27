@@ -1,5 +1,6 @@
 /** Loop a part: you pick the bars, first without the beat, and then again and again, faster as soon as it goes well. */
 import { slowestFor } from "./adapt.ts";
+import { learning, readable } from "./taught.ts";
 import { moved, nextSpeed } from "./bits.ts";
 import { barName, beatMode, lay, waitMode, type Part } from "./practice.ts";
 import type { Hands, Score } from "./score.ts";
@@ -23,7 +24,7 @@ export async function pickBars(outer: Scope, score: Score, hands: Hands, start: 
     for (let first = true; ; first = false) {
       stage.clear();
       stage.say(named(score, ...bars), "Choose the bars that are hard for you. The lowest key takes you back.", first ? `${named(score, ...bars)}. The highest keys start.` : `${named(score, ...bars)}.`);
-      lay({ score, hands, from: bars[0], to: bars[1], fingers: true, view: "sheet" });
+      lay({ score, hands, from: bars[0], to: bars[1], fingers: true, view: "sheet", names: learning() && !readable(score) });
       stage.menuKey(true);
       const chosen = await stage.choose(life, [{ label: "Earlier" }, { label: "Later" }, { label: "Shorter" }, { label: "Longer" }, { label: "Start", main: true }]);
       if (chosen === 4) return bars;

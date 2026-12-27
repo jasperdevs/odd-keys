@@ -26,7 +26,7 @@ export interface Outcome { notes: number; right: number; wrong: number; late: nu
   /** Something to say about loud and soft, if the piece asks for it. */
   dynamics?: string;
   /** Nobody played, or the piano was gone. Then it says nothing about you. */
-  empty?: boolean;
+  empty?: boolean; away?: boolean;
   /** One clear reason that says more than "too fast". */
   why?: { title: string; text: string; /** Slower wouldn't help here. */ place?: boolean };
   /** How hard the keys were pressed, by hand. */
@@ -480,7 +480,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
 
   stage.menuKey(!wanted.some(({ note }) => note.midi === settings.low));
   await scope.until(voice.ready());
-  const lost = scope.promise<"lost">((done) => scope.atEnd(input.on("change", () => { if (input.waiting || (device && !input.piano)) done("lost"); })));
+  const lost = scope.promise<"lost">((done) => { if (input.waiting) done("lost"); scope.atEnd(input.on("change", () => { if (input.waiting || (device && !input.piano)) done("lost"); })); });
   const ended = await Promise.race([lost, beats(scope, score, {
     from, to, speed, clicks: settings.click, countIn: true, band: bandFor(part, from, to), yours: true,
     onFrame(at, time) {
@@ -510,6 +510,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     stage.light([]);
     scope.end();
     outcome.empty = true;
+    outcome.away = ended === "away";
     return outcome;
   }
   await scope.wait(reach + slow);
