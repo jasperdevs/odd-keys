@@ -862,7 +862,7 @@ export const units: Unit[] = [
         steps: [
           { do: "press", keys: "D4/1 E4/2 F#4/3 G4/1 A4/2 B4/3 C#5/4 D5/5", hand: "r", title: "D major", text: "Two sharps: F sharp and C sharp. The fingers are the same as in C." },
           { do: "press", keys: "D5/5 C#5/4 B4/3 A4/2 G4/1 F#4/3 E4/2 D4/1", hand: "r", title: "Now down", text: "This is how the song starts. After the thumb on G, finger 3 climbs over to F sharp." },
-          { do: "learn", music: song("joy-to-the-world"), parts: [[1, 7], [8, 13], [14, 19]], speeds: [0.5, 0.7], intro: "The tune starts by walking down the whole scale." },
+          { do: "learn", music: song("joy-to-the-world"), parts: [[1, 8], [9, 14], [15, 20]], speeds: [0.5, 0.7], intro: "The tune starts by walking down the whole scale." },
         ],
       },
       {

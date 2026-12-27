@@ -24,23 +24,24 @@ const chopinLeft = repeated(`rq|G3+B3+E4/531*8|F#3+A3+E4/531*4 F#3+A3+D#4/531*4|
 
 export const harder: Text[] = [
   {
-    id: "chopin-prelude", title: "Prelude in E minor", by: "Frédéric Chopin", level: 4, about: "Op. 28 No. 4. All of it, without the quick extra notes", bpm: 56, key: "Em", pickup: true, pedal: true,
+    id: "chopin-prelude", title: "Prelude in E minor", by: "Frédéric Chopin", level: 4, about: "Op. 28 No. 4. All of it, without the quick extra notes", bpm: 56, key: "Em", pickup: true, pedal: true, dynamics: "p||||||||||||||||<|f|>|p||>|>|>|pp",
     right: "B3e./1 B4s/5|B4h./4 C5q/5|B4h./4 C5q/5|B4h./4 C5q/5|B4h./4 Bb4q/3|A4h./2 B4q/3|A4h./2 B4q/3|A4h./2 B4e./3 A4s/2|A4h./3 G#4q~/2"
       + "|G#4q A4e/3 B4/4 D5/5 C5/4 E4/1 A4/3|F#4h./2 A4q/4|F#4h./2 A4q/4|G4e/3 F#4/2 C4/1 B3/2 D#4/1 F#4/2 D5t/5 C5/4 B4/3"
       + "|B4h./4 C5q/5|B4h./4 C5q/5|B4h./4 C5q/5|B4e./3 A#4s/2 A#4q/1 G5q/5 F#5e./4 E5s/3|E5e/3 D#5/2 C6/5 D#5/2 D#5/2 E5/3 G5/5 B4/1|D5e/3 C5/2 E5t/5 E4/1 A4/3 F#4q./2 A4e/4"
-      + "|F#4h./2 A4q/4|F#4h.~/2 F#4e. E4s/1|E4h./1 F#4q/2|E4h./1 F#4q/2|E4h/1 rh|E3+F#3+B3+E4h/1245 D#3+F#3+B3+D#4/1245|E3+G3+B3+E4w/1235",
+      + "|F#4h./2 A4q/4|F#4h.~/2 F#4e. E4s/1|E4h./1 F#4q/2|E4h./1 F#4q/2|E4h/1 rh|E3+F#3+B3+E4h/1235 D#3+F#3+B3+D#4/1235|E3+G3+B3+E4w/1235",
     left: chopinLeft,
   },
   {
     id: "arabesque", title: "Arabesque", by: "Friedrich Burgmüller", level: 4, about: "Op. 100 No. 2. All of it, with each part once", bpm: 132, time: [2, 4], key: "Am",
-    right: "R|R|A4s/1 B4/2 C5/3 B4/2 A4e/1 r|A4s/1 B4/2 C5/3 D5/4 E5e/5 r|D5s/1 E5/2 F5/3 G5/4 A5e/5 r|A5s/1 B5/2 C6/3 D6/4 E6e/5 r|re E5/3 E5/3 F5/4|D5e/2 r D5q~/1|D5e G5/5 D5/1 E5/3|C5q/1 C6e/5 r"
-      + "|E5q./5 B4e/2|C5q./3 A4e/1|E5q./5 B4e/2|C5q./3 A4e/1|A5q./5 E5e/2|F5q./3 E5e/2|D5e/1 C5/3 B4/2 A4/1|G#4q/2 E5/5"
-      + "|A4s/1 B4/2 C5/3 B4/2 A4e/1 r|A4s/1 B4/2 C5/3 D5/4 E5e/5 r|D5s/1 E5/2 F5/3 G5/4 A5e/5 r|A5s/1 B5/2 C6/3 D6/4 E6e/5 r|re B4/2 B4/2 C5/3|A4q/1 E5~/5|E5e B4/2 B4/2 C5/3|A4s/1 B4/2 C5/3 B4/2 A4e/1 r"
-      + "|D5s/1 E5/2 F5/3 G5/4 A5e/5 r|A5s/1 B5/2 C6/3 B5/2 A5e/1 r|D6s/1 E6/2 F6/3 G6/4 A6e/5 r|E4s/5 D4/4 C4/3 B3/2 A3e/1 r|C5+A5h/15",
-    left: "A3+C4+E4q/531 A3+C4+E4/531|A3+C4+E4q/531 A3+C4+E4/531|A3+C4+E4q/531 A3+C4+E4/531|A3+C4+E4q/531 A3+C4+E4/531|A3+D4+F4q/521 A3+D4+F4/521|A3+C4+E4q/531 A3+C4+E4/531|G3+C4+E4q/521 G3+C4+E4/521|G3+B3+F4q/531 G3+B3+F4/531|G3+B3+F4q/531 G3+B3+F4/531|C4+E4q./31 re"
-      + "|G#3s/3 A3/2 B3/1 A3/2 G#3e/3 r|A3s/5 B3/4 C4/3 D4/2 E4e/1 r|G#3s/3 A3/2 B3/1 A3/2 G#3e/3 r|A3s/5 B3/4 C4/3 D4/2 E4e/1 r|C#4s/3 D4/2 E4/1 D4/2 C#4e/3 r|D4s/5 E4/4 F4/3 G4/2 A4e/1 G4/2|F4e/1 E4/2 D4/3 D#4/2|E4e/1 D4/2 C4/3 B3/4"
+    dynamics: "p||||<|<|mf||||f||||||>|>|p||||||||<|<|<|f",
+    right: "R|R|A4s/1 B4/2 C5/3 B4/2 A4e'/1 r|A4s/1 B4/2 C5/3 D5/4 E5e'/5 r|D5s/1 E5/2 F5/3 G5/4 A5e'/5 r|A5s/1 B5/2 C6/3 D6/4 E6e'/5 r|re E5'/3 E5/3 F5/4|D5e'/2 r D5q~>/1|D5e G5/5 D5/1 E5/3|C5q/1 C6e'/5 r"
+      + "|E5q./5 B4e/2|C5q./3 A4e/1|E5q./5 B4e/2|C5q./3 A4e/1|A5q.>/5 E5e/2|F5q./3 E5e/2|D5e/1 C5/3 B4/2 A4/1|G#4q/2 E5/5"
+      + "|A4s/1 B4/2 C5/3 B4/2 A4e'/1 r|A4s/1 B4/2 C5/3 D5/4 E5e'/5 r|D5s/1 E5/2 F5/3 G5/4 A5e'/5 r|A5s/1 B5/2 C6/3 D6/4 E6e'/5 r|re B4'/2 B4/2 C5/3|A4q/1 E5~/5|E5e B4'/2 B4/2 C5/3|A4s/1 B4/2 C5/3 B4/2 A4e'/1 r"
+      + "|D5s/1 E5/2 F5/3 G5/4 A5e'/5 r|A5s/1 B5/2 C6/3 B5/2 A5e'/1 r|D6s/1 E6/2 F6/3 G6/4 A6e'/5 r|E4s/5 D4/4 C4/3 B3/2 A3e'/1 r|C5+A5h/15",
+    left: "A3+C4+E4q'/531 A3+C4+E4'/531|A3+C4+E4q'/531 A3+C4+E4'/531|A3+C4+E4q/531 A3+C4+E4/531|A3+C4+E4q/531 A3+C4+E4/531|A3+D4+F4q/521 A3+D4+F4/521|A3+C4+E4q/531 A3+C4+E4/531|G3+C4+E4q/521 G3+C4+E4/521|G3+B3+F4q/531 G3+B3+F4/531|G3+B3+F4q/531 G3+B3+F4/531|C4+E4q./31 re"
+      + "|G#3s/3 A3/2 B3/1 A3/2 G#3e'/3 r|A3s/5 B3/4 C4/3 D4/2 E4e'/1 r|G#3s/3 A3/2 B3/1 A3/2 G#3e'/3 r|A3s/5 B3/4 C4/3 D4/2 E4e'/1 r|C#4s/3 D4/2 E4/1 D4/2 C#4e'/3 r|D4s/5 E4/4 F4/3 G4/2 A4e'/1 G4/2|F4e/1 E4/2 D4/3 D#4/2|E4e/1 D4/2 C4/3 B3/4"
       + "|A3+C4+E4q/531 A3+C4+E4/531|A3+C4+E4q/531 A3+C4+E4/531|A3+D4+F4q/521 A3+D4+F4/521|A3+C4+E4q/531 A3+C4+E4/531|A3+D4+E4q/521 A3+D4+E4/521|A3+C4+E4q/531 A3+C4+E4/531|A3+D4+E4q/521 A3+D4+E4/521|A3+C4+E4q/531 A3+C4+E4/531"
-      + "|A3+D4+F4q/521 A3+D4+F4/521|A3+C4+E4q/531 A3+C4+E4/531|A3+D4+F4q/521 A3+D4+F4/521|E3s/1 D3/2 C3/3 B2/4 A2e/5 r|A3+E4h/51",
+      + "|A3+D4+F4q/521 A3+D4+F4/521|A3+C4+E4q/531 A3+C4+E4/531|A3+D4+F4q/521 A3+D4+F4/521|E3s/1 D3/2 C3/3 B2/4 A2e'/5 r|A3+E4h/51",
   },
   {
     id: "sonatina", title: "Sonatina in C, first movement", by: "Muzio Clementi", level: 4, about: "Op. 36 No. 1. The whole movement, with each half once", bpm: 144,
@@ -56,7 +57,7 @@ export const harder: Text[] = [
       + "|C3q/2 r rh|B2e/5 G3/1 D3/3 G3/1 B2/5 G3/1 D3/3 G3/1|C3q/5 r rh|D3e/4 G3/1 F3/2 G3/1 D3/4 G3/1 F3/2 G3/1|E3q/3 r rh|F3q/2 r F3/2 r|G3q/1 r G2/5 r|C2e/5 E2/4 G2/2 C3/1 C2q/5 r",
   },
   {
-    id: "moonlight", title: "Moonlight Sonata, the beginning", by: "Ludwig van Beethoven", level: 4, about: "The first 9 bars of the first movement", bpm: 54, key: "C#m", pedal: true,
+    id: "moonlight", title: "Moonlight Sonata, the beginning", by: "Ludwig van Beethoven", level: 4, about: "The first 9 bars of the first movement", bpm: 54, key: "C#m", pedal: true, dynamics: "pp",
     right: [
       "R|R|R|R|rh rq G#4e./5 G#4s/5|G#4h./5 G#4e./5 G#4s/5|G#4h/5 A4/5|G#4h/5 F#4q/4 B4/5|E4q/3 r rh",
       [
@@ -96,7 +97,7 @@ export const harderUnit = (song: (id: string) => Score): Unit => ({
         { do: "say", title: "Below low C", text: "B hangs under the second short line. A is on the third, and G hangs under it. F is on the fourth, and E hangs under it.", sheet: { left: "C2q B1 A1 r|G1 F1 E1 r" }, names: true, light: ["B1", "A1", "F1", "E1"] },
         { do: "play", music: { left: "C2h B1|A1 G1|F1 E1|B1 E1" }, view: "sheet", title: "Read them once", text: "Down from low C, one white key at a time. Then a jump back up." },
         { do: "play", music: { left: "B1+B2q/51 A3+C4+F#4+A4/5421 G3+B3+D#4+F#4/5321 G3+B3+E4/531|A3+C4+E4q/531 A2/5 E3+F#3+C4/541 B2+E3+B3/521", key: "Em", pedal: true }, view: "sheet", title: "From far below", text: "The pedal holds the low keys while your hand moves up. Look at the next chord before you go. If a chord is too wide, roll it from the lowest key." },
-        { do: "play", music: { right: "E3+F#3+B3+E4h/1245 D#3+F#3+B3+D#4/1245|E3+G3+B3+E4w/1235", left: "B1+B2h/51 B1+F#2+B2/521|E1+E2w/51", key: "Em" }, view: "sheet", title: "The last three chords", text: "The right hand goes far down here. Soft, and all keys at once." },
+        { do: "play", music: { right: "E3+F#3+B3+E4h/1235 D#3+F#3+B3+D#4/1235|E3+G3+B3+E4w/1235", left: "B1+B2h/51 B1+F#2+B2/521|E1+E2w/51", key: "Em" }, view: "sheet", title: "The last three chords", text: "The right hand goes far down here. Soft, and all keys at once." },
         { do: "play", music: { right: "C4t/1 D4/2 E4/3 C4q/1 C4t/1 D4/2 E4/3 C4q/1", left: "C3e/5 G3/1 C3q/5 C3e/5 G3/1 C3q/5" }, view: "sheet", title: "Three over two", text: "Press both hands together. Then play right, left, right. The left note falls between the second and third right notes." },
         { do: "learn", music: song("chopin-prelude"), parts: [[14, 17], [18, 20], [21, 26]], speeds: [0.6, 0.8], intro: "The second half. It grows until the high C, and then it fades. In bar 18, three right hand notes meet two on the left. Three ornaments, which are quick extra notes, are left out." },
         { do: "play", music: song("chopin-prelude"), once: true, view: "sheet", title: "The whole Prelude", text: "From the first note to the last, without a hurry." },

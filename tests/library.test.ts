@@ -115,7 +115,8 @@ const sources: Record<string, { from: string; notes: string; moved: number }> = 
   entertainer: { from: abc("colinhume.com/ABC.txt/0436"), moved: 0, notes: "D4 D#4 E4 C5 E4 C5 E4 C5 C5 D5 D#5 E5 C5 D5 E5 B4 D5 C5" },
   "turkish-march": { from: mutopia("MozartWA/KV331/KV331_3_RondoAllaTurca/KV331_3_RondoAllaTurca-lys/KV331_3_RondoAllaTurcaNotes.ly"), moved: 0, notes: "B4 A4 G#4 A4 C5 D5 C5 B4 C5 E5 F5 E5 D#5 E5 B5 A5 G#5 A5 B5 A5 G#5 A5 C6" },
   spring: { from: mutopia("VivaldiA/O8/spring/spring-lys/spring1a.ly"), moved: -4, notes: "E5 G#5 G#5 G#5 F#5 E5 B5 B5 A5 G#5 G#5 G#5 F#5 E5 B5 B5 A5 G#5 A5 B5 A5 G#5 F#5 D#5 B4 E5" },
-  "o-holy-night": { from: mutopia("AdamA/minuit_chretiens/minuit_chretiens.ly"), moved: 0, notes: "E4 E4 G4 G4 G4 A4 A4 F4 A4 C5 G4 G4 E4 D4 C4 E4 F4 G4 F4 D4 C4" },
+  // The English words need a note more at the start than the French ones: "O ho-ly night".
+  "o-holy-night": { from: mutopia("AdamA/minuit_chretiens/minuit_chretiens.ly"), moved: 0, notes: "E4 E4 E4 G4 G4 A4 A4 F4 A4 C5 G4 G4 E4 D4 C4 E4 F4 G4 F4 D4 C4" },
   brindisi: { from: mutopia("VerdiG/Traviata_02/Traviata_02.ly"), moved: -3, notes: "F4 D5 F4 D5 D5 F4 D5 D5 C#5 D5 F5 Eb5 D5 C5 C5 B4 C5 D5" },
   "mozart-theme": { from: mutopia("MozartWA/KV331/KV331_1_1_tema/KV331_1_1_tema.ly"), moved: -2, notes: "C#5 D5 C#5 E5 E5 B4 C#5 B4 D5 D5 A4 A4 B4 B4 C#5 E5 D5 C#5 B4" },
 };
