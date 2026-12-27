@@ -69,13 +69,13 @@ export const units: Unit[] = [
           { do: "ends", end: "high", title: "Now the highest one", text: "All the way to the right. On the right, notes are high." },
           { do: "ask", title: "Which way do notes get higher?", text: "Press a key on the side you mean.", answers: ["To the left", "To the right"], right: 1, why: "Right is higher, left is lower. Always." },
           { do: "say", title: "The lowest key opens the menu", text: "While you play, the very first key on the left pauses the lesson. From there you can go back, skip, or stop." },
-          { do: "say", title: "When you are lost", text: "Click I'm lost, or find it in that menu. OddKeys then explains it another way and makes it smaller. Nobody counts how often." },
+          { do: "say", title: "When you are lost", text: "The same menu has I'm lost. You can also click it on the screen. OddKeys then explains it another way and makes it smaller. Nobody counts how often." },
         ],
       },
       {
         id: "black-keys", title: "Groups of two and three", about: "The map that is printed on every piano", minutes: 2,
         steps: [
-          { do: "say", title: "Look at the black keys", text: "They come in groups: two, three, two, three. That pattern tells you where you are.", light: ["C#4", "D#4", "F#4", "G#4", "A#4"] },
+          { do: "say", title: "Look at the black keys", text: "They come in groups: two, three, two, three. That pattern tells you where you are. The single one at the far left is cut off.", light: ["C#4", "D#4", "F#4", "G#4", "A#4"] },
           { do: "find", group: 2, count: 4, title: "Find groups of two", text: "Press both black keys of a group at once. Then find another group.", help: true },
           { do: "find", group: 3, count: 4, title: "Now groups of three", text: "All three at once, in four different places.", help: true },
           { do: "find", group: 2, count: 3, title: "Two again, without the lights", text: "Three different groups of two." },
@@ -88,7 +88,7 @@ export const units: Unit[] = [
           { do: "say", picture: "sit", title: "Move the bench", text: "Sit in front of the middle of the keys, on the front half of the bench. Put your feet flat on the floor. Your elbows are level with the keys, or a little higher. Sit far enough back that they hang freely." },
           { do: "say", title: "Let your shoulders fall", text: "Lift them, hold, and drop them. Raised shoulders, a tight jaw, or a stiff thumb are signs of tension. Breathe out and let go." },
           { do: "say", title: "Pain is a stop sign", text: "If anything hurts, tingles, or goes numb, stop for today. If it stays or comes back, see a doctor." },
-          { do: "press", keys: "E4/3 E4/3 E4/3", hand: "r", once: true, title: "Heavy arm, soft wrist", heed: "Right hand, middle finger. Let the arm sink in, then let the wrist float up.", text: "Let your right arm sink into the key with your middle finger, three times. Then let the wrist float up." },
+          { do: "press", keys: "E4/3 E4/3 E4/3", hand: "r", once: true, title: "Heavy arm, soft wrist", heed: "Right hand, middle finger, on the lit key. Let the arm sink in, then let the wrist float up.", text: "Find the lit key, just right of two black keys. Let your right arm sink into it with your middle finger, three times. Then let the wrist float up." },
         ],
       },
       {
@@ -106,8 +106,8 @@ export const units: Unit[] = [
         id: "find-c", title: "Find every C", about: "The key you will always find first", minutes: 3,
         steps: [
           { do: "say", title: "This is C", text: "C is the white key just to the left of a group of two black keys.", light: ["C4"] },
-          { do: "press", keys: "C4", once: true, title: "Press this C", text: "It is called middle C, because it is near the middle of the piano." },
-          { do: "find", letter: "C", count: 8, title: "Find all 8 of them", text: "Left of every group of two. For the far ones, move your body along instead of stretching.", help: true },
+          { do: "press", keys: "C4", once: true, title: "Press this C", heed: "This one is called middle C.", text: "It is called middle C, because it is near the middle of the piano." },
+          { do: "find", letter: "C", count: 8, title: "Find all 8 of them", text: "Left of every group of two. The very last key on the right is a C, too. For the far ones, move your body along instead of stretching.", help: true },
           { do: "find", letter: "C", count: 5, title: "Now without help", text: "Any 5 different Cs. Look for the two black keys." },
           { do: "press", keys: "C4", dark: true, title: "Where was middle C?", text: "With 88 keys it is the fourth C from the left. The keys light up if you need them." },
         ],
@@ -115,7 +115,7 @@ export const units: Unit[] = [
       {
         id: "cde", title: "C, D, and E", about: "The neighbors around the two black keys", minutes: 4,
         steps: [
-          { do: "press", keys: "C4 D4 E4", title: "Three keys around two", text: "Any finger is fine for now. C is left of the two black keys, D between them, and E right of them." },
+          { do: "press", keys: "C4 D4 E4", title: "Three keys around two", heed: "C is left of the two black keys, D between them, and E right of them.", text: "Any finger is fine for now. C is left of the two black keys, D between them, and E right of them." },
           { do: "press", keys: "E4 D4 C4 D4 E4 C4", title: "Back and forth", text: "Say the letters out loud while you play. It helps more than you think." },
           { do: "find", letter: "D", count: 4, title: "Find 4 Ds", text: "D sits between the two black keys." },
           { do: "find", letter: "E", count: 4, title: "Find 4 Es", text: "E is right of the two black keys." },
@@ -125,7 +125,7 @@ export const units: Unit[] = [
       {
         id: "fgab", title: "F, G, A, and B", about: "The neighbors around the three black keys", minutes: 6,
         steps: [
-          { do: "press", keys: "F4 G4 A4 B4", title: "Four keys around three", text: "Any finger again. F is left of the three black keys. Then come G and A, and B is right of them." },
+          { do: "press", keys: "F4 G4 A4 B4", title: "Four keys around three", heed: "F is left of the three black keys, and B is right of them.", text: "Any finger again. F is left of the three black keys. Then come G and A, and B is right of them." },
           { do: "press", keys: "B4 A4 G4 F4 G4 A4 B4", title: "Down and up again", text: "Say the letters. After G the alphabet starts over with A." },
           { do: "find", letter: "F", count: 4, title: "Find 4 Fs", text: "Left of the group of three." },
           { do: "find", letter: "B", count: 4, title: "Find 4 Bs", text: "Right of the group of three." },
@@ -137,7 +137,7 @@ export const units: Unit[] = [
       {
         id: "all-letters", title: "All seven letters", about: "A to G, everywhere", minutes: 5,
         steps: [
-          { do: "press", keys: "C4 D4 E4 F4 G4 A4 B4 C5", title: "Walk from C to C", text: "One finger is enough. Which finger goes where comes in the next part. From one C to the next is called an octave." },
+          { do: "press", keys: "C4 D4 E4 F4 G4 A4 B4 C5", title: "Walk from C to C", heed: "From one C to the next is an octave.", text: "One finger is enough. Which finger goes where comes in the next part. From one C to the next is called an octave." },
           { do: "ask", title: "Which letter comes after G?", answers: ["H", "A", "C"], right: 1, why: "There are only seven letters: A, B, C, D, E, F, G." },
           { do: "letters", pool: "C D E F G A B", count: 14, title: "Any letter now", text: "Look for the black keys first, then the letter." },
         ],
@@ -153,8 +153,8 @@ export const units: Unit[] = [
           { do: "say", picture: "curve", title: "Let one arm hang", text: "Look at the hand. The fingers are slightly curved, without any effort. Bring exactly that hand to the keys. Keep your nails short, so that the fingertips can touch them." },
           { do: "say", title: "Does your arm fall?", text: "Rest one forearm on the other hand. Now take that hand away. A loose arm drops at once. If it stays up, it was tense." },
           { do: "say", title: "Make an O", text: "Touch your thumb with each fingertip, one after the other. The fingertip stays round and doesn't cave in." },
-          { do: "press", keys: "E4/3 E4/3 E4/3", hand: "r", once: true, title: "How little is enough?", heed: "Right middle finger on E. Hold it with as little force as you can.", text: "Put your right middle finger on E. Press the key and hold it. Now relax until it nearly comes up. That little force is enough." },
-          { do: "press", keys: "C4/1 D4/2 C4/1 D4/2", hand: "r", once: true, title: "The thumb lies on its side", text: "Right thumb on C, pointer finger on D. Play them in turn. The thumb touches the key beside its nail, and it stays loose." },
+          { do: "press", keys: "E4/3 E4/3 E4/3", hand: "r", once: true, title: "How little is enough?", heed: "Right middle finger on E. Hold it with as little force as you can.", text: "Put your right middle finger on the E right of middle C. Press the key and hold it. Now relax until it nearly comes up. That little force is enough." },
+          { do: "press", keys: "C4/1 D4/2 C4/1 D4/2", hand: "r", once: true, title: "The thumb lies on its side", heed: "Right thumb on middle C. It touches the key beside its nail.", text: "Right thumb on middle C, pointer finger on D. Play them in turn. The thumb touches the key beside its nail, and it stays loose." },
         ],
       },
       {
@@ -182,8 +182,8 @@ export const units: Unit[] = [
       {
         id: "steps-skips", title: "Steps and skips", about: "How tunes move", minutes: 7,
         steps: [
-          { do: "press", keys: "C4/1 D4/2 E4/3 F4/4 G4/5", hand: "r", title: "These are steps", text: "From one white key to the next one." },
-          { do: "press", keys: "C4/1 E4/3 G4/5 E4/3 C4/1", hand: "r", title: "These are skips", text: "One key is left out in between." },
+          { do: "press", keys: "C4/1 D4/2 E4/3 F4/4 G4/5", hand: "r", title: "These are steps", heed: "These are steps, from one white key to the next.", text: "From one white key to the next one." },
+          { do: "press", keys: "C4/1 E4/3 G4/5 E4/3 C4/1", hand: "r", title: "These are skips", heed: "These are skips. One key is left out.", text: "One key is left out in between." },
           { do: "ask", title: "Step or skip?", text: "Listen, then choose.", answers: ["A step", "A skip"], right: 1, why: "It left one key out.", play: { right: "C4h E4h" } },
           { do: "ask", title: "And this one?", text: "Listen, then choose.", answers: ["A step", "A skip"], right: 0, why: "They are neighbors.", play: { right: "F4h G4h" } },
           { do: "ask", title: "One more", text: "Listen, then choose.", answers: ["A step", "A skip"], right: 1, why: "E and G. The F between them is left out.", play: { right: "E4h G4h" } },
@@ -238,9 +238,9 @@ export const units: Unit[] = [
         steps: [
           { do: "say", title: "Quick looks are fine", text: "Everyone looks down sometimes. But when your fingers know the way, your eyes are free for the music." },
           { do: "say", title: "Black keys have names, too", text: "Sharp means the very next key to the right, written ♯. The black key right of C is C sharp. The one right of D is D sharp.", light: ["C#4", "D#4"] },
-          { do: "press", keys: "C#4/2 D#4/3 D4/2", hand: "r", title: "Feel the group of two", heed: "Press the two black keys with fingers 2 and 3. Then play D with finger 2.", text: "Look first. Press the two black keys with fingers 2 and 3. Then slide finger 2 down to D, between them." },
-          { do: "press", keys: "D4/2 C4/1 E4/3 D4/2", hand: "r", dark: true, title: "Now look up", text: "Put finger 2 on D. The thumb is then on C, and finger 3 on E. Look up, and play D, C, E, D." },
-          { do: "press", keys: "C4/1 G4/5 E4/3 C4/1 F4/4 D4/2", hand: "r", dark: true, title: "Keep your hand on the five keys", text: "Play C, G, E, C, F, D. One finger for each key, without looking down." },
+          { do: "press", keys: "C#4/2 D#4/3 D4/2", hand: "r", title: "Feel the group of two", heed: "Press the two black keys with fingers 2 and 3. Then play D with finger 2.", text: "Look first. Press the two black keys with fingers 2 and 3. Then let finger 2 drop onto D, the white key between them." },
+          { do: "press", keys: "D4/2 C4/1 E4/3 D4/2", hand: "r", dark: true, title: "Now look up", heed: "Finger 2 on D. Now look up, and play.", text: "Put finger 2 on D. The thumb is then on C, and finger 3 on E. Look up, and play D, C, E, D." },
+          { do: "press", keys: "C4/1 G4/5 E4/3 C4/1 F4/4 D4/2", hand: "r", dark: true, title: "Keep your hand on the five keys", heed: "Eyes up. One finger for each key.", text: "Play C, G, E, C, F, D. One finger for each key, without looking down." },
           { do: "play", music: song("mary"), bars: [1, 4], view: "falling", title: "Mary, with your eyes up", text: "Keep your eyes on the screen. Your fingers know these keys." },
         ],
       },
@@ -283,7 +283,7 @@ export const units: Unit[] = [
         steps: [
           { do: "press", keys: "G4/1 A4/2 B4/3", hand: "r", title: "Thumb on G", text: "The same three fingers, on new keys. G, A, and B are around the group of three." },
           { do: "play", music: { right: "B4h/3 A4/2|G4w/1|B4h/3 A4/2|G4w/1|G4q/1 G4 G4 G4|A4/2 A4 A4 A4|B4h/3 A4/2|G4w/1" }, help: "lit", view: "falling", title: "Hot Cross Buns on G", text: "It is the same tune, only higher. Your hand can play it from many places." },
-          { do: "press", keys: "D4/1 E4/2 F#4/3", hand: "r", title: "Thumb on D", heed: "Finger 3 goes on F sharp, the black key right of F.", text: "Finger 3 needs a black key now: F sharp, just right of F. Move your whole hand a little toward the black keys. Don't stretch the finger." },
+          { do: "press", keys: "D4/1 E4/2 F#4/3", hand: "r", title: "Thumb on D", heed: "Finger 3 goes on F sharp, the black key right of F.", text: "From D the tune needs a black key to sound the same: F sharp, just right of F. Move your whole hand a little toward the black keys. Don't stretch the finger." },
           { do: "play", music: { right: "F#4h/3 E4/2|D4w/1|F#4h/3 E4/2|D4w/1" }, help: "lit", view: "falling", title: "And on D", text: "Only the first half." },
           { do: "say", title: "Move your hand on purpose", text: "Look where the thumb goes, then let the arm carry the hand. The fingers follow." },
         ],

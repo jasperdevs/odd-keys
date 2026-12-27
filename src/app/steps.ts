@@ -264,6 +264,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         if (hands.length) stage.closeup.hold(hands[i], light.hand);
         if (moves && !step.dark) stage.tell(moveTo(lights[i - 1], light, light.hand!, pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))));
         await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: /[A-G]b/.test(step.keys), aloud: alone ? undefined : `${pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))}${(i === 0 || moves) && light.finger ? `, finger ${light.finger}` : ""}` });
+        // The next one must not stand beside the answer to the last one.
         stage.tell("");
       }
       stage.count(lights.length, lights.length);
@@ -308,6 +309,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         if (!step.help) notice(letter.length > 1 ? ["letter", "black"] : ["letter"], well, { item: `letter:${letter}`, instead: went.instead === null ? undefined : `letter:${letterOf(went.instead, flat)}`, slow: isSlow(now() - asked) });
         stage.tell(yes(), "good");
         await breathe(scope, well);
+        stage.tell("");
       }
       if (step.check) went.well = passed(deck.asked);
       return;
@@ -340,6 +342,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         stage.tell(where ? `${pretty(name)} is ${where}.` : `${yes()} ${pretty(name)}.`, "good");
         if (where) await scope.wait(900 * settings.pace);
         await breathe(scope, well);
+        stage.tell("");
       }
       if (step.check) went.well = passed(deck.asked);
       save();
@@ -370,6 +373,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         if (clean) well++; else went.missed.push(step.kind);
         stage.tell(card.why, "good");
         await breathe(scope, clean);
+        stage.tell("");
       }
       went.well = went.missed.length <= 1;
       return;
@@ -391,6 +395,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         if (clean) well++; else went.missed.push("line");
         stage.tell(clean ? yes() : "Good. Here is another one.", "good");
         await breathe(scope, clean);
+        stage.tell("");
       }
       went.well = went.missed.length <= 1;
       save();
@@ -422,6 +427,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         if (!well) went.missed.push(name);
         stage.tell(yes(), "good");
         await breathe(scope, well);
+        stage.tell("");
       }
       went.well = step.check ? passed(deck.asked) : !went.missed.length;
       return;

@@ -88,7 +88,8 @@ export const reading: Unit = {
         { do: "play", music: { right: "C4q/1 D4/2 E4/3 F4/4|G4/5 F4/4 E4/3 D4/2" }, help: "lit", names: true, view: "sheet", title: "Walk up and down", text: "Say each letter when you press it." },
         { do: "notes", pool: "C4 E4 G4", count: 9, times: 3, title: "Three on lines", text: "C, E, and G all sit on a line." },
         { do: "notes", pool: "D4 F4", count: 6, times: 3, title: "Two beside lines", text: "D is under the staff. F is in the first space." },
-        { do: "notes", pool: "C4 D4 E4 F4 G4", count: 15, times: 3, title: "All five", text: "Not sure? Find G or C first, then count the steps." },
+        { do: "notes", pool: "C4 D4 E4 F4 G4", count: 10, times: 2, title: "All five", text: "Not sure? Find G or C first, then count the steps." },
+        { do: "play", music: { right: "E4q/3 D4/2 C4/1 D4/2|E4/3 E4 E4 E4|F4/4 F4 E4/3 E4|D4/2 D4 C4/1 C4" }, view: "sheet", title: "All five, as a tune", text: "No letters now. Take your time with each note." },
       ],
     },
     {
@@ -106,10 +107,10 @@ export const reading: Unit = {
     {
       id: "note-lengths", title: "One beat, two beats", about: "Quarter notes and half notes", minutes: 5,
       steps: [
-        { do: "say", title: "The shape says how long", text: "You know long and short notes from your first songs. On the page, a filled note is 1 beat, a quarter note. The thin line on it is its stem.", sheet: { right: "C4q C4 C4 C4" } },
+        { do: "say", title: "The shape says how long", text: "You know long and short notes from your first songs. On the page, a filled note is 1 beat, a quarter note. The thin line on it is its stem. It can point up or down and means the same.", sheet: { right: "C4q C4 C4 C4" } },
         { do: "say", title: "Hollow is longer", text: "A hollow note with a stem is 2 beats, a half note. Press it once and hold it.", sheet: { right: "C4h C4" } },
         { do: "sort", kind: "length", answers: ["1 beat", "2 beats"], count: 8, title: "How long?", text: "Filled is 1. Hollow is 2." },
-        { do: "beat", anyKey: true, music: { right: "C4q C4 C4 C4|C4h C4|C4q C4 C4h|C4q C4 C4h", bpm: 70 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "Press any one key. Count: 1, 2, 3, 4." },
+        { do: "beat", anyKey: true, music: { right: "C4q C4 C4 C4|C4h C4|C4q C4 C4h|C4q C4 C4h", bpm: 70 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "Press any one key with your left hand, so it plays again, too. Count: 1, 2, 3, 4." },
         { do: "play", music: odeLine, view: "sheet", title: "Ode to Joy, on the page", text: "First without the beat. The last note is hollow, so hold it." },
         { do: "beat", music: odeLine, speed: 0.6, view: "sheet", title: "Notes and rhythm", text: "The same four bars with the beat. Hold the hollow note for 2." },
       ],
@@ -118,9 +119,9 @@ export const reading: Unit = {
       id: "whole-notes", title: "Four beats, and the bar", about: "Whole notes and 4/4", minutes: 6,
       steps: [
         { do: "say", title: "Hollow, without a stem", text: "That is a whole note. Press on 1, count to 4, and let go on the next 1.", sheet: { right: "G4w" } },
-        { do: "say", title: "Bars", text: "The upright lines mark off the bars. Each bar here has 4 beats. The small number above a line counts the bars.", sheet: { right: "C4q D4 E4 F4|G4h G4|C4w" } },
+        { do: "say", title: "Bars", text: "The upright lines mark off the bars. Each bar here has 4 beats. The small number above a line counts the bars. A thick line marks the end.", sheet: { right: "C4q D4 E4 F4|G4h G4|C4w" } },
         { do: "say", title: "The sign 4/4", text: "It stands at the beginning. The upper 4 means 4 beats in each bar. The lower 4 means that a quarter note is 1 beat.", sheet: { right: "C4q D4 E4 F4|G4h G4|C4w" } },
-        { do: "sort", kind: "lengths", answers: ["1 beat", "2 beats", "4 beats"], count: 9, title: "1, 2, or 4?", text: "Look for the stem and the color." },
+        { do: "sort", kind: "lengths", answers: ["1 beat", "2 beats", "4 beats"], count: 9, title: "1, 2, or 4?", text: "Look for the stem. Then look if it is filled or hollow." },
         { do: "beat", anyKey: true, music: { right: "C4q C4 C4 C4|C4h C4|C4w|C4q C4 C4h", bpm: 70 }, speed: 1, view: "sheet", title: "Only the rhythm", text: "Any one key. Hold the whole note for all 4 beats." },
         { do: "play", music: song("hot-cross-buns"), view: "sheet", title: "Hot Cross Buns, on the page", text: "It has all three lengths. First without the beat." },
         { do: "beat", music: song("hot-cross-buns"), speed: 0.6, view: "sheet", title: "Notes and rhythm", text: "Now with the beat. Hold each whole note for all 4 beats." },
@@ -154,7 +155,7 @@ export const reading: Unit = {
       id: "first-rests", title: "Silence has signs, too", about: "Rests", minutes: 3,
       steps: [
         { do: "say", title: "One beat of silence", text: "The zigzag is a quarter rest. Lift your finger and count that beat.", sheet: { right: "C4q r C4 r" } },
-        { do: "beat", anyKey: true, music: { right: "C4q r C4 r|C4q C4 C4 r|C4q r C4 C4|C4w", bpm: 70 }, speed: 1, view: "sheet", title: "Play and wait", text: "Any one key. Say the word rest in every gap." },
+        { do: "beat", anyKey: true, music: { right: "C4q r C4 r|C4q C4 C4 r|C4q r C4 C4|C4w", bpm: 70 }, speed: 1, view: "sheet", title: "Play and wait", text: "Any one key, with your left hand. Say the word rest in every gap." },
         { do: "say", title: "Two beats, and a whole bar", text: "The small block that sits on a line is 2 beats of rest. The one that hangs from a line is a whole bar.", sheet: { right: "C4h rh|R" } },
         { do: "beat", music: { right: "C4q/1 D4/2 E4/3 r|E4/3 D4/2 C4/1 r|C4h/1 rh|C4w/1", bpm: 70 }, speed: 0.85, view: "sheet", title: "Notes and rests", text: "Only C, D, and E." },
       ],
@@ -185,8 +186,8 @@ export const reading: Unit = {
     {
       id: "jingle-first", title: "Jingle Bells", about: "With one hand", minutes: 14, song: "jingle-first",
       steps: [
-        { do: "listen", music: song("jingle-first"), title: "Jingle Bells", text: "The part everyone sings. Two spots are a little simpler here, and the real rhythm comes later." },
-        { do: "press", keys: "E4/3 G4/5 C4/1 D4/2 E4/3", hand: "r", title: "One wide move", text: "From G all the way down to C, from the little finger to the thumb." },
+        { do: "listen", music: song("jingle-first"), title: "Jingle Bells", text: "The part everyone sings. A few spots are a little simpler here, and the real rhythm comes later." },
+        { do: "press", keys: "E4/3 G4/5 C4/1 D4/2 E4/3", hand: "r", title: "One wide move", heed: "From G down to C, from the little finger to the thumb.", text: "From G all the way down to C, from the little finger to the thumb." },
         { do: "play", music: song("jingle-first"), bars: [1, 4], view: "sheet", title: "Three Es, three Es", text: "Then a skip up to G, and the wide move down to C." },
         { do: "play", music: song("jingle-first"), bars: [5, 6], view: "sheet", title: "Then the note F", text: "Five times F, in the first space. Then one step down to E." },
         { do: "play", music: song("jingle-first"), bars: [7, 8], view: "sheet", title: "And two more bars", text: "The last move is wider than a skip. It goes from D up to G, for your little finger." },

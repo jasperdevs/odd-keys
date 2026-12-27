@@ -21,7 +21,7 @@ export function cardOf(kind: Sorting): Card {
     default: {
       const beats = some(kind === "length" ? [1, 2] : [1, 2, 4]);
       const name = nameAt(between(2, 5));
-      return { sheet: { right: `${name}${beats === 1 ? "q" : beats === 2 ? "h" : "w"}`, time: [beats, 4] }, right: beats === 1 ? 0 : beats === 2 ? 1 : 2, why: beats === 1 ? "Black with a stem is 1 beat." : beats === 2 ? "Hollow with a stem is 2 beats." : "Hollow without a stem is 4 beats." };
+      return { sheet: { right: `${name}${beats === 1 ? "q" : beats === 2 ? "h" : "w"}`, time: [beats, 4] }, right: beats === 1 ? 0 : beats === 2 ? 1 : 2, why: beats === 1 ? "Filled with a stem is 1 beat." : beats === 2 ? "Hollow with a stem is 2 beats." : "Hollow without a stem is 4 beats." };
     }
   }
 }

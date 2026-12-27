@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { handAt, moveTo } from "../src/app/hand.ts";
 import { midiOf, pick } from "../src/app/score.ts";
-import { placesOf } from "../src/app/place.ts";
+import { forget, known, placesOf, saw } from "../src/app/place.ts";
 import { songs } from "../src/content/songs.ts";
 import { lessons } from "../src/content/course.ts";
 
@@ -55,4 +55,18 @@ test("no finger lies where the hand can't reach, in any song", () => {
 });
 test("when the hands take turns, each has its own fingers", () => {
   for (const { id, steps } of lessons) for (const step of steps) if (step.do === "press" && /\/\d/.test(step.keys) && !step.hand && !(step.together && step.keys.split(" ").length === 2)) assert.ok(step.split, `${id}: ${step.title}`);
+});
+test("two keys at once, one for each hand, name the lower one first, so that both hands are drawn", () => {
+  for (const { id, steps } of lessons) for (const step of steps) if (step.do === "press" && step.together && !step.hand && /\/\d/.test(step.keys) && notes(step.keys).length === 2) { const [low, high] = notes(step.keys); assert.ok(low.midi < high.midi, `${id}: ${step.title}`); }
+});
+test("the screen with the hands doesn't come again only because another finger isn't needed", () => {
+  const at = (...fingers: (number | null)[]) => [{ side: "r" as const, fingers, first: [3], key: 64 }];
+  forget();
+  assert.ok(!known(at(60, 62, 64, null, 67)));
+  saw(at(60, 62, 64, null, 67));
+  assert.ok(known(at(60, 62, 64, 65, 67)));
+  saw(at(60, 62, 64, 65, 67));
+  assert.ok(known(at(60, 62, 64, null, 67)));
+  assert.ok(!known(at(67, 69, 71, 72, 74)) && !known(at(60, 62, 64, 66, 67)));
+  forget();
 });

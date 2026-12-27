@@ -27,9 +27,10 @@ export function placeText(places: Place[], flat = false): string {
     return `${side === "r" ? "Right" : "Left"} hand: ${ends.map(say).filter(Boolean).join(", ")}. ${names[start - 1]} starts.`;
   }).join(" ");
 }
-let shown = "";
-const mark = (places: Place[]) => places.map(({ side, fingers }) => `${side}${fingers.join()}`);
+const shown = new Map<Hand, Fingers>();
+/** A finger that isn't needed says nothing. So a hand is where it was if all fingers that are known both times lie on the same keys. */
+const same = (one: Fingers, other: Fingers) => { const both = one.map((midi, i) => [midi, other[i]]).filter(([a, b]) => a !== null && b !== null); return both.length > 1 && both.every(([a, b]) => a === b); };
 /** Whether every hand is still where it was shown last. */
-export const known = (places: Place[]) => mark(places).every((one) => shown.split("|").includes(one));
-export const saw = (places: Place[]) => { const own = mark(places), rest = shown.split("|").filter((one) => one && !own.some((two) => two[0] === one[0])); shown = [...rest, ...own].join("|"); };
-export const forget = () => { shown = ""; };
+export const known = (places: Place[]) => places.every(({ side, fingers }) => shown.has(side) && same(fingers, shown.get(side)!));
+export const saw = (places: Place[]) => { for (const { side, fingers } of places) { const before = shown.get(side); shown.set(side, before && same(fingers, before) ? fingers.map((midi, i) => midi ?? before[i]) as Fingers : fingers); } };
+export const forget = () => shown.clear();
