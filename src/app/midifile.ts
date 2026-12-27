@@ -8,6 +8,7 @@ export function openMidi(data: ArrayBuffer, title: string): Saved {
   const word = (at: number) => String.fromCharCode(...new Uint8Array(data, at, 4));
   if (data.byteLength < 14 || word(0) !== "MThd") throw new Error("This is not a MIDI file.");
   const division = view.getUint16(12);
+  if (!division) throw new Error("This MIDI file is damaged. Download it again.");
   if (division & 0x8000) throw new Error("This MIDI file counts in film frames. OddKeys can't read those yet.");
   const tracks: { notes: { start: number; end: number; midi: number }[] }[] = [];
   let bpm = 0;
@@ -23,10 +24,12 @@ export function openMidi(data: ArrayBuffer, title: string): Saved {
     const notes: { start: number; end: number; midi: number }[] = [];
     const open = new Map<number, number>();
     let now = 0;
-    let status = 0;
+    let status = 0, running = 0;
     while (i < end) {
       now += number();
-      if (view.getUint8(i) & 0x80) status = view.getUint8(i++);
+      // A note may leave out its kind, also after a text or a tempo came between.
+      if (view.getUint8(i) & 0x80) status = view.getUint8(i++); else status = running;
+      if (status >= 0x80 && status < 0xf0) running = status;
       if (status === 0xff) {
         const type = view.getUint8(i++);
         const length = number();
@@ -39,11 +42,14 @@ export function openMidi(data: ArrayBuffer, title: string): Saved {
         const [a, b] = [view.getUint8(i++), view.getUint8(i++)];
         const type = status & 0xf0;
         if ((status & 15) === 9) continue; // drums
-        const was = open.get(a);
-        if ((type === 0x80 || type === 0x90) && was !== undefined) { notes.push({ start: was, end: now, midi: a }); open.delete(a); }
-        if (type === 0x90 && b) open.set(a, now);
+        // Each channel has its own keys: one hand can hold a key that the other one plays.
+        const key = (status & 15) * 128 + a, was = open.get(key);
+        if ((type === 0x80 || type === 0x90) && was !== undefined) { notes.push({ start: was, end: now, midi: a }); open.delete(key); }
+        if (type === 0x90 && b) open.set(key, now);
       }
     }
+    // A file can end before its last keys come up.
+    for (const [key, start] of open) notes.push({ start, end: now, midi: key % 128 });
     if (notes.length) tracks.push({ notes });
   }
   if (!tracks.length) throw new Error("There are no notes in this file.");

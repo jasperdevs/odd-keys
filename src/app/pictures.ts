@@ -12,19 +12,25 @@ const line = (d: string, width: number, color = "currentColor", more = "") => `<
 const over = (d: string, width: number) => line(d, width + 10, "var(--paper)") + line(d, width);
 const word = (x: number, y: number, text: string, size = 20, color = "currentColor") => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="600" fill="${color}">${text}</text>`;
 
+/** Melts the parts of a hand into one, so that there are no corners between the fingers and at the wrist. */
+const melt = `<filter id="melt" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="2.5"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -8.5"/></filter>`;
 /** The right hand from above. The left one is the same, mirrored, with its numbers turned back. */
 function hand(left: boolean): string {
-  const tips: [number, number][] = [[42, 150], [98, 62], [140, 42], [182, 58], [222, 100]];
-  const roots: [number, number][] = [[104, 224], [116, 172], [144, 166], [172, 172], [194, 190]];
-  const fingers = tips.map(([x, y], i) => line(`M${roots[i][0]} ${roots[i][1]}L${x} ${y}`, i ? 34 : 38)).join("");
-  const palm = `<path d="M100 168Q148 148 208 180Q216 232 192 268L190 312H124L120 272Q84 244 100 168Z" fill="currentColor"/>`;
+  const tips: [number, number][] = [[38, 158], [92, 58], [137, 36], [182, 52], [226, 100]];
+  const roots: [number, number][] = [[122, 254], [114, 182], [142, 176], [170, 180], [195, 198]];
+  const thin = [35, 32, 33, 32, 29], thick = [52, 29, 29, 29, 29];
+  const fingers = tips.map(([x, y], i) => {
+    const [a, b] = roots[i], long = Math.hypot(a - x, b - y), dx = (b - y) / long, dy = (x - a) / long, at = (px: number, py: number, half: number) => `${(px + dx * half).toFixed(1)} ${(py + dy * half).toFixed(1)}`;
+    return `<path d="M${at(a, b, thick[i] / 2)}L${at(x, y, thin[i] / 2)}A${thin[i] / 2} ${thin[i] / 2} 0 0 0 ${at(x, y, -thin[i] / 2)}L${at(a, b, -thick[i] / 2)}Z"/>`;
+  }).join("");
+  const palm = `<path d="M99 182Q142 158 190 178L208 200C211 226 206 248 199 266C193 284 192 304 192 330H118C118 306 114 288 101 268C93 246 95 214 99 182Z"/><path d="M74 192Q93 214 100 200L130 230L112 280Q104 268 84 246Z"/>`;
   const at = (x: number) => (left ? 280 - x : x);
-  return `<g${left ? "" : ' transform="translate(300 0)"'}><g${left ? ' transform="translate(280 0) scale(-1 1)"' : ""}>${fingers}${palm}</g>${tips.map(([x, y], i) => word(at(x), y + 8, String(i + 1), 24, "var(--paper)")).join("")}${word(at(156), 246, left ? "Left" : "Right", 22, "var(--paper)")}</g>`;
+  return `<g${left ? "" : ' transform="translate(300 0)"'}><g${left ? ' transform="translate(280 0) scale(-1 1)"' : ""} fill="currentColor" filter="url(#melt)">${fingers}${palm}</g>${tips.map(([x, y], i) => word(at(x), y + 8, String(i + 1), 24, "var(--paper)")).join("")}${word(at(156), 246, left ? "Left" : "Right", 22, "var(--paper)")}</g>`;
 }
 /** Two white keys from the side, with their front edge. */
 const keys = `<path d="M118 190h196v30H118z" fill="var(--quiet-over)"/><path d="M118 220h196v8H118z" fill="var(--quiet)"/>`;
 const drawings: Record<Picture, () => string> = {
-  fingers: () => `<svg viewBox="0 0 580 316">${hand(true)}${hand(false)}</svg>`,
+  fingers: () => `<svg viewBox="0 0 580 316">${melt}${hand(true)}${hand(false)}</svg>`,
   curve: () => `<svg viewBox="0 0 660 290">
     ${keys}
     <path d="M0 98L104 92Q150 66 196 74Q222 80 218 104Q210 122 176 126L112 140L0 146Z" fill="currentColor"/>

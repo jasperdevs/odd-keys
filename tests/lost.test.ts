@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { units } from "../src/content/course.ts";
 import { helpFor } from "../src/app/lost.ts";
+import { song } from "../src/content/songs.ts";
 import { moved, nextSpeed } from "../src/app/bits.ts";
 import { moveOn, newLine, openLevels, readingLevels } from "../src/app/ladder.ts";
 import { signs } from "../src/app/signs.ts";
@@ -66,5 +67,12 @@ test("every sign belongs to a lesson and is written correctly", () => {
   for (const { all } of signs) for (const one of all) {
     assert.ok(lessons.some((lesson) => lesson.id === one.lesson), one.name);
     assert.ok(read({ id: "sign", title: "", by: "", bpm: 60, ...one.sheet }).bars.length, one.name);
+  }
+});
+test("being lost again and again never makes the beat too slow to feel", () => {
+  for (const id of ["hot-cross-buns", "ode", "prelude"]) for (const step of [{ do: "beat", music: song(id), speed: 0.6, title: "" }, { do: "fix", music: song(id), bars: [1, 1], speed: 0.6, goal: 0.8, title: "" }] as Parameters<typeof helpFor>[0][]) {
+    let speed = 0.6;
+    for (let i = 0; i < 5; i++) { const last = helpFor("speed" in step ? { ...step, speed } as typeof step : step, null, 0, speed).at(-1)!; assert.ok("speed" in last); assert.ok(last.speed! <= speed); speed = last.speed!; }
+    assert.ok(speed >= 0.4 && speed <= 0.6, `${id}, ${step.do}: ${speed}`);
   }
 });

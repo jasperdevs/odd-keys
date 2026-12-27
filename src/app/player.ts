@@ -77,7 +77,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   // At the end comes something that was made only for you, from what went wrong lately.
   const free = ["warm-up", "for-you", "catch-up"].includes(lesson.id);
   const mine = free ? null : tailored(1, lesson)[0];
-  const steps = [...(first(lesson) ? hello() : []), ...stepsOf(lesson), ...(mine ? [mine] : [])];
+  const own = [...(first(lesson) ? hello() : []), ...stepsOf(lesson)], steps = [...own, ...(mine ? [mine] : [])];
   const began = Date.now(), had = progress.xp;
   let reached: number | null = null;
   const cheer = (level: number | null) => { if (level) { reached = level; party(24); } };
@@ -89,15 +89,17 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   const paused = progress.paused[lesson.id];
   const before = at > 0 && paused && new Date(paused).toLocaleDateString("sv") !== today() ? lastTime(steps, at) : null;
   if (before) { extra = [before]; at--; }
-  const keep = () => { progress.open[lesson.id] = at; progress.paused[lesson.id] = Date.now(); save(); };
+  const keep = () => { progress.open[lesson.id] = at; if (!free) progress.shaky[lesson.id] = [...shaky]; progress.paused[lesson.id] = Date.now(); save(); };
   let resume: Step | null = null;
   let rested = began;
   /** How often you were lost in each step. */
   const confused = new Map<number, number>();
   const tally = { all: 0, well: 0 };
   // Checks that don't work yet, also after help. As long as there are some, the lesson isn't done.
-  const shaky = new Set<string>();
-  const whole = steps.findLast((step): step is Extract<Step, { do: "beat" }> => step.do === "beat" && !step.anyKey);
+  const failed = at > 0 && !free ? progress.shaky[lesson.id] : null;
+  const shaky = new Set<string>(Array.isArray(failed) ? failed : []);
+  // What was made only for you says nothing about the song of this lesson.
+  const whole = own.findLast((step): step is Extract<Step, { do: "beat" }> => step.do === "beat" && !step.anyKey);
   // In the first lessons nothing is cut short, however well it goes.
   const surely = Object.keys(progress.lessons).length < 20 ? 0.9 : 1;
   top.name(lesson.title, unitOf(lesson.id)?.title ?? "");
@@ -190,7 +192,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       }
       if (chosen === "leave") { if (free) delete progress.open[lesson.id]; return "left"; }
       // Skipping means the whole exercise, with all its rounds.
-      if (chosen === "skip") { if (!over && "check" in step && step.check) shaky.add(step.do); if (!over && !free && step.do === "beat" && step.title === whole?.title) shaky.add("song"); if (extra.length || !over) at++; extra = []; }
+      if (chosen === "skip") { if (!over && "check" in step && step.check) shaky.add(step.do); const main = steps[at]; if ((extra.length || !over) && !free && main.do === "beat" && main.title === whole?.title) shaky.add("song"); if (extra.length || !over) at++; extra = []; }
       else if (chosen === "again" && over && !extra.length) at = Math.max(0, at - 1);
       else if (chosen === "back") { extra = []; at = Math.max(0, at - 1); }
       else if (chosen === "go" && !over && rest.do === "play" && "bars" in rest.music) {
@@ -204,16 +206,18 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
 
   top.progress(steps.length, steps.length);
   if (shaky.size && !free && !progress.lessons[lesson.id]) {
-    const chosen = await notYet(scope, lesson, shaky.has("song"), steps);
+    const chosen = await notYet(scope, lesson, shaky.has("song"), own);
     if (chosen !== "on") return chosen;
   }
   delete progress.open[lesson.id];
+  delete progress.shaky[lesson.id];
   delete progress.paused[lesson.id];
   delete progress.tried[lesson.id];
   const times = progress.lessons[lesson.id]?.times ?? 0;
   // Twice on one day is not the same as on two days.
   const again = times && new Date(progress.lessons[lesson.id].at).toLocaleDateString("sv") === today();
-  progress.lessons[lesson.id] = { at: Date.now(), times: again ? times : times + 1 };
+  // Whoever plays it again and doesn't know it any more gets it back tomorrow, not later than before.
+  progress.lessons[lesson.id] = { at: Date.now(), times: shaky.size ? 1 : again ? times : times + 1 };
   wentWell = !tally.all || tally.well / tally.all >= 0.5;
   progress.minutes += Math.min(60, Math.max(1, Math.round((Date.now() - began) / 60000)));
   save();
@@ -269,6 +273,7 @@ async function notYet(scope: Scope, lesson: Lesson, piece: boolean, steps: Step[
   const beat = steps.findLastIndex((step) => step.do === "beat");
   const from = piece ? Math.max(0, steps.slice(0, beat < 0 ? steps.length : beat).findLastIndex((step) => step.do === "play")) : Math.max(0, check - 1);
   progress.open[lesson.id] = from;
+  delete progress.shaky[lesson.id];
   progress.paused[lesson.id] = Date.now();
   save();
   stage.onMenu = null;
@@ -298,7 +303,8 @@ export function warmUp(): Lesson | null {
   const [title, text] = [["Feet flat, shoulders down", "Breathe out once before you start."], ["Loose wrists", "About level with your hands, not hanging and not raised."], ["Is your bench right?", "Elbows level with the keys, or a little higher."], ["Once it sounds, stop pressing", "Holding a key down needs hardly any force."], ["Let your jaw go loose", "Shoulders too. Tension often hides there."], ["Shake out your hands", "Let both arms hang, then bring that same loose hand to the keys."], ["Eyes up now and then", "Feel for the black keys. Your fingers find more than you think."], ["Does anything hurt?", "Then rest today. Playing through pain never helps."]][new Date().getDate() % 8];
   steps.push({ do: "say", title, text });
   // What was learned on the last days comes first, without help. One right answer on a new day is worth more than many on the same one.
-  const back = old.filter((lesson) => !lesson.song).sort((a, b) => progress.lessons[a.id].times - progress.lessons[b.id].times || progress.lessons[a.id].at - progress.lessons[b.id].at)
+  // After a long break there are more than fit in one day. Then the newest ones come first, because they fade fastest.
+  const back = old.filter((lesson) => !lesson.song).sort((a, b) => progress.lessons[a.id].times - progress.lessons[b.id].times || progress.lessons[b.id].at - progress.lessons[a.id].at)
     .map((lesson) => ({ lesson, check: checkOf(stepsOf(lesson)) })).filter(({ check }) => check).slice(0, effort().back - unsure.length);
   for (const lesson of unsure) steps.push({ ...checkOf(stepsOf(lesson)), from: lesson.id, title: "Do you know this?", text: `You started after ${lesson.title}. A quick look, without help.` } as Step);
   for (const { lesson, check } of back) steps.push({ ...check, from: lesson.id, title: "Still know it?", text: `From ${lesson.title}. First without help.` } as Step);
@@ -334,7 +340,15 @@ let wentWell = true;
 /** After a warm-up, what came back in it is known for longer. If it went badly, it comes back tomorrow. */
 export function refreshed(lesson: Lesson) {
   const practiced = new Set(lesson.steps.map((step) => step.do));
-  const covered = (one: Lesson) => (lesson.back?.includes(one.id) || (one.song ? one.song === lesson.song : one.steps.every((step) => step.do === "say" || step.do === "ask" || practiced.has(step.do)) && (!!checkOf(stepsOf(one)) || !one.steps.some((step) => step.do === "beat"))));
+  // The cards that really came. A lesson that wasn't asked about stays due, so that it gets its turn on another day.
+  const cards = new Set(lesson.steps.flatMap((step) => ("pool" in step ? step.pool.trim().split(/\s+/).map((item) => `${step.do}:${item}`) : [])));
+  const asked = (check: Step) => "pool" in check && check.do !== "lines" && check.pool.trim().split(/\s+/).every((item) => cards.has(`${check.do}:${item}`));
+  const covered = (one: Lesson): boolean => {
+    if (lesson.back?.includes(one.id)) return true;
+    if (one.song) return one.song === lesson.song;
+    const check = checkOf(stepsOf(one));
+    return check ? asked(check) : one.steps.every((step) => step.do === "say" || step.do === "ask" || practiced.has(step.do)) && !one.steps.some((step) => step.do === "beat");
+  };
   for (const one of lessons) if (due(one.id) && covered(one)) progress.lessons[one.id] = { at: Date.now(), times: wentWell ? progress.lessons[one.id].times + 1 : 1 };
   save();
 }

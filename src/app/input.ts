@@ -72,6 +72,8 @@ class Input {
       this.midi = await navigator.requestMIDIAccess();
       this.midi.addEventListener("statechange", () => this.look());
     }
+    // Whoever chooses the cable is done with Bluetooth, also when that is still looking for a piano that was turned off.
+    if (this.bluetooth && this.ports().length) { this.release(); this.bluetooth.close(); this.bluetooth = null; this.waiting = false; this.piano = ""; }
     this.look();
     return !!this.piano;
   }
@@ -82,14 +84,16 @@ class Input {
       return state === "granted" ? await this.cable() : false;
     } catch { return false; }
   }
+  /** Windows has an input of its own that isn't a piano, and so do virtual cables that nobody plays. */
+  private ports() { return [...this.midi!.inputs.values()].filter((port) => port.state === "connected" && !/through|wavetable/i.test(port.name ?? "")); }
   private look() {
-    // Windows has an input of its own that isn't a piano, and so do virtual cables that nobody plays.
-    const inputs = [...this.midi!.inputs.values()].filter((port) => port.state === "connected" && !/through|wavetable/i.test(port.name ?? ""));
+    const inputs = this.ports();
     for (const port of inputs) port.onmidimessage = (event) => { if (event.data) this.heard(event.data); };
     if (this.bluetooth || this.listening) return;
     const name = inputs[0]?.name ?? "";
     if (name !== this.piano) {
-      if (!name) this.release();
+      // Also when another one is still there: what was held on this one never comes up.
+      if (this.piano) this.release();
       this.piano = name;
       this.had ||= !!name;
       this.tell("change", undefined);
@@ -138,13 +142,16 @@ class Input {
 
   /** The middle row of the computer's keyboard is an octave from middle C, the row above has the black keys. */
   listenToLetters() {
-    const key = (event: KeyboardEvent) => letters.indexOf(event.key.toLowerCase());
+    // With Shift, the last two are other signs.
+    const key = (event: KeyboardEvent) => letters.indexOf(({ ":": ";", '"': "'" } as Record<string, string>)[event.key] ?? event.key.toLowerCase());
+    /** Shift can change between down and up, so the place of the key counts for its release. */
+    const pressed = new Map<string, number>();
     window.addEventListener("keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || (event.target as HTMLElement).matches?.("input, select, textarea")) return;
       const at = key(event);
-      if (at >= 0) this.down(60 + at, event.shiftKey ? 0.95 : 0.6, "letters");
+      if (at >= 0) { pressed.set(event.code, 60 + at); this.down(60 + at, event.shiftKey ? 0.95 : 0.6, "letters"); }
     });
-    window.addEventListener("keyup", (event) => { const at = key(event); if (at >= 0) this.up(60 + at, "letters"); });
+    window.addEventListener("keyup", (event) => { const midi = pressed.get(event.code); pressed.delete(event.code); if (midi) this.up(midi, "letters"); });
     window.addEventListener("blur", () => { for (const [midi, press] of this.held) if (press.source !== "piano") this.up(midi, press.source); });
   }
 }

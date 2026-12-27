@@ -4,9 +4,9 @@ import { settings } from "./store.ts";
 
 /** Written signs, as they are said. */
 export const spoken = (text: string) => text
+  .replace(/\b([A-G][♯♭#b]?)m\b/g, "$1 minor")
   .replace(/♯|(?<=\b[A-G])#/g, " sharp").replace(/♭/g, " flat")
   .replace(/\b(\d)\/(\d)\b/g, "$1 $2").replace(/(\d)%/g, "$1 percent").replace(/(\d)\. (?=\d)/g, "$1, ")
-  .replace(/\bAm\b/g, "A minor").replace(/\bDm\b/g, "D minor").replace(/\bEm\b/g, "E minor")
   .replace(/…|\.\.\./g, ".").replace(/\s+/g, " ").trim();
 
 class Voice {

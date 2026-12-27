@@ -27,7 +27,7 @@ page.document = fake(); page.speechSynthesis = fake(); page.location = { hash: "
 page.matchMedia = () => ({ matches: false, addEventListener() {} }); page.addEventListener ??= () => {};
 
 const { lessons, units } = await import("../src/content/course.ts");
-const { warmUp } = await import("../src/app/player.ts");
+const { warmUp, refreshed } = await import("../src/app/player.ts");
 const { nothing, progress } = await import("../src/app/store.ts");
 const { catchUp, madeForYou, canMake } = await import("../src/app/made.ts");
 const { tailored } = await import("../src/app/tailor.ts");
@@ -170,4 +170,18 @@ test("whoever starts further on is asked about what they said they know, a littl
     const then = (warmUp()?.steps ?? []).filter((step) => "title" in step && step.title === "Do you know this?").map((step) => (step as { from: string }).from);
     for (const step of asked) assert.ok(!then.includes((step as { from: string }).from));
   }
+});
+test("after a long break a warm-up only counts for the lessons that it asked about", () => {
+  Object.assign(progress, nothing());
+  const done = lessons.slice(0, 60), ago = Date.now() - 20 * DAY;
+  done.forEach((one, i) => { progress.lessons[one.id] = { at: ago + i * 1000, times: 1 }; });
+  // This one was learned yesterday, and must not wait behind all the old ones.
+  progress.lessons["read-f"].at = Date.now() - DAY;
+  const warm = warmUp()!, asked = warm.steps.flatMap((step) => ("from" in step && step.from ? [step.from] : []));
+  assert.ok(asked.includes("read-f"), asked.join());
+  refreshed(warm);
+  const cards = new Set(warm.steps.flatMap((step) => ("pool" in step ? words(step.pool) : [])));
+  for (const one of done) if (progress.lessons[one.id].times > 1 && !asked.includes(one.id) && !warm.back?.includes(one.id) && one.song !== warm.song)
+    for (const step of one.steps) if (step.do === "notes") for (const name of words(step.pool)) assert.ok(cards.has(name), `${one.id} counts as known, but ${name} never came`);
+  assert.equal(progress.lessons.reach.times, 1, "a hand pattern that nobody asked for");
 });

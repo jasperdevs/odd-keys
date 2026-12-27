@@ -54,6 +54,8 @@ export interface Progress {
   tried: Record<string, number>;
   /** Where you stopped in a lesson. */
   open: Record<string, number>;
+  /** Checks in a half-done lesson that did not work yet. */
+  shaky: Record<string, string[]>;
   /** When you stopped there. */
   paused: Record<string, number>;
   /** The best run of a song: speed and share of right notes. */
@@ -97,21 +99,38 @@ export interface Progress {
   own: Record<string, number>;
 }
 
+export const isObject = (one: unknown): one is Record<string, unknown> => typeof one === "object" && one !== null && !Array.isArray(one);
+const number = (one: unknown) => typeof one === "number" && Number.isFinite(one);
+/** Takes only what is of the right kind. The rest is as usual. */
+export function known<T extends object>(start: T, given: unknown): T {
+  const out = { ...start } as Record<string, unknown>;
+  if (isObject(given)) for (const [name, usually] of Object.entries(start)) {
+    const one = given[name];
+    if (Array.isArray(usually) ? Array.isArray(one) : isObject(usually) ? isObject(one) : typeof one === typeof usually && (typeof one !== "number" || number(one))) out[name] = one;
+  }
+  return out as T;
+}
+/** What is inside counts too: one wrong entry would leave every page empty. */
+export function whole(progress: Progress): Progress {
+  const only = <T>(all: Record<string, T>, ...names: string[]) => Object.fromEntries(Object.entries(all).filter(([, one]) => isObject(one) && names.every((name) => number(one[name]))));
+  return { ...progress, ratings: progress.ratings.filter(number), days: progress.days.filter((day) => typeof day === "string"), lessons: only(progress.lessons, "at", "times"), songs: only(progress.songs, "at", "speed", "right"), notes: only(progress.notes, "level", "at") };
+}
 const load = <T extends object>(name: string, start: T): T => {
-  try { return { ...start, ...JSON.parse(localStorage.getItem(name) ?? "{}") }; } catch { return { ...start }; }
+  // A newer OddKeys may have saved more than this one knows. That stays.
+  try { const saved = JSON.parse(localStorage.getItem(name) ?? "{}"); return { ...(isObject(saved) ? saved : {}), ...known(start, saved) }; } catch { return { ...start }; }
 };
 /** Called after each save, and when this browser has no more room. */
 export const hooks = { saved: () => {}, full: () => {} };
 const put = (name: string, text: string) => { try { localStorage.setItem(name, text); return true; } catch { hooks.full(); return false; } };
 
-export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, paused: {}, tried: {}, songs: {}, along: {}, notes: {}, days: [], minutes: 0, xp: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, reader: { level: 1, best: 0, lines: 0, row: 0 }, ear: { level: 1, best: 0, lines: 0, row: 0 }, rhythm: { level: 1, best: 0, lines: 0, row: 0 }, goals: { day: "", done: [] }, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
+export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, shaky: {}, paused: {}, tried: {}, songs: {}, along: {}, notes: {}, days: [], minutes: 0, xp: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, reader: { level: 1, best: 0, lines: 0, row: 0 }, ear: { level: 1, best: 0, lines: 0, row: 0 }, rhythm: { level: 1, best: 0, lines: 0, row: 0 }, goals: { day: "", done: [] }, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
 export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, sound: "grand", tone: 0, click: true, band: false, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, voiceName: "", pace: 1.5, effort: "normal", letters: true, places: true, falling: false, way: "", low: 21, high: 108, late: 0, device: "", delays: {}, cents: 0, speakers: false });
 export const settings = load<Settings>("oddkeys.settings", usual());
 if (!Object.hasOwn(kinds, settings.sound)) settings.sound = "grand";
 // No piano is that small. A wrong key was pressed twice when it was measured.
 if (!(settings.low >= 21 && settings.low <= 48)) settings.low = 21;
 if (!(settings.high >= 72 && settings.high <= 108)) settings.high = 108;
-export const progress = load<Progress>("oddkeys.progress", nothing());
+export const progress = whole(load<Progress>("oddkeys.progress", nothing()));
 // Somebody who played before this existed doesn't start from nothing.
 if (!progress.xp) progress.xp = 80 * Object.keys(progress.lessons).length;
 if (!progress.mind?.weights || !progress.mind.memory || !progress.mind.mixed) progress.mind = blank();
@@ -125,7 +144,11 @@ function joinOthers(there = stored()) {
   mine = there;
   try { Object.assign(progress, merge(progress, { ...nothing(), ...JSON.parse(there) })); } catch { /* nothing to take over */ }
 }
-if (typeof window !== "undefined") window.addEventListener("storage", (event) => { if (event.key === "oddkeys.progress") { joinOthers(event.newValue); joinOthers(); mend(); } });
+if (typeof window !== "undefined") window.addEventListener("storage", (event) => {
+  // Or the next thing this tab saves would undo what was changed in the other one.
+  if (event.key === "oddkeys.settings" && event.newValue) try { Object.assign(settings, known(settings, JSON.parse(event.newValue))); } catch { /* it stays as it was */ }
+  if (event.key === "oddkeys.progress") { joinOthers(event.newValue); joinOthers(); mend(); }
+});
 /** Two tabs that save at the same moment can overwrite each other. Whoever knows more then writes it again, not both at once. */
 let mending: ReturnType<typeof setTimeout> | undefined;
 function lacking(): boolean {

@@ -2,7 +2,7 @@
 import type { Unit } from "./course.ts";
 import { song } from "./songs.ts";
 
-const rhodyShaped = { left: "E3h/3 E3q D3/4|C3h/5 C3|D3h/4 D3|F3q/2 E3/3 D3/4 C3/5|G3h/1 G3q F3/2|E3h/3 E3|D3q/4 C3/5 D3/4 E3/3|C3w/5", bpm: 110, dynamics: "p|p|p|p|f|f|p|p" };
+const rhodyShaped = { left: "E3h/3 E3q D3/4|C3h/5 C3|D3h/4 D3q F3/2|E3q/3 D3/4 C3h/5|G3h/1 G3q F3/2|E3h/3 E3q E3|D3q/4 C3/5 D3/4 E3/3|C3w/5", bpm: 110, dynamics: "p|p|p|p|f|f|p|p" };
 const holds = { right: "C4q/1 D4 E4 F4|G4w/5|G4q/5 F4 E4 D4|C4w/1", left: "C3w/5|G3/1|G3/1|C3/5" };
 const mirror = { right: "C4q/1 D4 E4 F4|G4 F4 E4 D4|C4w", left: "G3q/1 F3 E3 D3|C3 D3 E3 F3|G3w" };
 const gaps = { right: "C4q/1 r E4/3 r|G4q/5 G4 rh|F4q/4 r D4/2 r|C4h/1 rh", left: "rq C3/5 r C3/5|rh G3h/1|rq G3/1 r G3/1|rh C3h/5" };

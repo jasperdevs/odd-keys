@@ -3,6 +3,8 @@ import { after, now } from "./clock.ts";
 import { input, type Press } from "./input.ts";
 
 export class Stop extends Error {}
+/** Whoever tries the sound with the settings open doesn't answer what is behind them. */
+const covered = () => typeof document !== "undefined" && !!document.querySelector("dialog[open]");
 
 export class Scope {
   ended = false;
@@ -26,9 +28,9 @@ export class Scope {
   /** Waits for something that knows nothing of this scope, but not longer than the scope lasts. */
   until(what: Promise<unknown>) { return this.promise<void>((done) => { void what.then(() => done()); }); }
   wait(ms: number) { return this.promise<void>((done) => { const timer = after(ms, () => done()); this.atEnd(() => clearTimeout(timer)); }); }
-  onDown(what: (press: Press) => void) { this.atEnd(input.on("down", (press) => { if (!this.ended) what(press); })); }
+  onDown(what: (press: Press) => void) { this.atEnd(input.on("down", (press) => { if (!this.ended && !covered()) what(press); })); }
   onUp(what: (press: Press) => void) { this.atEnd(input.on("up", (press) => { if (!this.ended) what(press); })); }
-  onPedal(what: (down: boolean) => void) { this.atEnd(input.on("pedal", (down) => { if (!this.ended) what(down); })); }
+  onPedal(what: (down: boolean) => void) { this.atEnd(input.on("pedal", (down) => { if (!this.ended && !(down && covered())) what(down); })); }
   /** Runs with every picture of the screen, about 60 times a second. */
   frames(what: (time: number) => void) {
     let frame = 0;

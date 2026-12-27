@@ -361,7 +361,7 @@ export const technique: Unit = {
     {
       id: "arpeggios-flats", title: "Arpeggios from black keys", about: "Finger 2 starts", minutes: 13,
       steps: [
-        { do: "say", title: "Start with finger 2", text: "These arpeggios begin on a black key. So finger 2 starts, and the thumb takes the first white key.", light: [{ midi: midiOf("Eb4"), finger: 2, hand: "r" }, { midi: midiOf("G4"), finger: 1, hand: "r" }] },
+        { do: "say", title: "Start with finger 2", text: "These arpeggios begin on a black key. So finger 2 starts, and the thumb takes the first white key.", light: ["Eb4/2", "G4/1"] },
         ...waveSteps("Eb", "The thumb plays every G."),
         waveTurn("Eb"),
         waveTurn("Ab"),

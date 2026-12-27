@@ -194,6 +194,8 @@ export class Sheet {
           const up = sign.hand === "r" || sign.voice === 1;
           const y = up ? Math.min(stavesHere[row].getYForLine(0) - 8, box.getY() - 6) : Math.max(stavesHere[row].getYForLine(4) + 18, box.getY() + box.getH() + 14);
           const spotted = `${row} ${Math.round(middle)} ${up}`;
+          // Without a number of its own, the tune must not get the one of the voice under it.
+          if (same && sign.voice === 0) marks.add(spotted);
           if (fingers.length && !marks.has(spotted)) {
             marks.add(spotted);
             // No room between the staves: next to the notes instead.
@@ -316,6 +318,7 @@ export class Sheet {
     const x = b.at > a.at ? a.x + (b.x - a.x) * Math.min(1, Math.max(0, (at - a.at) / (b.at - a.at))) : a.x;
     const view = this.root.clientWidth;
     const total = this.wide * this.scale;
+    this.root.classList.toggle("fits", total <= view);
     // On a phone the clef stays in view until you are in the middle, and then the music catches up.
     const there = x * this.scale;
     const ahead = view < 700 ? Math.min(there - view * 0.32, (there - view * 0.5) * 1.6) : there - view * 0.32;

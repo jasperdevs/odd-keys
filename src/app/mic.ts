@@ -19,7 +19,10 @@ class Microphone {
   onPitch: ((cents: number, near: number) => void) | null = null;
   get can() { return !!navigator.mediaDevices?.getUserMedia && typeof AudioWorkletNode !== "undefined"; }
 
-  async start(): Promise<void> {
+  /** A click while the page is still starting it must not turn on a second one. */
+  private starting: Promise<void> | null = null;
+  start(): Promise<void> { return this.starting ??= this.begin().finally(() => { this.starting = null; }); }
+  private async begin(): Promise<void> {
     if (this.stream) return;
     // What makes speech clear on a call takes music apart.
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });

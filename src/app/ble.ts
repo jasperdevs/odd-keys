@@ -90,7 +90,9 @@ async function use(device: BluetoothDevice, { heard, lost, back, gone }: Watch):
   const before = used.get(device);
   let closed = false;
   let looking = false;
-  let channel = await open(device, heard, 4);
+  // The same piano chosen again has the same channel. The old listener must not hear every note a second time.
+  const hear: Heard = (message) => { if (!closed) heard(message); };
+  let channel = await open(device, hear, 4);
   const onLost = async () => {
     // A try that fails also reports a lost connection. One search at a time is enough.
     if (closed || looking) return;
@@ -100,7 +102,7 @@ async function use(device: BluetoothDevice, { heard, lost, back, gone }: Watch):
     const until = Date.now() + 15 * 60_000;
     while (!closed && Date.now() < until) {
       try {
-        channel = await open(device, heard, 1, () => !closed);
+        channel = await open(device, hear, 1, () => !closed);
         looking = false;
         if (!closed) back();
         return;

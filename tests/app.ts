@@ -1028,6 +1028,35 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => document.querySelectorAll(".sheet svg path").length > 20);
     assert.ok(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((font) => /Onest/.test(font.family) && font.status === "loaded"); }), "the font is missing");
   },
+  async "the settings cover what is behind them, and changing the plan keeps the minutes"() {
+    const page = await start("#course");
+    await page.waitForTimeout(500);
+    await page.getByRole("button", { name: "Settings" }).click();
+    await page.waitForTimeout(500);
+    // Whoever tries the sound of a key doesn't start a lesson with it.
+    await press(page, 64);
+    await page.waitForTimeout(500);
+    assert.ok(await page.locator("dialog.settings").isVisible());
+    await page.locator("dialog select").filter({ has: page.locator("option", { hasText: "Thorough" }) }).selectOption("thorough");
+    assert.match(await page.locator(".week-goal").textContent() ?? "", /^\d+ of 30 min$/);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    await press(page, 64);
+    await page.waitForFunction(() => location.hash.startsWith("#lesson/"));
+  },
+  async "a letter key never sticks, and another way to connect doesn't forget the cable"() {
+    const page = await start("#free");
+    const held = () => page.evaluate(() => [...(window as any).oddkeys.input.held.keys()].join());
+    await page.keyboard.down("Shift"); await page.keyboard.down(";");
+    assert.equal(await held(), "76");
+    await page.keyboard.up("Shift"); await page.keyboard.up(";");
+    assert.equal(await held(), "");
+    await page.evaluate(() => Object.defineProperty(navigator, "bluetooth", { configurable: true, value: { requestDevice: async () => { throw new DOMException("no", "NotFoundError"); } } }));
+    await page.goto(address + "#connect");
+    await page.getByRole("button", { name: /^Bluetooth/ }).click();
+    await page.getByRole("button", { name: /Go on without it/ }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.settings.way === "cable");
+  },
   async "nothing is wider than a phone"() {
     const page = await start("#course");
     await page.setViewportSize({ width: 390, height: 780 });

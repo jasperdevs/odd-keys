@@ -17,7 +17,9 @@ export function merge(a: Progress, b: Progress): Progress {
   for (const [day, ms] of Object.entries(now.played)) played[day] = Math.max(ms, played[day] ?? 0);
   return {
     ...now, lessons, played,
-    open: { ...Object.fromEntries(Object.entries(before.open).filter(([id]) => !lessons[id])), ...now.open },
+    // What the other side finished isn't half done here any more.
+    open: Object.fromEntries(Object.entries({ ...before.open, ...now.open }).filter(([id]) => !lessons[id] || (id in now.open && now.lessons[id]))),
+    shaky: { ...before.shaky, ...now.shaky },
     paused: { ...before.paused, ...now.paused },
     songs: latest(now.songs, before.songs, (x, y) => (asGood(x, y) ? x : y)),
     along: latest(now.along ?? {}, before.along ?? {}, (x, y) => (x.step === y.step ? (x.at >= y.at ? x : y) : x.step > y.step ? x : y)),

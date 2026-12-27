@@ -1,4 +1,5 @@
 /** "I'm lost": the same thing said another way, shown, and in a smaller size. Then the exercise comes back with more help. */
+import { slowestFor } from "./adapt.ts";
 import { has } from "./compose.ts";
 import { progress } from "./store.ts";
 import { learning } from "./taught.ts";
@@ -16,6 +17,8 @@ const area = (midi: number) => { const group = Math.floor(midi / 12) - 5; return
 export const whereIs = (midi: number, flat = false) => `${pretty(letterOf(midi, flat))} is ${beside[midi % 12]}.`;
 
 const small = { once: true } as const;
+/** A step slower, but never so slow that nobody can feel the beat any more. */
+const slower = (score: Score, speed: number) => Math.max(slowestFor(score, speed, 50), Math.round((speed - 0.15) * 20) / 20);
 /** What comes now instead of the step where you got lost. The last one is that step again, with more help if it isn't a check. "asked" is what was on the screen, "bar" where you were, counted from 0, and "speed" how fast it was. */
 export function helpFor(step: Step, asked: string | null = null, bar = 0, speed = 0): Step[] {
   switch (step.do) {
@@ -25,8 +28,9 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
         const score = musicOf(step.sheet);
         return [{ do: "play", music: step.sheet, bars: [1, Math.min(2, score.bars.length)], help: "lit", names: true, view: "sheet", extra: true, title: "Play what you see", text: "The letters are there, and the keys light up. No hurry." }, step];
       }
-      const keys = (step.light ?? []).map((one) => (typeof one === "string" ? midiOf(one) : typeof one === "number" ? one : one.midi)).slice(0, 5);
-      if (keys.length) return [{ do: "press", ...small, keys: keys.map((midi) => nameOf(midi)).join(" "), title: "Touch them first", text: "Press the keys that light up, one after the other." }, step];
+      const keys = (step.light ?? []).map((one) => (typeof one === "string" ? midiOf(one.split("/")[0]) : typeof one === "number" ? one : one.midi)).slice(0, 5);
+      const flat = (step.light ?? []).some((one) => typeof one === "string" && /^[A-G]b/.test(one));
+      if (keys.length) return [{ do: "press", ...small, keys: keys.map((midi) => nameOf(midi, flat)).join(" "), title: "Touch them first", text: "Press the keys that light up, one after the other." }, step];
       return [{ do: "say", title: "Only something to read", text: "You can't get this one wrong. Read it once more in your own time, then press any key." }, step];
     }
     case "press": {
@@ -98,7 +102,7 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
     case "ask": return [{ do: "say", title: step.answers[step.right], text: `That is the answer. ${step.why}`, sheet: step.sheet, play: step.play }, step];
     case "listen": return [{ do: "say", title: "Just listen", text: "There is nothing to play yet. Follow the tune with your ears, and watch the keys if you like." }, step];
     case "play": case "beat": return forMusic(step, bar, speed);
-    case "fix": return [{ do: "play", music: step.music, hands: step.hands, bars: step.bars, help: "lit", names: true, view: step.view, extra: true, title: "Without the beat", text: "The keys light up. It waits for you." }, { ...step, speed: Math.max(0.3, step.speed - 0.15) }];
+    case "fix": return [{ do: "play", music: step.music, hands: step.hands, bars: step.bars, help: "lit", names: true, view: step.view, extra: true, title: "Without the beat", text: "The keys light up. It waits for you." }, { ...step, speed: slower(musicOf(step.music), step.speed) }];
     case "jam": return [{ do: "say", title: "Nothing is wrong here", text: "Press one of the marked keys and let it sound. Then try another one. Three slow notes are already a tune." }, step];
     case "force": return [{ do: "say", title: "It is about speed", text: "A key that goes down slowly sounds soft. A key that goes down quickly sounds loud. Pressing harder at the bottom changes nothing." }, { ...step, ...small, pattern: words(step.pattern).slice(0, 2).join(" "), title: "Only two" }, step];
     case "touch": return [
@@ -134,5 +138,6 @@ function forMusic(step: Extract<Step, { do: "play" | "beat" }>, bar: number, spe
     { do: "play", ...look, hands, bars, title: split ? "Both together" : "Now you", text: split ? "Notes above each other go down together." : "The letters are there, and the keys light up." },
   ];
   if (step.do === "play") return [...out, { ...step, bars: [here, to], help: "stuck", extra: true, text: "On from here. The next note waits for you." }];
-  return [...out, { ...step, exact: true, speed: Math.max(0.3, Math.round(((speed || (step.speed ?? 0.7)) - 0.15) * 20) / 20), text: "Slower now. If you miss a note, go on." }];
+  const before = speed || (step.speed ?? 0.7), now = slower(score, before);
+  return [...out, { ...step, exact: true, speed: now, text: `${now < before ? "Slower now. " : ""}If you miss a note, go on.` }];
 }

@@ -20,7 +20,7 @@ export const library: Text[] = [
     left: "rq|B2+D3+G3w/531|B2+D3+G3|B2+D3+G3|A2+D3+F#3/521|B2+D3+G3/531|C3+E3+G3/531|A2+D3+F#3/521|B2+D3+G3h./531",
   },
   {
-    id: "new-world-largo", title: "Largo from the New World Symphony", by: "Antonín Dvořák", level: 2, about: "The slow tune of the second movement, written in longer notes", bpm: 92, pedal: true,
+    id: "new-world-largo", title: "Largo from the New World Symphony", by: "Antonín Dvořák", level: 2, about: "The slow tune of the second movement, here in C and in longer notes", bpm: 92, pedal: true,
     chords: "C|C|G|G|C|C|G|C|Am|Em Am|Am Em|Am|Am|Em Am|Am Em|Am|C|C|G|G|C|C|G|C",
     right: "E4q./3 G4e/5 G4h|E4q./3 D4e/2 C4h/1|D4q./2 E4e/3 G4q./5 E4e/3|D4w/2|E4q./3 G4e/5 G4h|E4q./3 D4e/2 C4h/1|D4q/2 E4/3 D4q./2 C4e/1|C4w|A4q./4 C5e/5 C5h|B4q/4 G4/2 A4h/3|A4q C5/5 B4/4 G4/2|A4w/3"
       + "|A4q. C5e/5 C5h|B4q/4 G4/2 A4h/3|A4q C5/5 B4/4 G4/2|A4w/3|E4q./3 G4e/5 G4h|E4q/3 D4/2 C4h/1|D4q./2 E4e/3 G4q./5 E4e/3|D4w/2|E4q./3 G4e/5 G4h/1|C5q./2 D5e/3 E5h/4|D5q./3 C5e/2 D5q/3 A4/1"
@@ -29,7 +29,7 @@ export const library: Text[] = [
       + "|G2+D3|C3+G3/51|C3+G3|G2+D3/51|C3+G3/51",
   },
   {
-    id: "brahms-lullaby", title: "Brahms' Lullaby", by: "Johannes Brahms", level: 2, about: "A cradle song. The left hand rocks from side to side", bpm: 84, time: [3, 4], pickup: true, pedal: true,
+    id: "brahms-lullaby", title: "Brahms' Lullaby", by: "Johannes Brahms", level: 2, about: "A cradle song. The left hand rocks from side to side. Here in C, without the tiny extra notes", bpm: 84, time: [3, 4], pickup: true, pedal: true,
     chords: "|C|C|C|G|G|G|G|C|F|C|G|C|F|C|G|C",
     right: "E4e/1 E4|G4q./2 E4e/1 E4q|G4/2 r E4e/1 G4/2|C5q/5 B4q./4 A4e/3|A4q G4/2 D4e/1 E4/2|F4q/3 D4/1 D4e E4/2|F4q/3 r D4e/1 F4/3|B4/5 A4/3 G4q/2 B4/4|C5/5 r C4e/1 C4|C5h/5 A4e/4 F4/2"
       + "|G4h/3 E4e/2 C4/1|F4q/3 G4/4 A4/5|G4h/4 C4e/1 C4|C5h/5 A4e/4 F4/2|G4h/3 E4e/2 C4/1|F4q/4 E4/3 D4/2|C4h/1",
@@ -93,7 +93,7 @@ export const library: Text[] = [
       + "|E3/5 G#3+B3/31 E3/5 G#3+B3/31|A2/5 C3+E3/31 A2/5 C3+E3/31|D3/5 F3+A3/31 D3/5 F3+A3/31|A2/5 C3+E3/31 A2/5 C3+E3/31|E3/5 G#3+B3/31 E3/5 G#3+B3/31|A2/5 C3+E3/31 A2/5 C3+E3/31",
   },
   {
-    id: "can-can", title: "Can-Can", by: "Jacques Offenbach", level: 3, about: "The famous dance from Orpheus in the Underworld, soft and then loud", bpm: 126, dynamics: "p||||||||f",
+    id: "can-can", title: "Can-Can", by: "Jacques Offenbach", level: 3, about: "The famous dance from Orpheus in the Underworld, soft and then loud. Made shorter and in C", bpm: 126, dynamics: "p||||||||f",
     chords: "C G|C|G|C G|C G|C|G|C G C C|C G|C|G|C G|C G|C|G|C G C C",
     right: "C4h/1 D4e/2 F4/4 E4/3 D4/2|G4q/4 G4 G4e A4/5 E4/3 F4/4|D4q/2 D4 D4e F4/4 E4/3 D4/2|C4/1 C5/5 B4/4 A4/3 G4/2 F4/1 E4/3 D4/2|C4h/1 D4e/2 F4/4 E4/3 D4/2|G4q/4 G4 G4e A4/5 E4/3 F4/4"
       + "|D4q/2 D4 D4e F4/4 E4/3 D4/2|C4/1 G4/5 D4/2 E4/3 C4h/1|C4 D4e/2 F4/4 E4/3 D4/2|G4q/4 G4 G4e A4/5 E4/3 F4/4|D4q/2 D4 D4e F4/4 E4/3 D4/2|C4/1 C5/5 B4/4 A4/3 G4/2 F4/1 E4/3 D4/2"
@@ -102,7 +102,7 @@ export const library: Text[] = [
       + "|C3/5 E3+G3/31 G2/5 B2+D3/31|C3/5 E3+G3/31 C3/5 E3+G3/31|G2/5 B2+D3/31 G2/5 B2+D3/31|C3q/1 G2/5 C3h/1",
   },
   {
-    id: "londonderry-air", title: "Danny Boy (Londonderry Air)", by: "Traditional, Ireland", level: 3, about: "The Irish tune as it was printed in 1855", bpm: 72, pickup: true, pedal: true,
+    id: "londonderry-air", title: "Danny Boy (Londonderry Air)", by: "Traditional, Ireland", level: 3, about: "The Irish tune as it was printed in 1855, but here in C", bpm: 72, pickup: true, pedal: true,
     chords: "|C|F|C|G|C|F|C G|C|Am C|C|Am C|G|C F|C|C G|C",
     right: "B3e/2 C4/3 D4/1|E4q./2 D4e/1 E4/2 A4/5 G4/4 E4/3|D4/2 C4/1 A3q/3 re C4/1 E4/2 F4/3|G4q./4 A4e/5 G4/4 E4/3 C4/1 E4/3|D4h/2 re B3/2 C4/3 D4/1|E4q./2 D4e/1 E4/2 A4/4 G4/3 E4/2"
       + "|D4/1 C4/3 A3/1 G#3/2 A3/1 B3/2 C4/1 D4/2|E4q./3 F4e/4 E4/3 D4/2 C4/1 D4/2|C4h/1 re G4/1 A4/2 B4/3|C5q./4 B4e/3 B4/5 A4/4 G4/3 E4/2|G4/3 E4/2 C4q/1 re G4/1 A4/2 B4/3"
@@ -111,7 +111,7 @@ export const library: Text[] = [
       + "|C3/5 E3/3 G3/1 E3/3|A2/5 C3/3 C3/5 E3/3|G2/5 B2/3 D3/1 B2/3|C3/5 E3/3 F2/5 A2/3|C3/5 E3/3 G3/1 E3/3|C3/5 E3/3 G2/5 B2/3|C3+G3h~/51 C3+G3e",
   },
   {
-    id: "blue-danube", title: "The Blue Danube, first waltz", by: "Johann Strauss II", level: 3, about: "The right hand sings low and answers itself high above", bpm: 150, time: [3, 4], pickup: true, pedal: true,
+    id: "blue-danube", title: "The Blue Danube, first waltz", by: "Johann Strauss II", level: 3, about: "The right hand sings low and answers itself high above. The first part, here in C", bpm: 150, time: [3, 4], pickup: true, pedal: true,
     chords: "|C|C|C|C|C|G|G|G|G|G|G|G|G|C|C|C|C|C|C|C|C|F|F|F|Dm|Dm|G|C|C|G|G|C|C",
     right: "C4q/1|C4 E4/2 G4/3|G4h E5+G5q/35|E5+G5h C5+E5q/35|C5+E5h C4q/1|C4 E4/2 G4/3|G4h F5+G5q/35|F5+G5h B4+F5q/25|B4+F5h B3q/1|B3 D4/2 A4/5|A4h F5+A5q/35|F5+A5h B4+F5q/25|B4+F5h B3q/1|B3 D4/2 A4/5"
       + "|A4h E5+A5q/25|E5+A5h C5+E5q/35|C5+E5h C4q/1|C4 E4/2 G4/3|C5h/5 G5+C6q/25|G5+C6h E5+G5q/35|E5+G5h C4q/1|C4 E4/2 G4/3|C5h/5 A5+C6q/35|A5+C6h F5+A5q/35|F5+A5h D4q/1|D4 F4/3 A4/5|A4h.~"
@@ -130,7 +130,7 @@ export const library: Text[] = [
       + "|D3/5 F#3+A3/31 D3/5 F#3+A3/31|D3/5 F#3+A3/31 D3/5 F#3+A3/31|E3/5 G3+B3/31 E3/5 G3+B3/31|E3/5 G3+B3/31 E3/5 G3+B3/31|D3/5 F#3+A3/31 D3/5 F#3+A3/31|E3/5 G3+B3/31 E3/5 G3+B3/31",
   },
   {
-    id: "mountain-king", title: "In the Hall of the Mountain King", by: "Edvard Grieg", level: 3, about: "It creeps in low and soft. Get a little louder each time", bpm: 112, key: "Am", dynamics: "p||||||||mp||||mf||||f",
+    id: "mountain-king", title: "In the Hall of the Mountain King", by: "Edvard Grieg", level: 3, about: "It creeps in low and soft. Get a little louder each time. Made shorter and in A minor", bpm: 112, key: "Am", dynamics: "p||||||||mp||||mf||||f",
     chords: "Am|Am|Am|C|Am|Am|Am|C|E|E|E|E|E|E|E|E|Am|Am|Am|C|Am",
     right: "A3e/1 B3/2 C4/3 D4/4 E4/5 C4/3 E4q/5|D#4e/4 B3/2 D#4q/4 D4e/3 Bb3/2 D4q/3|A3e/1 B3/2 C4/3 D4/1 E4/2 C4/1 E4/2 A4/4|G4/3 E4/2 C4/1 E4/2 G4h/4|A3e/1 B3/2 C4/3 D4/4 E4/5 C4/3 E4q/5"
       + "|D#4e/4 B3/2 D#4q/4 D4e/3 Bb3/2 D4q/3|A3e/1 B3/2 C4/3 D4/1 E4/2 C4/1 E4/2 A4/4|G4/3 E4/2 C4/1 E4/2 G4h/4|E4e/1 F#4/2 G#4/3 A4/1 B4/3 G#4/2 B4q/3|C5e/4 G#4/2 C5q/4 B4e/3 G#4/2 B4q/3"
@@ -141,7 +141,7 @@ export const library: Text[] = [
       + "|A2/5 E3/1 A2/5 E3/1|C3/5 G3/1 C3/5 G3/1|A2+E3w/51",
   },
   {
-    id: "carol-of-the-bells", title: "Carol of the Bells (Shchedryk)", by: "Mykola Leontovych", level: 3, about: "Four notes, again and again. The tune is an old Ukrainian New Year chant", bpm: 150, time: [3, 4], key: "Am", pedal: true, dynamics: "p||||||||mf||||f||||p|<|<|<|mp||||pp",
+    id: "carol-of-the-bells", title: "Carol of the Bells (Shchedryk)", by: "Mykola Leontovych", level: 3, about: "Four notes, again and again. The tune is an old Ukrainian New Year chant. Made shorter and in A minor", bpm: 150, time: [3, 4], key: "Am", pedal: true, dynamics: "p||||||||mf||||f||||p|<|<|<|mp||||pp",
     chords: "||||F|C|Dm|Am|F|C|Dm|Am|Dm|Am|Dm|Am|E|Am|E|Am|F|C|Dm|Am|Am",
     right: "C5q/3 B4e/2 C5/3 A4q/1|C5/3 B4e/2 C5/3 A4q/1|C5/3 B4e/2 C5/3 A4q/1|C5/3 B4e/2 C5/3 A4q/1|C5/3 B4e/2 C5/3 A4q/1|C5/3 B4e/2 C5/3 A4q/1|C5/3 B4e/2 C5/3 A4q/1|C5/3 B4e/2 C5/3 A4q/1"
       + "|E5/3 D5e/2 E5/3 C5q/1|E5/3 D5e/2 E5/3 C5q/1|E5/3 D5e/2 E5/3 C5q/1|E5/3 D5e/2 E5/3 C5q/1|A5/4 A5e A5 G5/3 F5/2|E5q/1 E5e E5 D5/4 C5/3|D5q/4 D5e D5 E5/5 D5/4|A4q/2 A4e A4 A4q"
@@ -160,7 +160,7 @@ export const library: Text[] = [
       + "|G2/5 B2/3 D3/1 G2/5 B2/3 D3/1|D3/5 F#3/3 A3/1 D3/5 F#3/3 A3/1|E3/5 G3/3 B3/1 G2/5 B2/3 D3/1|D3/5 F#3/3 A3/1 D3/5 F#3/3 A3/1|G2/5 B2/3 D3/1 B2/5 D3/3 G3/1|D3/5 G3/1 F#3/2 G2/5 B2/3 D3/1",
   },
   {
-    id: "o-holy-night", title: "O Holy Night", by: "Adolphe Adam", level: 4, about: "A long line that climbs to a high E, over rolling chords", bpm: 66, pedal: true, dynamics: "p||||||||||mp||||f",
+    id: "o-holy-night", title: "O Holy Night", by: "Adolphe Adam", level: 4, about: "A long line that climbs to a high E. Made easier, with 2 low notes to a beat, not 3", bpm: 66, pedal: true, dynamics: "p||||||||||mp||||f",
     chords: "C|C F|F C|C G|C|C|C F|C|Em B|Em|G|C|G|C|Am|Em|Dm|Am|C G|C F|C G|C|G|C G|C G|C",
     right: "rh E4q/1 E4e. E4s|G4q~/2 G4e. G4s A4e./3 A4s F4e./1 A4s/3|C5h/5 G4e/2 rs G4/4 E4e./3 D4s/2|C4q/1 E4e./3 F4s/4 G4q/5 F4e./4 D4s/2|C4h/1 r|r E4q/2 E4e. E4s"
       + "|G4q~/3 G4e. G4s A4e./4 A4s F4e./2 A4s/4|C5h/5 G4e/3 rs G4 F#4e./2 E4s/1|B4q/4 G4e./2 A4s/3 B4q/4 C5e./5 B4s/4|E4h/1 rq re. G4s/2|G4q A4/3 D4/1 G4/2"

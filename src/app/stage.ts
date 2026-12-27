@@ -70,7 +70,7 @@ class Stage {
   bar = 0;
 
   constructor() {
-    input.on("down", ({ midi }) => { if (midi === settings.low && this.lowestIsMenu) this.onMenu?.(); });
+    input.on("down", ({ midi }) => { if (midi === settings.low && this.lowestIsMenu && !document.querySelector("dialog[open]")) this.onMenu?.(); });
   }
   /** What the exercise needs comes first: a wanted key is not the menu. */
   menuKey(on: boolean) { this.lowestIsMenu = on; this.keyboard.menuAt(settings.low); this.keyboard.root.classList.toggle("has-menu", on); }
@@ -197,7 +197,7 @@ class Stage {
         const reminder = after(900, () => { if (!free && input.pedalDown) this.tell("Lift the pedal first."); });
         life.atEnd(() => clearTimeout(reminder));
         const keys = (event: KeyboardEvent) => {
-          if (document.querySelector("dialog[open]")) return;
+          if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")) return;
           const number = Number(event.key);
           if (event.key === "Enter" && !(event.target as HTMLElement).closest("button, a, input, select")) { event.preventDefault(); pick(main); }
           else if (number >= 1 && number <= choices.length) pick(number - 1);

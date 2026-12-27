@@ -37,6 +37,8 @@ export interface Fixing extends Part { speed: number; /** Done when this went we
 /** The same bars again and again, without anything to press in between. The lowest key, or not playing, ends it. Returns the fastest speed that went well, or 0. */
 export async function fixBars(outer: Scope, { goal = 1, runs = 16, inLesson = false, ...part }: Fixing): Promise<number> {
   const { score } = part, from = part.from ?? 0, to = part.to ?? score.bars.length - 1;
+  // Slower than this the beat doesn't help any more.
+  const floor = slowestFor(score, part.speed, 50);
   let speed = part.speed;
   let row = 0;
   let best = 0;
@@ -78,10 +80,10 @@ export async function fixBars(outer: Scope, { goal = 1, runs = 16, inLesson = fa
     if (good) best = Math.max(best, speed);
     row = good ? Math.max(1, row + 1) : Math.min(-1, row - 1);
     if (speed >= goal && row >= 2) return best;
-    // Slower than this the beat doesn't help any more. The hands need the way first.
-    if (row <= -2 && speed <= 0.4 && !await calmly("Once without the beat. Let your hand go loose.")) return best;
+    // The hands need the way first.
+    if (row <= -2 && speed <= floor + 0.001 && !await calmly("Once without the beat. Let your hand go loose.")) return best;
     ({ speed, row } = nextSpeed(speed, row));
-    speed = Math.max(slowestFor(score, part.speed, 50), Math.min(speed, Math.max(goal, part.speed)));
+    speed = Math.max(floor, Math.min(speed, Math.max(goal, part.speed)));
   }
   return best;
 }

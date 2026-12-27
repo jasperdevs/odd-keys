@@ -21,7 +21,7 @@ export const sharp = (recording: number) => (recording === 108 ? -0.6 : 0);
 const strokes: Record<string, number> = { kick: 4, snare: 4, stick: 4, hat: 8, "bass-36": 2, "bass-39": 2, "bass-42": 2, "bass-45": 2 };
 const levels = { kick: 0.42, snare: 0.34, stick: 0.4, hat: 0.13, bass: 0.7 };
 
-interface Voice { source: AudioBufferSourceNode; gain: GainNode }
+interface Voice { source: AudioScheduledSourceNode; gain: GainNode }
 
 class Sound {
   private context: AudioContext | null = null;
@@ -226,7 +226,14 @@ class Sound {
   }
 
   /** What you play yourself, if the computer makes the sound. */
-  playedDown(midi: number, velocity: number) { this.kept.delete(midi); this.start(midi, velocity); }
+  playedDown(midi: number, velocity: number) {
+    this.kept.delete(midi);
+    const { context } = this;
+    if (!context || context.state === "running") { this.start(midi, velocity); return; }
+    // The sound was asleep and wakes with this key. The key is heard too, but not if a click comes much later.
+    const from = performance.now(), press = input.held.get(midi);
+    void context.resume().then(() => { if (performance.now() - from < 400 && input.held.get(midi) === press) this.start(midi, velocity); }, () => {});
+  }
   playedUp(midi: number) { if (input.pedalDown) this.kept.add(midi); else this.stop(midi); }
   pedal(down: boolean) { if (!down) { for (const midi of this.kept) this.stop(midi); this.kept.clear(); } }
 
@@ -256,6 +263,9 @@ class Sound {
       voice.gain.gain.cancelScheduledValues(this.context.currentTime);
       this.fade(voice, 0.1, this.context.currentTime);
     }
+    // Not every piano knows "all notes off", so each key is let go as well.
+    for (const midi of this.onPiano.keys()) input.send([0x80, midi, 0]);
+    this.onPiano.clear();
     if (settings.examples === "piano" && input.piano && !input.listening) input.send([0xb0, 123, 0]);
   }
 
@@ -300,11 +310,14 @@ class Sound {
     if (one.what === "bass") {
       source.playbackRate.value = 2 ** ((one.midi - Number(kind.slice(5))) / 12);
       gain.gain.setTargetAtTime(0, at + real(ms) / 1000, 0.05);
+      this.endable(source, gain);
     }
     source.start(at);
     if (one.what === "bass") source.stop(at + real(ms) / 1000 + 0.4);
     return true;
   }
+  /** A bass note is long, so it has to stop when the song is left. */
+  private endable(source: AudioScheduledSourceNode, gain: GainNode) { const voice = { source, gain }; this.examples.add(voice); source.onended = () => this.examples.delete(voice); }
   /** One drum or bass note of the band. Until the recordings are here, it is calculated. */
   hit(one: Hit, ms: number, wait = 0) {
     if (!this.context || this.silent) return;
@@ -320,6 +333,7 @@ class Sound {
       source.connect(into);
       source.start(at);
       source.stop(end);
+      return source;
     };
     if (one.what === "bass") {
       const pitch = 440 * 2 ** ((one.midi - 69) / 12), end = at + real(ms) / 1000;
@@ -329,10 +343,10 @@ class Sound {
       gain.gain.linearRampToValueAtTime(0.2, at + 0.008);
       gain.gain.setTargetAtTime(0.11, at + 0.02, 0.25);
       gain.gain.setTargetAtTime(0, end, 0.03);
-      tone("triangle", pitch, pitch, 0.01, end + 0.2, soft);
+      this.endable(tone("triangle", pitch, pitch, 0.01, end + 0.2, soft), gain);
       return;
     }
-    if (one.what === "kick") return tone("sine", 130, 46, 0.09, fall(0.42 * one.loud, 0.26));
+    if (one.what === "kick") return void tone("sine", 130, 46, 0.09, fall(0.42 * one.loud, 0.26));
     const hat = one.what === "hat", end = fall((hat ? 0.09 : 0.24) * one.loud, hat ? 0.05 : 0.16);
     this.hiss ??= (() => { const noise = context.createBuffer(1, Math.round(context.sampleRate * 0.2), context.sampleRate), data = noise.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1; return noise; })();
     const source = new AudioBufferSourceNode(context, { buffer: this.hiss });

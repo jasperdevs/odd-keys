@@ -96,7 +96,7 @@ function paintPiano() {
 input.on("change", paintPiano);
 paintPiano();
 follow();
-window.addEventListener("storage", follow);
+window.addEventListener("storage", () => { follow(); paintVoice(); });
 
 /* Your own keys make a sound, unless the piano does that itself. */
 input.on("down", ({ midi, velocity, source }) => { sound.wake(); if (source !== "piano" || (settings.mine === "computer" && !input.listening)) sound.playedDown(midi, velocity); });
@@ -130,6 +130,7 @@ async function open() {
   sound.quiet();
   scope = new Scope();
   const mine = scope;
+  drawn = today();
   follow();
   // What ran before cleans up after itself first, or it would clear the new page.
   await new Promise((done) => setTimeout(done));
@@ -139,7 +140,7 @@ async function open() {
   stage.clear();
   document.querySelector("dialog[open]")?.remove();
   const [page, about] = location.hash.replace("#", "").split("/");
-  for (const link of tabs.children) link.toggleAttribute("aria-current", link.getAttribute("href") === `#${page || "course"}`);
+  for (const link of tabs.children) if (link.getAttribute("href") === `#${page || "course"}`) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   try {
     // A phone can film without a piano.
     if (page === "hands") await handCamera(mine);
@@ -157,6 +158,11 @@ async function open() {
   } catch (error) { if (!(error instanceof Stop)) throw error; }
 }
 window.addEventListener("hashchange", () => void open());
+/** A page that stayed open overnight still shows the plan of yesterday. */
+let drawn = "";
+const morning = () => { if (!document.hidden && app.dataset.page === "list" && drawn && drawn !== today() && !document.querySelector("dialog[open]")) void open(); };
+document.addEventListener("visibilitychange", morning);
+window.addEventListener("focus", morning);
 window.addEventListener("keydown", (event) => { if (event.key === "?" && !document.querySelector("dialog[open]")) stage.onLost?.(); if (event.key === "Escape" && !document.querySelector("dialog[open]")) { if (stage.onMenu) stage.onMenu(); else if (app.dataset.page !== "list" && progress.welcomed) go("#course"); } });
 
 async function lesson(id: string, mine: Scope) {
@@ -385,7 +391,8 @@ async function songList(mine: Scope) {
     if (!file) return;
     try {
       const data = await file.arrayBuffer(), name = file.name.replace(/\.\w+$/, "");
-      const saved = /\.midi?$/i.test(file.name) ? openMidi(data, name) : await openSheet(data, name);
+      const midi = /\.midi?$/i.test(file.name) || new TextDecoder().decode(data.slice(0, 4)) === "MThd";
+      const saved = midi ? openMidi(data, name) : await openSheet(data, name);
       if (!(saved.bpm > 0) || !scoreOf(saved).bars.length) throw new Error("OddKeys can't show this file.");
       const old = files().find((one) => one.id === saved.id);
       keep([saved, ...files().filter((one) => one.id !== saved.id)]);
@@ -396,14 +403,14 @@ async function songList(mine: Scope) {
       go(`#song/${encodeURIComponent(saved.id)}`);
     } catch (error) { problem.textContent = error instanceof DOMException ? "There is no more room for songs in this browser. Remove one first." : error instanceof RangeError ? "This file ends too early. Download it again." : (error as Error).message; }
   };
-  const chooser = el("input", { type: "file", accept: ".mid,.midi,.musicxml,.mxl,.xml,audio/midi", hidden: true, onchange: (event: Event) => void take((event.target as HTMLInputElement).files?.[0]) });
+  const chooser = el("input", { type: "file", accept: ".mid,.midi,.musicxml,.mxl,.xml,audio/midi", hidden: true, onchange: (event: Event) => { const from = event.target as HTMLInputElement; void take(from.files?.[0]); from.value = ""; } });
   const own = files();
   const levels = ["One hand", "Both hands", "Chords and wider hands", "Real pieces"];
   stage.page.replaceChildren(
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, able ? `You can play ${able} ${able === 1 ? "song" : "songs"}, with ${stars} ${stars === 1 ? "star" : "stars"} so far. The first star is for ${nextStar(0)}.` : "Practice any of them: one hand or both, part by part, as slowly as you like."),
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a song file"), chooser, problem, art.note()),
     el("div", { class: "extras" }, canJoin() ? add(card("#along", "Play along", "Join in on a real song now, with a few notes that you know.", art.note())) : "", add(card("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", art.beat()))),
-    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files fall as notes. MusicXML files also show sheet music. They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
+    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files fall as notes. MusicXML files also show sheet music. They stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", "aria-label": `Remove ${one.title}`, onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title), learning() && !lessons.some((one) => has(one.id) && songs.some((song) => song.id === one.song && song.level === at + 1)) ? el("p", {}, "These need lessons that you haven't done yet. You can still try them.") : ""), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );
   stage.page.ondragover = (event) => event.preventDefault();
@@ -489,6 +496,7 @@ async function connect(mine: Scope) {
         card("none", "No piano yet", "Use the keys on the screen, or the letters A to L on your keyboard.")));
     }).finally(() => choosing.end());
     if (way === "keep") return finish();
+    const before = settings.way;
     chooseWay(way);
     if (way === "mic") { if (await tuneIn(mine)) return finish(); if (mine.ended) return; continue; }
     if (way === "none") return finish();
@@ -503,8 +511,11 @@ async function connect(mine: Scope) {
     }
     if (mine.ended) return;
     if (problem) {
+      // The piano from before is still there. Only the other way didn't work.
+      const still = !!input.piano && !input.waiting && before !== "mic";
+      if (still) { settings.way = before; saveSettings(); }
       stage.say("Not found yet", problem);
-      if (await stage.choose(mine, [{ label: "Go on without it" }, { label: "Try again", main: true }]) === 0) { settings.way = "none"; saveSettings(); return finish(); }
+      if (await stage.choose(mine, [{ label: "Go on without it" }, { label: "Try again", main: true }]) === 0) { if (!still) { settings.way = "none"; saveSettings(); } return finish(); }
       continue;
     }
     stage.say("Connected", "Press any key on your piano.");
@@ -579,7 +590,7 @@ function alarm(text: string, act: () => unknown) {
   const one: HTMLElement = el("button", { type: "button", class: "silent", onclick: () => { one.remove(); void act(); } }, text);
   document.body.append(one);
 }
-hooks.full = () => alarm("This browser is full. Save a copy, then remove a song", saveCopy);
+hooks.full = () => alarm(files().length ? "This browser is full. Save a copy, then remove a song" : "This browser can't save your progress. Save a copy", saveCopy);
 /** Something about your saved progress that you should know, or nothing. */
 async function safety(): Promise<HTMLElement | null> {
   // Browsers may delete what a website saved when space gets low. This asks them not to. Only where it doesn't open a question.
@@ -611,8 +622,10 @@ function take(copy: Copy): boolean {
   // How the piano is connected belongs to this computer and not to the copy.
   const { way, late, device, delays, low, high, cents, speakers } = settings;
   try { keep(copy.files as Saved[]); } catch { return false; }
-  // A new beginning, or the other tabs would bring back what was here.
-  Object.assign(progress, copy.progress, { begun: Date.now() });
+  // A new beginning, or the other tabs would bring back what was here. In a new browser there is nothing to bring back,
+  // and a file that it shares with another computer must not lose what was played there.
+  const fresh = !finished() && !Object.keys(progress.songs).length && progress.begun <= copy.progress.begun;
+  Object.assign(progress, copy.progress, { begun: fresh ? copy.progress.begun : Date.now() });
   Object.assign(settings, copy.settings, { way, late, device, delays, low, high, cents, speakers });
   if (!save()) { Object.assign(progress, old.progress); Object.assign(settings, old.settings); keep(old.files); return false; }
   saveSettings();
@@ -671,7 +684,7 @@ function openSettings() {
     line("Teacher's volume", "Only the voice, not the piano.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.voiceVolume, oninput: (event: Event) => { settings.voiceVolume = Number((event.target as HTMLInputElement).value); saveSettings(); }, onchange: () => voice.say("This is how loud I am.") })),
     line("Voice speed", "Change it to hear how it sounds.", el("select", { onchange: (event: Event) => { settings.voiceSpeed = Number((event.target as HTMLSelectElement).value); saveSettings(); voice.say("This is how I talk now."); } }, ...([[0.8, "Slow"], [1, "Normal"], [1.25, "Quick"], [1.5, "Very quick"]] as [number, string][]).map(([value, label]) => el("option", { value, selected: settings.voiceSpeed === value }, label)))),
     el("h3", {}, "While you play"),
-    line("How thorough", "Relaxed repeats less. Thorough repeats more, forgives less, and plans 30 minutes a day.", el("select", { onchange: (event: Event) => { settings.effort = (event.target as HTMLSelectElement).value as EffortName; saveSettings(); const goalNow = document.querySelector(".week-goal"); if (goalNow) goalNow.textContent = ` of ${goal() / 60_000} min`; } }, ...Object.entries(efforts).map(([value, { label }]) => el("option", { value, selected: settings.effort === value }, label)))),
+    line("How thorough", "Relaxed repeats less. Thorough repeats more, forgives less, and plans 30 minutes a day.", el("select", { onchange: (event: Event) => { settings.effort = (event.target as HTMLSelectElement).value as EffortName; saveSettings(); const goalNow = document.querySelector(".week-goal"); if (goalNow) goalNow.textContent = goalNow.textContent!.replace(/of .*/, `of ${goal() / 60_000} min`); } }, ...Object.entries(efforts).map(([value, { label }]) => el("option", { value, selected: settings.effort === value }, label)))),
     line("Pauses", "How long OddKeys waits before the next thing comes.", el("select", { onchange: (event: Event) => { settings.pace = Number((event.target as HTMLSelectElement).value); saveSettings(); } }, ...([[2.2, "Very calm"], [1.5, "Calm"], [1, "Short"], [0.6, "Very short"]] as [number, string][]).map(([value, label]) => el("option", { value, selected: settings.pace === value }, label)))),
     line("Click", "Keeps the beat while you play.", toggle("click")),
     line("Show where hands go", "Before you play, when your hands have to go somewhere new.", toggle("places")),
@@ -704,6 +717,8 @@ void (async () => {
     else if (settings.way === "mic") await Promise.race([microphone.startIfAllowed(), new Promise((done) => setTimeout(done, 1500))]);
     else void input.cableIfAllowed();
   }
+  // The recordings are here before the first key, or that one would be silent.
+  if (progress.welcomed) sound.wake();
   await open();
 })();
 // Everything that was loaded so far, and the whole piano, so that OddKeys also opens without the internet.
