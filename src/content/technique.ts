@@ -199,7 +199,7 @@ export const technique: Unit = {
         together("G", "Both hands have finger 3 at the same time on B and on E."),
         { do: "play", music: both("G", 2), help: "stuck", view: "sheet", title: "G major, two octaves, both hands", text: "Play it without the beat first. Both hands have finger 3 on every B and every E." },
         withBeat("G"),
-        ...ending(song("G", "1q 2 3|4 5 6|5h 8q|7h.|6q 7 8|7 6 5|4 3 2|1h.", "1|4|1|5|4|5|5|1", 110, [3, 4]), "A waltz in G", "There are three beats in each bar, and every F is F sharp. For the C chord, the left little finger stays on G. For the D chord, it goes down to F sharp."),
+        ...ending(song("G", "1q 2 3|4 5 6|5h 8q|7h.|6q 7 8|7 6 5|4 3 2|1h.", "1|4|1|5|4|5|5|1", 110, [3, 4]), "A waltz in G", "Every F is F sharp. The G chord has G at the bottom here. For the C chord, the left little finger stays on G. For the D chord, it goes down to F sharp."),
       ],
     },
     {
@@ -376,7 +376,7 @@ export const technique: Unit = {
       steps: [
         { do: "say", title: "Harmonic minor", text: "You know that tunes in A minor often raise G to G sharp. A minor scale with this raised note is called harmonic minor.", play: { right: bars(scale("Am", "r", 3), "q", "q", 4), key: "Am" } },
         { do: "say", title: "Same signs, two keys", text: "G major and E minor both have one sharp. To tell them apart, look at the last low note of the piece. It usually names the key." },
-        { do: "press", keys: "E4/2 F4/3 G#4/4 A4/5", hand: "r", title: "A wider step", text: "G sharp is 3 keys up from F. Open your hand a little for this step, then let it relax again." },
+        { do: "press", keys: "E4/2 F4/3 G#4/4 A4/5", hand: "r", title: "A wider step", text: "Start with right finger 2 on E. G sharp is 3 keys up from F. Open your hand a little for this step, then let it relax again." },
         first("Am", "r", "Use the same fingers as in C major."),
         first("Am", "l", "The left hand also uses its fingers from C major."),
         inTurn("Am", "Two octaves, right hand first. The left hand goes up to A, just above the third short line."),
@@ -409,7 +409,7 @@ export const technique: Unit = {
       steps: [
         { do: "say", title: "Stop when it hurts", text: "To play fast, your hands need to stay loose. If your arm gets tight, stop and shake it out. If anything hurts or goes numb, stop for today." },
         { do: "say", title: "If the pain comes back", text: "See a doctor if the pain comes back. Playing through pain doesn't make you stronger." },
-        { do: "beat", music: bursts, speed: 0.75, view: "sheet", title: "Four quick notes, then a long one", text: "Right hand. On every long note, let your hand and arm go loose." },
+        { do: "beat", music: bursts, speed: 0.75, view: "sheet", title: "Four quick notes, then a long one", text: "Use your right hand. On every long note, let your hand and arm go loose." },
         { do: "beat", music: leftBursts, speed: 0.75, view: "sheet", title: "The left hand, too", text: "On every long note, check that your arm is loose." },
         { do: "beat", music: quick("r"), speed: 0.5, view: "sheet", title: "Now the whole scale, slowly", text: "Play four notes on every beat, at 50% of full speed." },
         { do: "beat", music: quick("r"), speed: 0.6, view: "sheet", title: "A bit faster", text: "Play it at 60% of full speed. Go up only a little each time. If your notes get uneven, go back to a slower speed." },
@@ -542,7 +542,7 @@ const lessons: Lesson[] = [
     id: "seventh-chords", title: "Chords with four notes", about: "G7, C7, and F7", minutes: 11,
     steps: [
       { do: "say", title: "4, 3, and 3 again", text: "You've played G7 with three keys, but the full chord has four. Build a major chord. Then count up 3 more keys from its top note.", light: ["G2", "B2", "D3", "F3"], play: { left: "G2+B2+D3+F3w" } },
-      { do: "press", keys: "G2/5 B2/3 D3/2 F3/1", hand: "l", together: true, title: "G7", text: "Play G, B, D, and F with fingers 5, 3, 2, and 1." },
+      { do: "press", keys: "G2/5 B2/3 D3/2 F3/1", hand: "l", together: true, title: "G7", text: "Use your left hand. Start on low G, and play G, B, D, and F with fingers 5, 3, 2, and 1." },
       { do: "press", keys: sevens.C7, hand: "l", together: true, title: "C7", text: "Play C, E, G, and B flat. Use the same fingers." },
       { do: "press", keys: sevens.F7, hand: "l", together: true, title: "F7", text: "Play F, A, C, and E flat. Use the same fingers again." },
       { do: "chords", pool: "G7 C7 F7", shapes: sevens, count: 6, help: true, title: "The three with lights", text: "If four keys are hard to press together, play them quickly one after another, from the bottom up." },
@@ -568,7 +568,7 @@ const lessons: Lesson[] = [
     id: "blues", title: "12 bars of blues", about: "Three chords, and a steady left hand pattern", minutes: 14,
     steps: [
       { do: "say", title: "The order of the chords", text: "A blues often repeats the same 12 bars. Play C7 for 4 bars, F7 for 2, and C7 for 2. Then play G7 for 1 bar, F7 for 1, and C7 for 2.", play: { left: twelve.map((name) => `${sevens[name as keyof typeof sevens].split(" ").map((one) => one.split("/")[0]).join("+")}w`).join("|"), bpm: 180 } },
-      { do: "press", keys: "C3/5 G3/2", hand: "l", together: true, title: "Two keys at a time", text: "Play C and G together with fingers 5 and 2." },
+      { do: "press", keys: "C3/5 G3/2", hand: "l", together: true, title: "Two keys at a time", text: "With your left hand, play C and G together. Use fingers 5 and 2." },
       { do: "press", keys: "C3/5 A3/1", hand: "l", together: true, title: "Now C and A", text: "Finger 5 stays on C, and the thumb plays A." },
       { do: "play", music: { left: `${rock("C7")}|${rock("C7")}`, chords: "C7|C7" }, view: "sheet", title: "Go back and forth", text: "Play C with G, then C with A, and keep going back and forth. This is an easy way to play C7. Let your forearm rock a little. If your arm gets tight, stop and let it hang." },
       { do: "play", music: { left: `${rock("F7")}|${rock("G7")}`, chords: "F7|G7" }, view: "sheet", title: "The same from F and from G", text: "Your hand keeps the same shape. Your arm moves it to the new keys." },
@@ -582,9 +582,9 @@ const lessons: Lesson[] = [
   {
     id: "blues-jam", title: "Your own blues", about: "6 notes that fit", minutes: 9,
     steps: [
-      { do: "press", keys: "C4/1 Eb4/2 F4/3 Gb4/4 G4/1 Bb4/2 C5/3", hand: "r", title: "The blues scale", text: "The notes are C, E flat, F, G flat, G, and B flat. They fit over all three chords. After finger 4 on G flat, the thumb goes under to G." },
+      { do: "press", keys: "C4/1 Eb4/2 F4/3 Gb4/4 G4/1 Bb4/2 C5/3", hand: "r", title: "The blues scale", text: "The notes are C, E flat, F, G flat, G, and B flat. They fit over all three chords. Start with your right thumb on middle C. After finger 4 on G flat, the thumb goes under to G." },
       { do: "echo", phrases: ["C4 Eb4 F4", "G4 F4 Eb4 C4", "C5 Bb4 G4"], lit: true, title: "Three small ideas", text: "Listen, then play it back. You can use these when you make up your own blues." },
-      { do: "say", title: "Leave some gaps", text: "Play a few notes, then stop for a moment. A good solo has pauses, the way people pause when they talk." },
+      { do: "say", title: "Leave some gaps", text: "Play a few notes, then stop for a moment. People pause when they talk, and a tune needs pauses, too." },
       { do: "jam", keys: "C4 Eb4 F4 Gb4 G4 Bb4 C5", music: { left: twelve.map(rockSwung).join("|"), chords: twelve.join("|"), bpm: 92 }, title: "Play over 12 bars", text: "OddKeys plays the left hand part with swing. Start with only two or three notes, and end on C." },
       { do: "say", title: "Later, add your own left hand", text: "Practice the left hand alone until you don't have to think about it. Then add one note in the right hand, and later a second one." },
     ],
@@ -597,8 +597,8 @@ const lessons: Lesson[] = [
       { do: "ask", title: "Now from F", text: "The tune starts on number 5. Which key is number 5 when F is 1?", answers: ["B flat", "C", "D"], right: 1, why: "Count F, G, A, B flat, C. The fifth one is C." },
       { do: "play", music: travel("F"), help: "stuck", view: "sheet", title: "In F", text: "Put your right thumb on F, and use the same fingers as before. The chords are F and C. Put your left little finger on F and thumb on middle C. For the C chord, fingers 5 and 3 each go down one white key." },
       { do: "ask", title: "And the chords in G?", text: "In C, the chords were C and G, numbers 1 and 5. What are they in G?", answers: ["G and C", "G and D", "G and E"], right: 1, why: "G is 1. Count up five letters from G, and you get to D." },
-      { do: "play", music: travel("G"), help: "stuck", view: "sheet", title: "In G", text: "Put your right thumb on G. The left hand plays the chords G and D." },
-      { do: "press", keys: "A4/5 A4/5 F#4/3 D4/1 G4/4 G4/4 E4/2", hand: "r", dark: true, ask: "The tune in D. Think 5, 5, 3, 1, then 4, 4, 2.", title: "In D, without the page", text: "Put your thumb on D, and think of the numbers. Play 5, 5, 3, 1, then 4, 4, 2." },
+      { do: "play", music: travel("G"), help: "stuck", view: "sheet", title: "In G", text: "Put your right thumb on G and your left little finger on low G. The chords are G and D. For the D chord, finger 5 goes down to F sharp, and finger 3 goes down to A." },
+      { do: "press", keys: "A4/5 A4/5 F#4/3 D4/1 G4/4 G4/4 E4/2", hand: "r", dark: true, ask: "The tune in D. Think 5, 5, 3, 1, then 4, 4, 2.", title: "In D, without the page", text: "Put your right thumb on D, and think of the numbers. Play 5, 5, 3, 1, then 4, 4, 2." },
       { do: "beat", music: travel("G"), speed: 0.7, view: "sheet", title: "In G, with the beat", text: "Play it at 70% of full speed." },
     ],
   },

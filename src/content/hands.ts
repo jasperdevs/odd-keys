@@ -36,20 +36,20 @@ export const leftHand: Unit = {
     {
       id: "bass-clef", title: "D and E, between them", about: "The last two of your five notes", minutes: 6,
       steps: [
-        { do: "notes", pool: "C3 F3 G3", key: "bass", count: 5, once: true, title: "First, the three you know", text: "C, F, and G." },
+        { do: "notes", pool: "C3 F3 G3", key: "bass", count: 5, once: true, title: "First, the three you know", text: "These are C, F, and G." },
         { do: "say", title: "D is on the middle line", text: "D is one step above C. The middle line has two lines above it and two below.", sheet: { left: "C3h D3" }, names: true, light: ["D3"] },
         { do: "notes", pool: "C3 D3", key: "bass", count: 6, times: 3, title: "C or D?", text: "D is on the middle line. C is in the space just below it." },
         { do: "say", title: "E is right under the F line", text: "E sits in the space between the D line and the F line. It's one step below F.", sheet: { left: "F3h E3" }, names: true, light: ["E3"] },
         { do: "notes", pool: "E3 F3", key: "bass", count: 6, times: 3, title: "E or F?", text: "F is on the line between the dots. E is in the space just below it." },
         { do: "play", music: { left: "C3q/5 D3/4 E3/3 F3/2|G3/1 F3/2 E3/3 D3/4" }, help: "lit", names: true, view: "sheet", title: "Walk up and down", text: "Say each letter when you press it." },
-        { do: "notes", pool: "C3 D3 E3 F3 G3", key: "bass", count: 10, times: 2, title: "All five", text: "Not sure? Find F or C first, then count the steps." },
+        { do: "notes", pool: "C3 D3 E3 F3 G3", key: "bass", count: 10, times: 2, title: "All five", text: "If you're not sure, find F or C first. Then count the steps from there." },
         { do: "play", music: { left: "G3q/1 F3/2 E3/3 D3/4|C3/5 C3 C3 C3|D3/4 E3/3 F3/2 E3/3|D3/4 D3 C3/5 C3" }, view: "sheet", title: "All five, as a tune", text: "There are no letters now. Take your time with each note." },
       ],
     },
     {
       id: "bass-lines", title: "Steps and skips on the left", about: "Read how the notes move", minutes: 8,
       steps: [
-        { do: "notes", pool: "C3 D3 E3 F3 G3", key: "bass", count: 6, once: true, title: "First, all five again", text: "C, D, E, F, and G come in mixed order." },
+        { do: "notes", pool: "C3 D3 E3 F3 G3", key: "bass", count: 6, once: true, title: "First, all five again", text: "C, D, E, F, and G come in a mixed order." },
         { do: "echo", lit: true, phrases: ["C3 D3 E3", "G3 E3 C3"], title: "By ear, with the left hand", text: "Put your little finger on C and your thumb on G. The first tune has steps, the second has skips. Listen, then play it back." },
         { do: "lines", hand: "l", pool: "C3 D3 E3 F3 G3", moves: "steps", count: 3, names: "first", title: "Steps, with the first letter", text: "The first letter is there to help you. When the notes go up, you still move to the right." },
         { do: "lines", hand: "l", pool: "C3 D3 E3 F3 G3", moves: "steps", count: 3, title: "Steps, with no letters", text: "Find the first note, then follow the steps up or down." },
@@ -118,8 +118,8 @@ export const bothHands: Unit = {
     {
       id: "together", title: "Both hands at once", about: "Two keys at the same moment", minutes: 5,
       steps: [
-        { do: "press", keys: "C3/5 C4/1", together: true, title: "Two keys at the same time", text: "Use your left little finger and your right thumb. Touch both keys first, then press them at the same moment." },
-        { do: "press", keys: "G3/1 G4/5", together: true, title: "Two more keys", text: "Now use your left thumb and your right little finger." },
+        { do: "press", keys: "C3/5 C4/1", together: true, title: "Two keys at the same time", text: "Put your left little finger on the next C to the left of middle C. Your right thumb goes on middle C. Touch both keys first, then press them at the same moment." },
+        { do: "press", keys: "G3/1 G4/5", together: true, title: "Two more keys", text: "Now your left thumb and your right little finger each play a G." },
         { do: "play", music: { right: "C4w/1|G4/5|C4/1|G4/5", left: "C3w/5|G3/1|C3/5|G3/1" }, view: "sheet", title: "From one pair to the other", text: "When two notes are right above each other on the page, press them together." },
         { do: "play", music: { right: "C4h/1 D4/2|C4w/1|G4h/5 F4/4|G4w/5", left: "C3w/5|C3|G3/1|G3" }, view: "sheet", title: "The right hand moves once", text: "Hold the left key down while the right hand plays its second note. OddKeys doesn't check that here, so listen for it." },
       ],
@@ -162,7 +162,7 @@ export const bothHands: Unit = {
       id: "three-beats", title: "Three beats", about: "Count in threes, and hold a note for 3 beats", minutes: 6,
       steps: [
         { do: "ask", title: "In threes or in fours?", text: "The low note always comes on 1. Count until you hear it again.", answers: ["In threes", "In fours"], right: 0, why: "You could count 1, 2, 3 before the low note came back.", play: { right: "rq E4+G4 E4+G4|rq E4+G4 E4+G4|rq E4+G4 E4+G4", left: "C3h.|C3|C3", time: [3, 4], bpm: 110 }, other: { right: 1, why: "You could count 1, 2, 3, 4 before the low note came back.", play: { right: "rq E4+G4 E4+G4 E4+G4|rq E4+G4 E4+G4 E4+G4|rq E4+G4 E4+G4 E4+G4", left: "C3w|C3|C3", bpm: 110 } } },
-        { do: "say", title: "3/4", text: "The upper number is 3 now, so each bar has 3 beats. Count 1, 2, 3, and play the 1 a little louder.", sheet: { right: "C4q E4 G4|C4q E4 G4", time: [3, 4] } },
+        { do: "say", title: "3/4", text: "The top number is 3 now, so each bar has 3 beats. Count 1, 2, 3, and play the 1 a little louder.", sheet: { right: "C4q E4 G4|C4q E4 G4", time: [3, 4] } },
         { do: "say", title: "A dot makes it 3 beats", text: "A half note with a dot is 3 beats long. In 3/4 it fills the whole bar.", sheet: { right: "G4h.|G4h.", time: [3, 4] } },
         { do: "beat", anyKey: true, speed: 1, music: { right: "C4q C4 C4|C4 C4 C4|C4h.|C4h.", time: [3, 4], bpm: 80 }, view: "sheet", title: "First, only the rhythm", text: "Press any one key and count 1, 2, 3. Hold the long notes for all 3 beats." },
         { do: "play", music: { right: "C4q/1 E4 G4|G4h./5|G4q/5 E4 C4|C4h./1", left: "C3h./5|G3/1|G3|C3/5", time: [3, 4] }, view: "sheet", title: "Both hands, 3 beats in a bar", text: "In bars 1 and 3, your left hand holds one long note while your right hand plays three." },

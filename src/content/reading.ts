@@ -24,7 +24,7 @@ export const reading: Unit = {
       steps: [
         { do: "say", title: "Notes show you which way to move", text: "When the notes go up on the page, your hand moves right. When they go down, your hand moves left. You can ignore the upright lines for now.", sheet: { right: "C4q D4 E4 F4|G4 F4 E4 D4" } },
         { do: "sort", kind: "way", answers: ["Down", "Same", "Up"], count: 10, title: "Which way does it go?", text: "Look from the first note to the second one. Press a low key for down, a middle key for the same, or a high key for up." },
-        { do: "play", music: { right: "C4q/1 D4/2 E4/3 E4|E4/3 D4/2 C4/1 C4" }, help: "lit", names: true, view: "sheet", title: "Up, same, down", text: "The number above the first note tells you which finger to use. Finger 1 is your thumb. The letters and lights help you find each key." },
+        { do: "play", music: { right: "C4q/1 D4/2 E4/3 E4|E4/3 D4/2 C4/1 C4" }, help: "lit", names: true, view: "sheet", title: "Up, same, down", text: "Use your right hand. The number above the first note tells you which finger to use. Finger 1 is your thumb. The letters and lights help you find each key." },
       ],
     },
     {
