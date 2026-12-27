@@ -31,7 +31,9 @@ export interface Result { accuracy: number; rating: number; change: number }
 /** Counts one run with the beat. */
 export function count(level: number, accuracy: number, notes: number): Result {
   const before = progress.rating;
-  progress.rating = rated(before, level, accuracy, notes, progress.runs);
+  const next = rated(before, level, accuracy, notes, progress.runs);
+  // What went well never costs anything.
+  progress.rating = accuracy >= 0.8 ? Math.max(before, next) : next;
   progress.runs++;
   progress.ratings = [...progress.ratings, progress.rating].slice(-60);
   save();

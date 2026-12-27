@@ -315,12 +315,23 @@ async function notYet(scope: Scope, lesson: Lesson, piece: boolean, steps: Step[
 /** The one question that says most about a lesson. Notes on the page come before patterns for the fingers. */
 const checkOf = (steps: Step[]) => ["notes", "chords", "letters", "lines", "sort", "press"].map((kind) => steps.find((step) => step.do === kind && "check" in step && step.check)).find(Boolean);
 
+/** The first few of these. If all cards of one are in another, the second one waits for another day, because it would ask the same twice. */
+function varied<T extends { check?: Step }>(all: T[], most: number): T[] {
+  const cards = ({ check }: T) => (check && (check.do === "notes" || check.do === "letters" || check.do === "chords") ? check.pool.trim().split(/\s+/).map((one) => `${check.do}:${one}`) : []);
+  const inside = (one: T, other: T) => { const mine = cards(one), its = new Set(cards(other)); return mine.length > 0 && mine.every((card) => its.has(card)); };
+  const out: T[] = [];
+  for (const one of all) {
+    if (out.length >= most) break;
+    if (!out.some((other) => inside(one, other) || inside(other, one))) out.push(one);
+  }
+  return out;
+}
 /** Something from before, chosen by what you know least and what you haven't played for a while. */
 export function warmUp(): Lesson | null {
   const known = notesMet(), letters = [...lettersTaught()];
   const old = lessons.filter((lesson) => due(lesson.id));
-  // Once a day is enough.
-  const last = progress.lessons["warm-up"]?.at;
+  // Once a day is enough, and catching up is a warm-up, too.
+  const last = Math.max(progress.lessons["warm-up"]?.at ?? 0, progress.lessons["catch-up"]?.at ?? 0);
   const unsure = Object.keys(progress.lessons).length ? claimed().slice(0, 2) : [];
   if (!(old.length || unsure.length) || (last && new Date(last).toLocaleDateString("sv") === today())) return null;
   const steps: Step[] = [];
@@ -329,8 +340,8 @@ export function warmUp(): Lesson | null {
   steps.push({ do: "say", title, text });
   // What was learned on the last days comes first, without help. One right answer on a new day is worth more than many on the same one.
   // After a long break there are more than fit in one day. Then the newest ones come first, because they fade fastest.
-  const back = old.filter((lesson) => !lesson.song).sort((a, b) => progress.lessons[a.id].times - progress.lessons[b.id].times || progress.lessons[b.id].at - progress.lessons[a.id].at)
-    .map((lesson) => ({ lesson, check: checkOf(stepsOf(lesson)) })).filter(({ check }) => check).slice(0, effort().back - unsure.length);
+  const back = varied(old.filter((lesson) => !lesson.song).sort((a, b) => progress.lessons[a.id].times - progress.lessons[b.id].times || progress.lessons[b.id].at - progress.lessons[a.id].at)
+    .map((lesson) => ({ lesson, check: checkOf(stepsOf(lesson)) })).filter(({ check }) => check), effort().back - unsure.length);
   for (const lesson of unsure) steps.push({ ...checkOf(stepsOf(lesson)), from: lesson.id, title: "Do you know this?", text: `You started after ${lesson.title}. This is a quick check, without help.` } as Step);
   for (const { lesson, check } of back) steps.push({ ...check, from: lesson.id, title: "Still know it?", text: `From ${lesson.title}. Try it without help first.` } as Step);
   const weak = weakSkill();
@@ -355,7 +366,7 @@ export function warmUp(): Lesson | null {
     // One day the right hand, one day the left.
     const scale = new Date().getDate() % 2 || !progress.lessons["c-scale-left"] ? { right: "C4q/1 D4/2 E4/3 F4/1|G4/2 A4/3 B4/4 C5/5|C5/5 B4/4 A4/3 G4/2|F4/1 E4/3 D4/2 C4/1" } : { left: "C3q/5 D3/4 E3/3 F3/2|G3/1 A3/3 B3/2 C4/1|C4/1 B3/2 A3/3 G3/1|F3/2 E3/3 D3/4 C3/5" };
     if (progress.lessons["c-scale"]) steps.push({ do: "beat", music: { ...scale, bpm: 100 }, speed: 0.7, view: "sheet", title: "One scale", text: "Play it evenly and softly." });
-    if (has("beat")) steps.push({ do: "beat", music, ...(whole ? {} : { bars: [1, last] as [number, number] }), view, speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.9 ? 0.1 : 0)), title: "And with the beat", text: whole ? "Play the whole piece this time." : "Play all the bars you've learned so far." });
+    if (has("beat")) steps.push({ do: "beat", music, ...(whole ? {} : { bars: [1, last] as [number, number] }), view, exact: !!best, once: true, speed: Math.min(1, (best?.speed ?? 0.6) + (best && best.right > 0.9 ? 0.1 : 0)), title: "And with the beat", text: whole ? "Play the whole piece this time." : "Play all the bars you've learned so far." });
   }
   if (steps.length < 2) return null;
   return { id: "warm-up", title: "Warm-up", about: piece ? `What you learned lately, and ${song(piece.song!).title}` : "What you learned lately", minutes: 4 + back.length, steps, song: piece?.song, back: skill && [skill.id] };

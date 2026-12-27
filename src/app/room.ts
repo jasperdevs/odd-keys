@@ -21,6 +21,10 @@ import type { Top } from "./player.ts";
 
 const speeds = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 
+/** How fast a part of a long song went well. Without it, a song that you never played as a whole would always begin slowly again. */
+const partSpeed = (id: string, went?: number): number => {
+  try { if (went) localStorage.setItem(`oddkeys.room.${id}`, String(went)); return Number(localStorage.getItem(`oddkeys.room.${id}`)) || 0.6; } catch { return 0.6; }
+};
 export async function room(written: Score, scope: Scope, top: Top): Promise<void> {
   let score = written;
   forget();
@@ -36,7 +40,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   let part = score.bars.length > size * 4 ? 1 : 0;
   let hand = 0;
   // Lessons have more speeds than this room.
-  let speed = Math.max(0, speeds.findLastIndex((one) => one <= (progress.songs[score.id]?.speed ?? 0.6) + 0.001));
+  let speed = Math.max(0, speeds.findLastIndex((one) => one <= (progress.songs[score.id]?.speed ?? partSpeed(score.id)) + 0.001));
   let main = 4;
   /** Where it went wrong last time, so that fixing starts there. */
   let spot: [number, number] | null = null;
@@ -156,6 +160,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
             // Whoever played it before OddKeys kept first tries has none.
             if (!best) keepFirst(score.id, outcome.take, speeds[speed]);
           }
+          if (part && outcome.share >= 0.8) partSpeed(score.id, speeds[speed]);
           const stars = starsOf(progress.songs[score.id]);
           const result = outcome.why?.place ? { accuracy: outcome.share, rating: progress.rating, change: 0 } : count(levelOf(score, hands[hand], all, speeds[speed]), outcome.share, outcome.notes);
           save();
