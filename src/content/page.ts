@@ -35,7 +35,7 @@ export const signsOnPage: Unit = {
       steps: [
         { do: "say", title: "D.C. al Fine", text: "D.C. sends you back to the first bar. Fine means the end. So you play from the top until the word Fine.", sheet: { right: fromTheTop.right, marks: fromTheTop.marks } },
         { do: "ask", title: "Where does this piece end?", answers: ["In bar 4", "In bar 8"], right: 0, why: "After bar 8 you go back, and you stop at Fine.", sheet: { right: fromTheTop.right, marks: fromTheTop.marks } },
-        { do: "say", title: "Its relatives", text: "D.S. sends you back to a special sign, an S with a line and two dots. A Coda is an extra ending. You jump there where the page says so." },
+        { do: "say", title: "Its relatives", text: "D.S. sends you back to a special sign, an S with a line and two dots. A Coda is an extra ending. Its sign is a circle with a cross, and you jump there where the page says so." },
         { do: "listen", music: fromTheTop, view: "sheet", title: "Follow it with your eyes", text: "Twinkle, Twinkle is built like this. Bars 1 to 8, then 1 to 4." },
         { do: "play", music: fromTheTop, view: "sheet", title: "From the top", text: "After bar 8, back to bar 1." },
         { do: "beat", music: fromTheTop, view: "sheet", speed: 0.7, title: "With the beat", text: "The jump takes no extra time." },
@@ -51,6 +51,7 @@ export const signsOnPage: Unit = {
         { do: "say", title: "The eye", text: "A dot under a small arch is a fermata. Hold the note longer than written, as long as it feels right.", sheet: { right: "E4q D4 C4h^" } },
         { do: "play", music: lively, view: "sheet", title: "All three in one tune", text: "Short where the dots are, strong where the arrows are. Hold the last note as long as you like." },
         { do: "beat", music: lively, view: "sheet", speed: 0.75, title: "With the beat", text: "Let the short notes jump off the keys." },
+        { do: "say", title: "Ped. and a star", text: "Real pages mark the pedal under the staff. Ped. means press it, and a star means let it up. A line with a small peak means change it there." },
       ],
     },
     {
@@ -88,7 +89,7 @@ export const signsOnPage: Unit = {
       ],
     },
     {
-      id: "a-real-page", title: "A real page", about: "Everything from this part in one piece", minutes: 15,
+      id: "a-real-page", title: "A real page", about: "Everything from this part in one piece", minutes: 20,
       steps: [
         { do: "say", title: "Look before you play", text: "Which sharps or flats stand at the start? How many beats? Where does it jump back? Where is it loud? Take your time, nothing runs away.", sheet: { right: page.right, left: page.left, marks: page.marks, dynamics: page.dynamics } },
         { do: "ask", title: "How often do you play bar 2?", answers: ["Once", "Twice"], right: 1, why: "It lies between the repeat signs.", sheet: { right: page.right, left: page.left, marks: page.marks, dynamics: page.dynamics } },

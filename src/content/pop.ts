@@ -26,7 +26,7 @@ const roots = "C3w/1|G2/4";
 
 /** Off the beat. Comes after the four chords, because it needs a calm left hand. */
 export const earlyNotes = (song: Get): Lesson => ({
-  id: "early-notes", title: "Before the beat", about: "Why pop songs feel alive", minutes: 20, song: "early-train",
+  id: "early-notes", title: "Before the beat", about: "Why pop songs feel alive", minutes: 27, song: "early-train",
   steps: [
     { do: "listen", music: { right: "E4q/3 E4 D4/2 C4/1|D4h/2 E4/3|C4w/1", left: "C3w/1|G2/4|C3/1", bpm: 90 }, view: "falling", title: "First, on the beat", text: "Every note lands on a beat. It sounds calm." },
     { do: "listen", music: { right: "E4e/3 E4 D4/2 C4~/1 C4 D4/2 D4 E4~/3|E4h. rq|C4w/1", left: "C3w/1|G2/4|C3/1", bpm: 90 }, view: "falling", title: "Now a little early", text: "Some notes come half a beat before you expect them. This is called syncopation." },

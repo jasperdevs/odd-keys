@@ -59,7 +59,7 @@ function finger(root: Spot, bend: Spot, tip: Spot, thick: number, thin: number):
   }
   return `<path d="M${left.join("L")}L${right.join("L")}Z"/><circle cx="${tip.x}" cy="${tip.y}" r="${thin / 2}"/>`;
 }
-const wideOf = (big: number) => Math.max(17, Math.min(62, big * 0.66));
+export const wideOf = (big: number) => Math.max(17, Math.min(62, big * 0.66));
 /** Melts the parts of a hand into one shape, with round corners between the fingers, and draws one line around it. */
 export const skin = (big: number) => `<filter id="skin" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${(wideOf(big) * 0.1).toFixed(1)}"/><feColorMatrix values="0 0 0 0 0.23 0 0 0 0 0.23 0 0 0 0 0.26 0 0 0 16 -7.5" result="body"/><feMorphology in="body" operator="dilate" radius="2"/><feColorMatrix values="0 0 0 0 0.96 0 0 0 0 0.96 0 0 0 0 0.97 0 0 0 1 0"/><feMerge><feMergeNode/><feMergeNode in="body"/></feMerge></filter>`;
 /** The hand from above, with its fingertips on these spots. "big" is the width of a white key, "low" the front edge of the keys. */
@@ -69,7 +69,9 @@ export function drawHand(tips: Spot[], active: number[], side: Hand, big: number
   const step = Math.min(wide * 1.3, Math.max(wide * 1.02, (Math.abs(tips[4].x - tips[1].x) / 3) * 0.86));
   // A thumb that reaches far takes the whole hand along.
   const reach = Math.max(0, Math.abs(tips[1].x - tips[0].x) - wide * 1.6);
-  const middle = (tips[1].x + tips[2].x + tips[3].x + tips[4].x) / 4 - way * (wide * 0.1 + Math.min(reach * 0.25, wide * 0.7)), top = low + wide * 0.75;
+  const middle = (tips[1].x + tips[2].x + tips[3].x + tips[4].x) / 4 - way * (wide * 0.1 + Math.min(reach * 0.25, wide * 0.7));
+  // On black keys the whole hand goes further in. The fingers don't get longer.
+  const inside = Math.max(0, low * 0.8 - (tips[1].y + tips[2].y + tips[3].y) / 3), top = low + wide * 0.75 - inside * 0.75;
   const inner = middle - way * (step * 1.5 + wide * 0.5), outer = middle + way * (step * 1.5 + wide * 0.44), end = top + Math.max(wide * 5, 170);
   const roots = [0, 0.1, 0, 0.12, 0.42].map((down, i) => (i ? { x: middle + way * (i - 2.5) * step, y: top + down * wide } : { x: inner + way * wide * 0.75, y: top + wide * 1.9 }));
   const thick = [1.16, 1.04, 1.06, 1.02, 0.92], thin = [0.98, 0.88, 0.9, 0.88, 0.8];

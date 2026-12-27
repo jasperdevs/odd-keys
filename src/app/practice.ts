@@ -423,7 +423,8 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   const lengths: boolean[] = [];
   scope.onUp(({ midi, time }) => {
     const one = down.get(midi);
-    if (one) { lengths.push(time - one.time >= one.length * 0.6); down.delete(midi); }
+    // Under the pedal the sound goes on, so the hand may leave.
+    if (one) { if (!input.pedalDown) lengths.push(time - one.time >= one.length * 0.6); down.delete(midi); }
   });
   let played = 0;
   /** For hearing it again. */
@@ -460,8 +461,10 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
     const loud = score.bars[best.one.note.bar].loud;
     if (loud && !loud.startsWith("m")) forces[loud.includes("f") ? "f" : "p"].push(velocity);
     // How long a short note is, or one that comes again right away, can't be heard well enough to count it.
-    const { ticks, start: begins } = best.one.note;
-    if (ticks >= QUARTER && !input.pedalDown && !input.listening && (ticks >= 2 * QUARTER || !wanted.some(({ note }) => note.start === begins + ticks && (part.anyKey || note.midi === best.one.note.midi)))) down.set(midi, { time, length: ticks * tick });
+    const { ticks, start: begins, hand: side } = best.one.note;
+    // Nobody can hold a low note while the same hand jumps more than an octave away.
+    const leaves = wanted.some(({ note }) => note.hand === side && note.start > begins && note.start < begins + ticks && Math.abs(note.midi - midi) > 12);
+    if (ticks >= QUARTER && !leaves && !input.pedalDown && !input.listening && (ticks >= 2 * QUARTER || !wanted.some(({ note }) => note.start === begins + ticks && (part.anyKey || note.midi === best.one.note.midi)))) down.set(midi, { time, length: ticks * tick });
     offs.push(best.off + settings.late);
     outcome.offs.push(best.off / reach);
     if (best.off > close) { outcome.late++; if (part.talk) stage.tell("A little late"); } else if (best.off < -close) { outcome.early++; if (part.talk) stage.tell("A little early"); } else stage.tell("");

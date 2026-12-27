@@ -262,7 +262,7 @@ export const technique: Unit = {
     {
       id: "scales-a-e", title: "A major and E major", about: "Three sharps, four sharps", minutes: 14,
       steps: [
-        { do: "say", title: "Two more with the same fingers", text: "A major has F sharp, C sharp, and G sharp. E major adds D sharp.", sheet: { right: bars(scale("E", "r", 4), "q", "q", 4), key: "E" } },
+        { do: "say", title: "Two more with the same fingers", text: "A major has F sharp, C sharp, and G sharp. E major adds D sharp. With sharps, the last one tells the major key, one key above it.", sheet: { right: bars(scale("E", "r", 4), "q", "q", 4), key: "E" } },
         first("A", "r", "The thumb plays A and D, both white."),
         first("A", "l", "Finger 3 climbs over the thumb to F sharp."),
         inTurn("A"),
@@ -321,6 +321,7 @@ export const technique: Unit = {
       id: "scales-eb-ab", title: "E flat major and A flat major", about: "Three flats, four flats", minutes: 14,
       steps: [
         { do: "say", title: "Flats and the left hand", text: "In B flat, E flat, A flat, and D flat, the left hand always has the same fingers: 3, 2, 1, 4, 3, 2, 1." },
+        { do: "say", title: "Which key is it?", text: "With two flats or more, look at the second to last one. It names the major key. Here it is E flat.", sheet: { right: "Eb4w", key: "Eb" } },
         first("Eb", "r", "The flats are B, E, and A. Start with finger 3. The thumb plays F and C."),
         first("Eb", "l", "The thumb plays G and D."),
         inTurn("Eb"),
@@ -367,7 +368,7 @@ export const technique: Unit = {
         waveTurn("Db"),
         ...waveSteps("Bb", "Start with finger 2 on the right. The thumb plays every D.", "Here the left hand starts with finger 3. The thumb plays every F."),
         waveBeat("Eb"),
-        ...ending({ right: "G4h./3|Bb4/5|Ab4/4|C5h/5 Bb4q/4|Ab4h./3|F4/1|G4/2", left: "Eb3q/5 G3/3 Bb3/1|Eb3/5 G3/3 Bb3/1|Ab2/5 C3/3 Eb3/1|Ab2/5 C3/3 Eb3/1|Bb2/5 D3/3 F3/1|Bb2/5 D3/3 F3/1|Eb3h./5", chords: "Eb|Eb|Ab|Ab|Bb|Bb|Eb", key: "Eb", time: [3, 4], bpm: 100 }, "A song in E flat", "Three chords, in pieces. Use the pedal once the notes are safe, one press for each bar."),
+        ...ending({ right: "G4h./2|Bb4/4|Ab4/3|C5h/5 Bb4q/4|Ab4h./3|F4/1|G4/2", left: "Eb3q/5 G3/3 Bb3/1|Eb3/5 G3/3 Bb3/1|Ab2/5 C3/3 Eb3/1|Ab2/5 C3/3 Eb3/1|Bb2/5 D3/3 F3/1|Bb2/5 D3/3 F3/1|Eb3h./5", chords: "Eb|Eb|Ab|Ab|Bb|Bb|Eb", key: "Eb", time: [3, 4], bpm: 100 }, "A song in E flat", "Three chords, in pieces. Use the pedal once the notes are safe, one press for each bar."),
       ],
     },
     {

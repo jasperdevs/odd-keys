@@ -753,6 +753,8 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
     voice.next(`${names[want]}.`);
     await press((velocity) => (flat ? "" : want === "p" && velocity > soft ? "Softer. Press the key slowly." : want === "f" && velocity < loud ? "Louder. Press the key faster, with a loose arm." : want === "m" && (velocity <= soft || velocity >= loud) ? "Not that much. As usual." : ""), want === "p" ? 0.2 : want === "f" ? 0.95 : 0.6);
     stage.tell(yes(), "good");
+    // The word stays until you have seen that it was right.
+    if (i < pattern.length - 1) { await scope.wait(500 * settings.pace); stage.tell(""); }
   }
   stage.count(pattern.length, pattern.length);
   await scope.wait(500);

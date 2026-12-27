@@ -336,3 +336,22 @@ html:root { --column: 1044px; --party-0: #34d06a; --party-1: #ffffff; --party-2:
   [data-page="connect"] .zones[hidden] { display: none !important; } [data-page="connect"] .scene { padding-bottom: 0; } [data-page="connect"] .scene:has(.ways:not(.quick)) .middle { padding-block: 12px; }
   .ways:not(.quick) { gap: 8px; } .ways:not(.quick) .way { min-height: 0; padding: 14px 18px 16px; }
 }
+
+/* After the second critique. Right and wrong stand where the instruction was, and nothing else moves. */
+.words:has(.note:is(.good, .wrong):not(:empty)) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.words:has(.note:is(.good, .wrong):not(:empty)) .text:not([hidden]) { display: block; visibility: hidden; grid-area: 2 / 1; } .words:has(.note:is(.good, .wrong):not(:empty)) .note { grid-area: 2 / 1; align-self: start; }
+/* The buttons that aren't there don't cover the falling notes. */
+#app[data-page="play"] .board.empty.with-falling .zones[hidden] { background: none; }
+/* Under a drawn hand the letters and the cross stay in sight. */
+.handed .big-key.white.wrong::before { position: absolute; top: calc(57.5cqh - 1.15em); margin: 0; padding: 0; font-size: min(44px, 19cqh); } .handed .big-key.black.wrong::before { position: absolute; top: 4cqh; margin: 0; padding: 0; font-size: min(32px, 16cqh); }
+/* A black key to press is bright and still looks like a black key. */
+.big-key.black.lit:not(.good, .wrong)::after { box-shadow: inset 0 0 0 4px #131315; } .key.black.lit:not(.good, .wrong)::after { box-shadow: inset 0 0 0 1.5px #131315; }
+/* On paper the numbers under it count in, so nothing lies on the music. */
+.middle.sheet .count-in { display: none; } .dots.beats i, .dots.beats .now { width: 48px; height: 48px; font-size: 1.375rem; }
+/* What you can see from the bench. */
+.dots:not(.beats) i:not(.now) { background: #5c5c62; } .dots:not(.beats) .done:not(.now) { background: #b4b4ba; } .goals a:not(.have) .tick, .row:not(.done) .tick { box-shadow: inset 0 0 0 1.5px #77777d; }
+.row[aria-current] { box-shadow: inset 0 0 0 2px #fff; }
+.silent { inset: 68px auto auto 50%; width: max-content; max-width: calc(100vw - 32px); border-radius: 12px; }
+.zone, .extra, .row { border-radius: 12px; } :focus-visible { outline-width: 3px; } .page section { scroll-margin-top: 12px; }
+.scene { overflow-x: clip; }
+@media (max-width: 760px) { .hero b { max-width: calc(100% - 100px); } }

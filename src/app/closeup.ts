@@ -1,7 +1,7 @@
 /** A few keys, large, in the middle of the screen: from the piano bench you can read them. */
 import { glow } from "./glow.ts";
 import { calm, el, svg } from "./dom.ts";
-import { drawHand, skin, type Fingers, type Spot } from "./hand.ts";
+import { drawHand, skin, wideOf, type Fingers, type Spot } from "./hand.ts";
 import { input } from "./input.ts";
 import { shift, write, type Light } from "./keyboard.ts";
 import { isBlack, letterOf, pretty, type Hand } from "./score.ts";
@@ -85,10 +85,12 @@ export class Closeup {
     // On black keys the thumb and the little finger would lie too close to their neighbors. They stay on their key, only further out.
     const room = (width / this.whites) * 0.62;
     for (const [i, beside] of [[0, 1], [4, 3]]) { const own = at[i], other = at[beside]; if (own != null && other != null && Math.abs(own - other) < room) at[i] = other + Math.sign(own - other) * room; }
+    // On a low screen the keys are short. The fingers then stand nearer to the edge, so that every letter can be read.
+    const nearer = Math.max(0, Math.min(height * 0.09, height * 0.575 + 23 + wideOf(width / this.whites) * 0.44 - height * 0.8));
     return at.map((x, i) => {
       if (x === null) { let a = i, b = i; while (at[a] === null) a--; while (at[b] === null) b++; x = at[a]! + ((at[b]! - at[a]!) * (i - a)) / (b - a); }
       const midi = fingers[i];
-      return { x, y: height * (midi !== null && isBlack(midi) ? 0.47 : [0.9, 0.83, 0.8, 0.825, 0.87][i]) };
+      return { x, y: midi !== null && isBlack(midi) ? height * 0.47 : height * [0.9, 0.83, 0.8, 0.825, 0.87][i] + nearer };
     });
   }
   private paint() {

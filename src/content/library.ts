@@ -15,8 +15,8 @@ export const library: Text[] = [
   {
     id: "red-river-valley", title: "Red River Valley", by: "Traditional, North America", level: 3, about: "A slow cowboy song with three chords", bpm: 90, key: "G", pickup: true,
     chords: "|G|G|G|D|G|C|D|G",
-    right: "D4e/1 G4/2|B4q/3 B4e B4 B4q A4e/2 B4/3|A4q/2 G4h/1 B4e/3 B4|B4q G4e/1 B4/3 D5q/5 C5e/4 B4/3|A4h./2 D5e/5 C5/4|B4q/3 B4e A4/2 G4q/1 A4e/2 B4/3|D5q/5 C5h/4 E4e/1 E4/3"
-      + "|D4q/2 F#4e/4 G4/1 A4q/2 B4e/3 A4/2|G4h./1",
+    right: "D4e/1 G4/2|B4q/3 B4e B4 B4q A4e/2 B4/3|A4q/2 G4h/1 B4e/3 B4|B4q G4e/1 B4/3 D5q/5 C5e/4 B4/3|A4h./2 D5e/5 C5/4|B4q/3 B4e A4/2 G4q/1 A4e/2 B4/3|D5q/5 C5h/4 E4e/2 E4"
+      + "|D4q/1 F#4e/2 G4/3 A4q/4 B4e/5 A4/4|G4h./3",
     left: "rq|B2+D3+G3w/531|B2+D3+G3|B2+D3+G3|A2+D3+F#3/521|B2+D3+G3/531|C3+E3+G3/531|A2+D3+F#3/521|B2+D3+G3h./531",
   },
   {

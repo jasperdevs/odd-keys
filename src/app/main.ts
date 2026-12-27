@@ -273,7 +273,11 @@ async function browse(mine: Scope, rows: HTMLElement[], start: number, act: stri
     if (move) rows[at]?.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
   };
   choose(at, false);
-  if (at) rows[at]?.scrollIntoView({ block: "center" }); else stage.page.scrollTop = 0;
+  // A page that opens further down begins with the title of a part, not in the middle of something.
+  const part = rows[at]?.closest<HTMLElement>("section");
+  const list = location.hash === "#songs" && part;
+  if (list) list.scrollIntoView({ block: "start" });
+  if (at) { if (!list || rows[at].getBoundingClientRect().bottom > stage.page.getBoundingClientRect().bottom - 24) rows[at]?.scrollIntoView({ block: "center" }); } else if (!list) stage.page.scrollTop = 0;
   for (;;) {
     const title = rows[at]?.dataset.title ?? "";
     const chosen = await stage.choose(mine, [...extras, { label: "Previous" }, { label: act, about: title, main: true }, { label: "Next" }, ...(jumps ? [{ label: "Next part" }] : [])]) - extras.length;
@@ -475,7 +479,7 @@ async function connect(mine: Scope) {
     const way = await choosing.promise<"keep" | "bluetooth" | "cable" | "mic" | "none">((done) => {
       // Whoever only looked in here goes back with any key.
       const keep = again && !!input.piano;
-      if (keep) void stage.choose(choosing, [{ label: "Keep this piano", main: true }]).then(() => done("keep"), () => {});
+      if (keep) void stage.choose(choosing, [{ label: "Press any key to keep this piano", main: true }]).then(() => done("keep"), () => {});
       const card = (kind: "bluetooth" | "cable" | "mic" | "none", title: string, about: string, able = true) => el("button", { type: "button", class: "way", disabled: !able, onclick: () => done(kind) }, el("b", {}, title), el("small", {}, about));
       stage.show("own", el("div", { class: "ways" },
         ...(keep ? [el("button", { type: "button", class: "way", onclick: () => done("keep") }, el("b", {}, "Keep this one"), el("small", {}, input.piano))] : []),
