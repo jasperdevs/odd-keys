@@ -695,14 +695,17 @@ async function beat(step: Extract<Step, { do: "beat" }>, scope: Scope): Promise<
   const slower = Math.max(slowestFor(score, speed, 50), Math.round((speed - 0.1) * 20) / 20);
   const faster = step.anyKey || speed >= 1 ? undefined : Math.min(1, Math.round((speed + 0.1) * 20) / 20);
   const result = count(levelOf(score, hands, handsOf(score), speed, lessonLevel) - (step.view === "falling" || step.help === "lit" ? 150 : 0), outcome.share, outcome.notes);
-  if (!step.anyKey && !(step.safe && !isGood(outcome))) ran(outcome.share);
+  if (!step.anyKey && !(step.safe && !isGood(outcome))) ran(outcome.hit >= 0.8 ? Math.max(0.8, outcome.share) : outcome.share);
   // What goes well at a higher speed says that the next songs can start faster, too.
   if (step.safe && isGood(outcome)) ran(1);
   learned("timing", outcome.rhythm);
   if (!step.anyKey && hands !== "b") learned(hands === "l" ? "left" : "right", outcome.share);
   const next = await showResult(scope, { outcome, score, from, to, speed, slower, faster, safe: step.safe, result, title, text, onlyBar: !step.anyKey, tries: step.tries, goods: step.goods, need: step.once ? 1 : runsNeeded(step), hear: step.anyKey ? undefined : () => hearBoth(scope, { score, hands, from, to, speed, fingers: true, view: step.view }, outcome.take!) });
   if (next === "on") return;
-  const again: Step = { ...step, exact: true, tries: (step.tries ?? 0) + 1, goods: isGood(outcome) ? (step.goods ?? 0) + 1 : step.safe ? step.goods : 0, speed: next === "slower" ? slower : next === "faster" ? faster : !isGood(outcome) && step.safe ? step.safe : speed, safe: next === "faster" ? speed : undefined };
+  const back = !isGood(outcome) && step.safe !== undefined;
+  // Choosing it says that the next songs may start faster, too.
+  if (next === "faster" && !isGood(outcome)) ran(1);
+  const again: Step = { ...step, exact: true, tries: (step.tries ?? 0) + 1, goods: isGood(outcome) ? (step.goods ?? 0) + 1 : step.goods, speed: next === "slower" ? slower : next === "faster" ? (back ? speed : faster) : back ? step.safe : speed, safe: next !== "faster" ? undefined : back ? step.safe : speed };
   if (next !== "bar") return [again];
   const bar = barName(score, hardest(outcome)!);
   const at = hardest(outcome)! + 1;

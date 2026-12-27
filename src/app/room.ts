@@ -155,10 +155,11 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           const stars = starsOf(progress.songs[score.id]);
           const result = count(levelOf(score, hands[hand], all, speeds[speed]), outcome.share, outcome.notes);
           save();
-          const next = await showResult(life, { outcome, score, from, to, speed: speeds[speed], slower: speeds[Math.max(0, speed - 1)], result, title, text, hear: () => hearBoth(life, { ...about, speed: speeds[speed] }, outcome.take!) });
+          const next = await showResult(life, { outcome, score, from, to, speed: speeds[speed], slower: speeds[Math.max(0, speed - 1)], faster: speeds[speed + 1], result, title, text, hear: () => hearBoth(life, { ...about, speed: speeds[speed] }, outcome.take!) });
           main = 6;
           if (stars > before) { message = stars === 3 ? "3 stars. That is the whole song at full speed." : `${stars === 1 ? "Your first star" : "2 stars"}. The next one: ${nextStar(stars)}.`; party(); }
           if (next === "slower") speed = Math.max(0, speed - 1);
+          if (next === "faster") speed = Math.min(speeds.length - 1, speed + 1);
           if (next === "bar") {
             const bar = hardest(outcome)!;
             await fix(life, about, [bar, bar]);

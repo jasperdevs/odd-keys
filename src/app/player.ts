@@ -16,7 +16,7 @@ import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { input } from "./input.ts";
 import { tailored } from "./tailor.ts";
-import { fresh } from "./adapt.ts";
+import { fresh, ran } from "./adapt.ts";
 import { neediest } from "./mind.ts";
 import { nextRound, recap, repair } from "./rounds.ts";
 import { ENOUGH, lastTime, newPart, sittings } from "./sittings.ts";
@@ -48,12 +48,24 @@ const LONG = 12 * 60_000;
 export type After = "home" | "again" | { lesson: string } | "left";
 export interface Top { progress(done: number, all: number): void; name(title: string, about: string): void }
 
-export async function menu(scope: Scope): Promise<"go" | "again" | "back" | "skip" | "leave" | "lost"> {
+/** "speed" is how fast the music goes, if it has one. */
+export async function menu(scope: Scope, speed = 0): Promise<"go" | "again" | "back" | "skip" | "leave" | "lost" | "speed"> {
   sound.quiet();
   stage.clear();
   stage.say("Paused", "Press any key under the button you want.");
-  const chosen = await stage.choose(scope, [{ label: "Leave" }, { label: "One step back" }, { label: "This step again" }, { label: "I'm lost", about: "Explain it" }, { label: "Skip this" }, { label: "Keep going", main: true }], { lowest: 5 });
-  return (["leave", "back", "again", "lost", "skip", "go"] as const)[chosen];
+  const all = [
+    { label: "Leave", is: "leave" as const }, { label: "One step back", is: "back" as const }, { label: "This step again", is: "again" as const },
+    ...(speed ? [{ label: "Speed", about: `${Math.round(speed * 100)}%`, is: "speed" as const }] : []),
+    { label: "I'm lost", about: "Explain it", is: "lost" as const }, { label: "Skip this", is: "skip" as const }, { label: "Keep going", main: true, is: "go" as const },
+  ];
+  return all[await stage.choose(scope, all, { lowest: all.length - 1 })].is;
+}
+const speeds = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
+async function pickSpeed(scope: Scope, speed: number): Promise<number> {
+  stage.clear();
+  stage.say("How fast?", "100% is the full speed of the song.", "How fast?");
+  const near = speeds.reduce((best, one, at) => (Math.abs(one - speed) < Math.abs(speeds[best] - speed) - 0.001 ? at : best), 0);
+  return speeds[await stage.choose(scope, speeds.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === near })), { calm: true })];
 }
 
 /** Steps where you play until something is done. These end with a sound. Playing with the beat has its own. */
@@ -168,7 +180,16 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       }
       stage.onMenu = stage.onLost = null;
       const bar = stage.bar;
-      const chosen = lost ? "lost" : await menu(scope);
+      const paced = !over && rest.do === "beat" && !rest.anyKey;
+      const chosen = lost ? "lost" : await menu(scope, paced ? went.speed : 0);
+      if (chosen === "speed" && rest.do === "beat") {
+        const speed = await pickSpeed(scope, went.speed);
+        // The next songs may start faster, too.
+        if (speed > went.speed) ran(1);
+        resume = { ...rest, exact: true, speed, safe: undefined };
+        keep();
+        continue;
+      }
       if (chosen === "lost") {
         sound.quiet();
         // It may have been over already, but was not understood.

@@ -50,6 +50,7 @@ A small model in your browser learns from every key which notes, moves, and rhyt
 ## When it gets hard
 
 - **I'm lost** explains the same thing another way, shows it, and lets you try a smaller part first. It is on the screen and in the menu on the lowest key.
+- **Faster** and **Slower** are there after every run, and the menu on the lowest key has every speed.
 - **Hear yourself** plays back what you just played, and then how it is written.
 - **Loop a part** repeats the bars you choose. It gets faster after two good runs, and slower after two weak ones.
 - **Read new music**, **Train your ear**, and **Train your rhythm** never run out. Each one has levels that get harder or easier, depending on how you do.

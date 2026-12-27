@@ -11,6 +11,7 @@ import { isBlack, letterOf, moments, nameOf, pick, pretty, QUARTER, beatTicks, s
 import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
+import { shareOf, timing } from "./timing.ts";
 import { voice } from "./voice.ts";
 import { knew, progress, saveSettings, settings } from "./store.ts";
 
@@ -537,7 +538,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   };
   scope.end();
   outcome.hit = Math.max(0, (outcome.right - Math.max(0, outcome.wrong - 1) * 0.5) / Math.max(1, outcome.notes));
-  outcome.rhythm = outcome.offs.length ? outcome.offs.reduce((sum, off) => sum + Math.min(1, Math.max(0, 2 - Math.abs(off) / outcome.close)), 0) / outcome.offs.length : 0;
+  Object.assign(outcome, timing(outcome.offs, outcome.close, 60 / reach));
   outcome.held = lengths.length >= 3 ? lengths.filter(Boolean).length / lengths.length : null;
   const hits = wanted.filter((one) => one.state === "hit"), last = wanted.findLastIndex((one) => one.state === "hit");
   const moved = keys.flatMap((key) => wanted.filter((one) => one.state !== "hit" && Math.abs(key.time - one.at - settings.late) <= reach && Math.abs(key.midi - one.note.midi) === 12).map((one) => one.note.midi - key.midi));
@@ -548,7 +549,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   else if (last > 1 && wanted.length - last > 4 && hits.length > last * 0.8) outcome.why = { title: "You stopped, but the beat went on", text: `You kept up until bar ${barName(score, wanted[last].note.bar)}. If you stop, join in again on the next 1.` };
   else if (rolled > hits.length / 2) outcome.why = { title: "Right keys, not together", text: "Press all the keys of a chord at the same moment." };
   // The right keys alone are not music yet. Whoever hits few of them doesn't get points for hitting those in time.
-  outcome.share = outcome.hit * (0.4 + 0.45 * outcome.rhythm + 0.15 * (outcome.held ?? outcome.rhythm));
+  outcome.share = shareOf(outcome.hit, outcome.rhythm, outcome.held);
   if (forces.f.length > 2 && forces.p.length > 2 && new Set([...forces.f, ...forces.p]).size > 2) {
     const middle = (all: number[]) => [...all].sort((a, b) => a - b)[Math.floor(all.length / 2)];
     const more = middle(forces.f) / middle(forces.p);

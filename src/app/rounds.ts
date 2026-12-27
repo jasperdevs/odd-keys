@@ -63,7 +63,7 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
   }
 }
 
-/** What has to go well with the beat: usually twice in a row, and long pieces once. */
+/** What has to go well with the beat: usually twice, and long pieces once. */
 export const runsNeeded = (step: Extract<Step, { do: "beat" }>) => Math.max(1, effort().runs - (barsOf(step) > 16 ? 1 : 0));
 
 /** The end of a lesson: do you know it now? What was new, once more and without help. The lesson only counts when this goes well. */

@@ -263,7 +263,8 @@ test("the beat never gets so slow that nobody can feel it", () => {
     assert.ok(low <= speed && low >= Math.min(0.45, speed), `${lesson.id}: ${low}`);
   }
   const quarters = { bpm: 100, notes: [48, 48, 96].map((ticks) => ({ ticks })) } as never, quick = { bpm: 60, notes: [24, 24, 24].map((ticks) => ({ ticks })) } as never;
-  assert.equal(slowestFor(quarters, 0.7), 0.6);
+  assert.equal(slowestFor(quarters, 0.8), 0.75);
+  assert.equal(slowestFor(quarters, 0.7), 0.7);
   assert.equal(slowestFor(quarters, 0.7, 50), 0.5);
   assert.equal(slowestFor(quick, 0.7), 0.5);
 });

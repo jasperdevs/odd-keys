@@ -449,6 +449,20 @@ const checks: Record<string, () => Promise<void>> = {
     assert.equal(good.faster, good.again + 10);
     assert.equal(then.again, then.back ? good.again : good.faster, JSON.stringify(runs));
   },
+  async "the speed can be chosen in the menu of a lesson, and any run can be tried faster"() {
+    const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
+    const at = lessons.find((one) => one.id === "left-buns")!.steps.findIndex((step) => step.do === "beat");
+    const page = await start("#lesson/left-buns", { welcomed: true, lessons: before, open: { "left-buns": at } });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+    await page.evaluate(() => (window as any).oddkeys.stage.onMenu?.());
+    await page.locator(".zone", { hasText: "Speed" }).click();
+    await page.locator(".zone", { hasText: "90%" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+    // One right key and nothing else is a weak run. Faster is still there.
+    await page.evaluate(() => { const { stage, input, now, setRate } = (window as any).oddkeys; setRate(4); const one = stage.wants.notes[2]; setTimeout(() => { input.down(one.midi, 0.6, "piano"); setTimeout(() => input.up(one.midi, "piano"), 100); }, (one.at - now()) / 4); });
+    await page.waitForSelector(".accuracy strong", { timeout: 45000 });
+    assert.match(await page.locator(".zone", { hasText: "Faster" }).textContent() ?? "", /100%/);
+  },
   async "start over begins the same exercise or song again, and counts nothing"() {
     const before = Object.fromEntries(lessons.slice(0, lessons.findIndex((one) => one.id === "left-buns")).map((one) => [one.id, { at: Date.now(), times: 1 }]));
     const page = await start("#lesson/left-buns", { welcomed: true, lessons: before, open: { "left-buns": 1 } });
@@ -632,7 +646,8 @@ const checks: Record<string, () => Promise<void>> = {
     };
     const [steady, uneven] = await Promise.all([run(0), run(190)]);
     assert.ok(steady >= 90, `steady: ${steady}`);
-    assert.ok(uneven <= 75, `uneven: ${uneven}`);
+    // 80 is what a song needs for a star, and a lesson to go on.
+    assert.ok(uneven < 80, `uneven: ${uneven}`);
   },
   async "Bluetooth connects, and its notes arrive"() {
     const page = await open(browser, {}, (problem) => problems.push(problem));
