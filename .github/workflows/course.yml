@@ -1,0 +1,58 @@
+name: Course
+
+# A robot plays every lesson with mistakes, and three pretended players practice for weeks. This takes long, so it only runs when somebody asks for it.
+on:
+  workflow_dispatch:
+    inputs:
+      clumsy:
+        description: How many keys are wrong, from 0 to 0.2
+        default: "0.08"
+
+permissions:
+  contents: read
+
+jobs:
+  lessons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Every lesson, played with mistakes
+        run: node tests/robot.ts
+        env:
+          BUILT: dist
+          PART: ${{ matrix.part }}/12
+          PAGES: 3
+          LIMIT: 1100
+          CLUMSY: ${{ inputs.clumsy }}
+
+  weeks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        player: [quick, weak left, mixes and forgets]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Weeks of practice
+        run: node tests/weeks.ts "$PLAYER"
+        env:
+          BUILT: dist
+          PLAYER: ${{ matrix.player }}

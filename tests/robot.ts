@@ -31,7 +31,9 @@ await first.waitForFunction(() => (window as any).oddkeys);
 const timed = new Set<string>(await first.evaluate(() => (window as any).oddkeys.lessons.filter((lesson: { steps: { do: string }[] }) => lesson.steps.some((step) => ["beat", "play", "jam", "echo"].includes(step.do))).map((lesson: { id: string }) => lesson.id)));
 const ids: string[] = await first.evaluate(() => (window as any).oddkeys.lessons.map((lesson: { id: string }) => lesson.id));
 await first.context().close();
-const queue = ids.filter((id) => !only.length || only.includes(id));
+/** PART=2/12 plays the second of 12 parts, so that several computers can share the course. */
+const [part, parts] = (process.env.PART ?? "1/1").split("/").map(Number);
+const queue = ids.filter((id) => !only.length || only.includes(id)).filter((_, i) => i % parts === part - 1);
 const total = queue.length;
 /** How it went for the beginner: every result, and how the speed changed. */
 const told = (page: Page) => page.evaluate(() => { const { results, screens, paces } = (window as any).diary; return `, ${screens} screens, ${results.map((one: { accuracy: number; main: string }) => `${one.accuracy}%>${one.main}`).join(" ")}${paces.length ? `, pace ${paces.at(-1).toFixed(2)}` : ""}`; });
