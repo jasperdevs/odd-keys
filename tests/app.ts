@@ -1408,9 +1408,8 @@ const checks: Record<string, () => Promise<void>> = {
     await page.evaluate(robot, { rate: 10, slips: 0 });
     // In one look, because the robot goes on right away.
     await page.waitForFunction(() => { const zones = [...document.querySelectorAll(".zone")].map((one) => one.textContent ?? ""); return /Now play all of it/.test(document.querySelector(".words")?.textContent ?? "") && /^All of it/.test(zones[0]) && zones.some((one) => /^Speed 100%/.test(one)) && /^With the beat/.test(document.querySelector(".zone.main")?.textContent ?? ""); }, undefined, { timeout: 60000 });
-    await page.waitForFunction(() => document.querySelector(".middle .bars"), undefined, { timeout: 60000 });
-    const wide = await page.locator(".middle .bars > div").first().evaluate((one) => one.getBoundingClientRect().width);
-    assert.ok(wide > 40, `a bar is ${wide} wide`);
+    const wide = await (await page.waitForFunction(() => document.querySelector(".middle .bars > div")?.getBoundingClientRect().width, undefined, { timeout: 60000 })).jsonValue();
+    assert.ok(wide! > 40, `a bar is ${wide} wide`);
   },
   async "a song file can be dropped on any page"() {
     const page = await start("#course");
