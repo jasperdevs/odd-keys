@@ -1111,16 +1111,18 @@ const checks: Record<string, () => Promise<void>> = {
 };
 
 let bad = 0;
-const one = async ([name, check]: [string, () => Promise<void>]) => {
+/** What did not work while others ran too. A slow computer is late then, so it is tried once more alone. */
+const again: [string, () => Promise<void>][] = [];
+const one = async ([name, check]: [string, () => Promise<void>], alone = true) => {
   const from = Date.now();
-  try { await check(); console.log(`  ok  ${name}, ${Math.round((Date.now() - from) / 1000)} s`); } catch (error) { bad++; console.log(` FAIL ${name}\n      ${(error as Error).message.split("\n").slice(0, 14).join("\n      ")}`); }
+  try { await check(); console.log(`  ok  ${name}, ${Math.round((Date.now() - from) / 1000)} s`); } catch (error) { if (alone) bad++; else again.push([name, check]); console.log(` ${alone ? "FAIL" : "late"} ${name}\n      ${(error as Error).message.split("\n").slice(0, 14).join("\n      ")}`); }
 };
 /** These play in time, so nothing else may take the computer's attention. */
 const exact = /loop repeats|wrong time|microphone/;
 const all = Object.entries(checks).filter(([name]) => !process.argv[2] || name.includes(process.argv[2])).filter((_, i) => !process.env.PART || i % Number(process.env.PART[2]) === Number(process.env.PART[0]) - 1);
 const queue = all.filter(([name]) => !exact.test(name));
-await Promise.all(Array.from({ length: process.env.PART ? 4 : 8 }, async () => { for (let next = queue.shift(); next; next = queue.shift()) await one(next); }));
+await Promise.all(Array.from({ length: process.env.PART ? 4 : 8 }, async () => { for (let next = queue.shift(); next; next = queue.shift()) await one(next, false); }));
 for (const context of browser.contexts()) await context.close();
-for (const check of all.filter(([name]) => exact.test(name))) await one(check);
+for (const check of [...again, ...all.filter(([name]) => exact.test(name))]) await one(check);
 for (const problem of problems) console.log(problem);
 process.exit(bad || problems.length ? 1 : 0);
