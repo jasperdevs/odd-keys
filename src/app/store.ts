@@ -126,6 +126,8 @@ const put = (name: string, text: string) => { try { localStorage.setItem(name, t
 export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, shaky: {}, paused: {}, tried: {}, songs: {}, along: {}, notes: {}, days: [], minutes: 0, xp: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, reader: { level: 1, best: 0, lines: 0, row: 0 }, ear: { level: 1, best: 0, lines: 0, row: 0 }, rhythm: { level: 1, best: 0, lines: 0, row: 0 }, goals: { day: "", done: [] }, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
 export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, sound: "grand", tone: 0, click: true, band: false, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, voiceName: "", pace: 1.5, effort: "normal", letters: true, places: true, falling: false, way: "", low: 21, high: 108, late: 0, device: "", delays: {}, cents: 0, speakers: false });
 export const settings = load<Settings>("oddkeys.settings", usual());
+// The band is fun now and then, but a song always begins without it.
+settings.band = false;
 if (!Object.hasOwn(kinds, settings.sound)) settings.sound = "grand";
 // No piano is that small. A wrong key was pressed twice when it was measured.
 if (!(settings.low >= 21 && settings.low <= 48)) settings.low = 21;
@@ -177,6 +179,8 @@ export function save(): boolean {
   hooks.saved();
   return done;
 }
+/** Still learning how OddKeys works. After that, nobody wants to hear again what the low and the high keys do. */
+export const isNew = () => Object.keys(progress.lessons).length < 5 && Object.keys(progress.songs).length < 3;
 export function forget() { Object.assign(progress, nothing(), { welcomed: true, begun: Date.now() }); Object.assign(settings, { low: 21, high: 108 }); save(); saveSettings(); }
 
 export const today = () => new Date().toLocaleDateString("sv");

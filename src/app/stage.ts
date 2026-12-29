@@ -8,7 +8,7 @@ import { Keyboard, place, type Light, type Zone } from "./keyboard.ts";
 import type { Scope } from "./scope.ts";
 import { Sheet } from "./sheet.ts";
 import { sound } from "./sound.ts";
-import { settings } from "./store.ts";
+import { isNew, settings } from "./store.ts";
 import { Teacher } from "./teacher.ts";
 import { voice } from "./voice.ts";
 import { flash, key } from "./xp.ts";
@@ -33,6 +33,8 @@ export type Wants =
   | { kind: "beat"; notes: { midi: number; at: number; until: number }[] };
 
 /** Where the answers lie on the piano, for somebody who doesn't look at the screen. A long list would only be noise. */
+/** The same words without which keys do what. */
+export const brief = (aloud: string) => aloud.replace(/ ?\b(?:Low keys\b|High keys\b|The highest keys start|Middle:)[^.?]*[.?]/g, "").trim();
 export const choicesAloud = (labels: string[], most = 4) => {
   const all = labels.map((label) => label.replace(/[.?!]$/, ""));
   return all.length < 2 ? "" : all.length === 2 ? `Low keys: ${all[0]}. High keys: ${all[1]}.` : all.length === 3 ? `Low keys: ${all[0]}. Middle: ${all[1]}. High keys: ${all[2]}.` : all.length <= most ? `From low to high: ${all.join(". ")}.` : "";
@@ -55,9 +57,11 @@ class Stage {
   get onLost() { return this.lostWhat; }
   set onLost(what) { this.lostWhat = what; this.lost.hidden = !what; }
   readonly closeup = new Closeup();
-  readonly scene = el("div", { class: "scene" }, el("div", { class: "lesson-head" }, el("button", { type: "button", class: "face", "aria-label": "Say it again", title: "Say it again", onclick: () => voice.say(this.said) }, this.teacher.root), el("div", { class: "words" }, this.title, this.text, this.note), this.lost), this.middle, this.dots);
+  readonly scene = el("div", { class: "scene" }, el("div", { class: "lesson-head" }, el("button", { type: "button", class: "face", "aria-label": "Say it again", title: "Say it again", onclick: () => voice.say(`${this.said} ${this.options}`.trim()) }, this.teacher.root), el("div", { class: "words" }, this.title, this.text, this.note), this.lost), this.middle, this.dots);
   /** What the teacher said last on this screen. */
   private said = "";
+  /** What the keys choose here. Whoever knows OddKeys only hears it with a click on the teacher. */
+  private options = "";
   readonly board = el("div", { class: "board" }, el("div", { class: "board-inner" }, this.falling.canvas, this.keyboard.root));
   wants: Wants = { kind: "nothing" };
   /** Opens the menu. The lowest key does it too, while nothing else needs that key. */
@@ -88,7 +92,7 @@ class Stage {
     this.text.hidden = !text;
     this.tell("");
     this.said = aloud;
-    voice.say(aloud, 250);
+    voice.say(isNew() ? aloud : brief(aloud), 250);
   }
   /** One line about what just happened. */
   tell(text: string, kind: "" | "good" | "wrong" = "", aloud = text) {
@@ -198,14 +202,16 @@ class Stage {
           if (down && this.pedalGoesOn && now() >= open && input.held.size === 0) pick(main);
         });
         // Whoever knows the way has chosen by now. The others hear it.
-        if (choices.length > 1) void voice.ready().then(() => { if (!life.ended) { const hear = after(2200, () => { if (!/Low keys|From low/.test(this.said)) voice.next(choicesAloud(choices.map(({ label }) => label), read)); }); life.atEnd(() => clearTimeout(hear)); } });
+        const options = choicesAloud(choices.map(({ label }) => label), read);
+        if (choices.length > 1 && !/Low keys|From low/.test(this.said)) { this.options = options; life.atEnd(() => { this.options = ""; }); }
+        if (choices.length > 1 && isNew()) void voice.ready().then(() => { if (!life.ended) { const hear = after(2200, () => { if (!/Low keys|From low/.test(this.said)) voice.next(options); }); life.atEnd(() => clearTimeout(hear)); } });
         const reminder = after(900, () => { if (!free && input.pedalDown) this.tell("Lift the pedal first."); });
         life.atEnd(() => clearTimeout(reminder));
         const keys = (event: KeyboardEvent) => {
           if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")) return;
           const number = Number(event.key);
           if (event.key === "Enter" && !(event.target as HTMLElement).closest("button, a, input, select")) { event.preventDefault(); pick(main); }
-          else if (number >= 1 && number <= choices.length) pick(number - 1);
+          else if (number >= 1 && number <= choices.length && !(event.target as HTMLElement).closest("input, select")) pick(number - 1);
         };
         window.addEventListener("keydown", keys);
         life.atEnd(() => window.removeEventListener("keydown", keys));

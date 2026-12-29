@@ -1,7 +1,7 @@
 /** The room where you practice one song: which part, which hand, how fast. The keys choose, so your hands stay on the piano. */
 import { forget, place } from "./hands.ts";
 import { fixBars, named, pickBars } from "./fix.ts";
-import { barName, beatMode, hearBoth, lay, listen, replay, review, waitMode } from "./practice.ts";
+import { beatMode, hearBoth, lay, listen, replay, review, waitMode } from "./practice.ts";
 import { firstOf, keepFirst } from "./firsts.ts";
 import { did } from "./goals.ts";
 import { asGood, nextStar, starsOf } from "./stars.ts";
@@ -32,18 +32,16 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   const styles = lefts.map((one) => ({ ...one, score: withLeft(written, one.id) })).filter((one) => one.score);
   let style: Left = "written";
   const size = score.time[0] === 4 ? 4 : 8;
-  const parts: [number, number][] = [[0, score.bars.length - 1]];
-  if (score.bars.length > size) for (let from = 0; from < score.bars.length; from += size) parts.push([from, Math.min(score.bars.length, from + size) - 1]);
+  const end = score.bars.length - 1;
   const all = handsOf(score);
   const hands: Hands[] = all === "b" ? ["b", "r", "l"] : [all];
   const called = { b: "Both hands", r: "Right hand", l: "Left hand" };
-  let part = score.bars.length > size * 4 ? 1 : 0;
+  /** The bars you practice, or null for all of it. */
+  let part: [number, number] | null = score.bars.length > size * 4 ? [0, size - 1] : null;
   let hand = 0;
   // Lessons have more speeds than this room.
   let speed = Math.max(0, speeds.findLastIndex((one) => one <= (progress.songs[score.id]?.speed ?? partSpeed(score.id)) + 0.001));
   let main = 4;
-  /** Where it went wrong last time, so that fixing starts there. */
-  let spot: [number, number] | null = null;
   let message = "", lost = false;
   /** What was started over with the button. */
   let redo: number | null = null;
@@ -54,7 +52,6 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   const fix = async (life: Scope, about: Parameters<typeof waitMode>[1], start: [number, number]) => {
     const bars = await pickBars(life, score, about.hands, start);
     if (!bars) return;
-    spot = bars;
     if (!pick(score, about.hands, ...bars).length) { message = "This hand has nothing to play in these bars."; return; }
     const reached = await fixBars(life, { ...about, from: bars[0], to: bars[1], speed: Math.max(0.4, speeds[speed] - 0.1) });
     message = reached ? `${named(score, ...bars)} went well at ${Math.round(reached * 100)}%.` : `${named(score, ...bars)} needs more time. Try it again whenever you like.`;
@@ -62,7 +59,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     if (!reached) { lost = input.waiting; message = lost ? "The connection to your piano was lost. OddKeys is looking for it." : "The loop has stopped. Start it again whenever you like."; }
   };
   for (;;) {
-    const [from, to] = parts[part];
+    const [from, to] = part ?? [0, end];
     const life = scope.child();
     let left = false;
     /** Leaves only a question, not the room. */
@@ -78,13 +75,13 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     const about = { score, hands: hands[hand], from, to, fingers: true, band: settings.band };
     try {
       const picked = redo ?? await stage.choose(life, [
-        { label: part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "All of it", quiet: true },
+        { label: part ? named(score, from, to) : "All of it", quiet: true },
         { label: called[hands[hand]], about: hands.length < 2 ? "Only this one" : style !== "written" && hands[hand] !== "r" ? lefts.find((one) => one.id === style)!.label : undefined, quiet: true },
         { label: `Speed ${Math.round(speeds[speed] * 100)}%`, quiet: true },
         { label: settings.band ? "Band on" : "Band off", quiet: true },
         { label: "Listen", main: main === 3 },
         { label: "At my pace", main: main === 4 },
-        { label: "Loop a part", about: "Again and again" },
+        { label: "Loop", about: "At my pace", main: main === 5 },
         { label: "With the beat", main: main === 6 },
       ], { calm: main === 6 });
       message = ""; lost = false;
@@ -99,7 +96,10 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         continue;
       }
       const chosen = picked > 3 ? picked - 1 : picked;
-      if (chosen === 0) part = (part + 1) % parts.length;
+      if (chosen === 0) {
+        const bars = await pickBars(life, score, hands[hand], part ?? [0, Math.min(end, size - 1)], true);
+        if (bars) { part = bars[0] === 0 && bars[1] === end ? null : bars; }
+      }
       else if (chosen === 1 && styles.length > 1) {
         asking();
         stage.say(score.title, "Which hand do you want to play? The left hand can also be made easier or fuller.", "Which hand?");
@@ -117,7 +117,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
       else {
         stage.clear();
         stage.menuKey(true);
-        stage.say(score.title, part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "", "");
+        stage.say(score.title, part ? named(score, from, to) : "", "");
         if (chosen === 3) {
           const first = firstOf(written.id);
           let mine = false;
@@ -133,18 +133,28 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           main = 4;
         }
         // Where the hands go, the first time in this song and whenever that changes.
-        if (chosen > 3 && await place(life, score, hands[hand], from, to)) { stage.clear(); stage.menuKey(true); stage.say(score.title, part ? `Bars ${barName(score, from)} to ${barName(score, to)}` : "", ""); }
+        if (chosen > 3 && await place(life, score, hands[hand], from, to)) { stage.clear(); stage.menuKey(true); stage.say(score.title, part ? named(score, from, to) : "", ""); }
         if (chosen === 4) {
           const outcome = await waitMode(life, { ...about, help: score.written ? "stuck" : "lit" });
           did("song");
           message = outcome.wrong ? `${outcome.right} of ${outcome.notes} notes were right on the first try.` : "No wrong keys.";
           main = outcome.share > 0.9 ? 6 : 4;
-          const bar = hardest(outcome);
-          if (bar !== null) spot = [bar, bar];
         }
         if (chosen === 5) {
-          await fix(life, about, spot ?? [from, Math.min(to, from + 1)]);
+          // What is chosen above, again and again, without a beat. Only the lowest key ends it.
           asking();
+          for (let round = 0; ; round++) {
+            stage.clear();
+            stage.menuKey(true);
+            stage.say(part ? named(score, from, to) : score.title, "It repeats at your pace. The lowest key stops it.", "");
+            if (round) stage.tell(round === 1 ? "Played once. Again." : `Played ${round} times. Again.`, "good");
+            main = 5;
+            await waitMode(life, { ...about, help: score.written ? "stuck" : "lit" });
+            did("song");
+            save();
+            sound.done();
+            await life.wait(500);
+          }
         }
         if (chosen === 6) {
           const outcome = await beatMode(life, { ...about, speed: speeds[speed] });

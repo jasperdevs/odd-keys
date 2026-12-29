@@ -376,3 +376,8 @@ html:root { --column: 1044px; --party-0: #34d06a; --party-1: #ffffff; --party-2:
   .scene:not(.empty) .text:not([hidden], :empty) { min-height: 2.84em; }
   .ways:not(.quick):has(> :nth-child(5)) { gap: 6px; } .ways:not(.quick) .way:nth-child(1):nth-last-child(n + 5), .ways:not(.quick) .way:nth-child(1):nth-last-child(n + 5) ~ .way { padding: 10px 18px 12px; }
 }
+
+/* The bars that you practice can be typed, too. */
+.bars { display: flex; align-items: center; gap: 12px; margin-top: 20px; color: var(--quiet); }
+.bars input { width: 88px; min-height: 48px; padding: 4px 8px 4px 16px; border: 0; border-radius: 12px; background: var(--quiet-ground); color: var(--ink); font-variant-numeric: tabular-nums; }
+.bars input:hover { background: var(--quiet-over); }

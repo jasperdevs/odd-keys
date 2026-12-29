@@ -12,3 +12,11 @@ export function moved([from, to]: [number, number], how: "earlier" | "later" | "
   if (how === "shorter") return to > from ? [from, to - 1] : [from, to];
   return to - from >= 7 ? [from, to] : to < last ? [from, to + 1] : from > 0 ? [from - 1, to] : [from, to];
 }
+/** The same for what you practice: earlier and later go on by as many bars as you have, and it can be as long as you like. */
+export function movedFar([from, to]: [number, number], how: "earlier" | "later" | "shorter" | "longer", last: number): [number, number] {
+  const long = to - from;
+  if (how === "earlier") { const start = Math.max(0, from - long - 1); return [start, start + long]; }
+  if (how === "later") { const end = Math.min(last, to + long + 1); return [end - long, end]; }
+  if (how === "shorter") return to > from ? [from, to - 1] : [from, to];
+  return to < last ? [from, to + 1] : from > 0 ? [from - 1, to] : [from, to];
+}

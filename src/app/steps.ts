@@ -25,11 +25,13 @@ import { choicesAloud, stage } from "./stage.ts";
 import { runsNeeded, type Round } from "./rounds.ts";
 import { cardOf, lineOf, onBass, placeOf, type Moves, type Sorting } from "./cards.ts";
 import { voice } from "./voice.ts";
-import { knew, progress, save, saveSettings, settings } from "./store.ts";
+import { isNew, knew, progress, save, saveSettings, settings } from "./store.ts";
 
 /** Music can be a song's Score, or a few bars written down right in the lesson. */
 export type Music = Score | { right?: string | string[]; left?: string | string[]; time?: [number, number]; key?: string; bpm?: number; chords?: string; pedal?: boolean; dynamics?: string; phrases?: string; marks?: Record<number, string[]>; order?: string };
 
+/** Low keys are always the first answer. Whoever knows that only hears the answers. */
+const answersAloud = (answers: string[]) => { const all = choicesAloud(answers); return !all || isNew() ? all : `${answers.slice(0, -1).join(", ")}, or ${answers.at(-1)}?`; };
 interface Said { title: string; text?: string; /** What the hands should do, said out loud the first time. */ heed?: string; /** Which time this is. */ round?: Round; /** Only a last look, so once is enough. */ once?: boolean; /** The question at the end of a lesson: do you know it now? The number says which try this is. */ check?: number; /** The lesson that this check is about, when it comes back on a later day. */ from?: string }
 /** Whether the step that just ended went well, without help. "instead" is the first wrong key. */
 export const went: { well: boolean; instead: number | null; /** Cards that were wrong or needed help. */ missed: string[]; /** What is asked right now: a note, a letter, a chord, or a key. */ asked: string | null; /** How fast the last piece with the beat really was. */ speed: number } = { well: true, instead: null, missed: [], asked: null, speed: 0 };
@@ -184,9 +186,9 @@ function aloud(step: Exclude<Step, { do: "learn" }>): string {
     case "letters": return "";
     case "find": return step.group ? `Groups of ${step.group}.` : `Find ${step.count} ${step.letter}s.`;
     // Low keys are the first answer, high keys the last one.
-    case "ask": return `${full} ${choicesAloud(step.answers)}`;
+    case "ask": return `${full} ${answersAloud(step.answers)}`;
     case "say": case "ends": case "listen": case "jam": case "touch": case "force": case "pedal": case "echo": case "lines": return full;
-    case "sort": return `${full} ${choicesAloud(step.answers)}`;
+    case "sort": return `${full} ${answersAloud(step.answers)}`;
     default: return `${step.title}.`;
   }
 }

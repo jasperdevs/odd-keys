@@ -276,37 +276,28 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => location.hash === "#course" || location.hash === "#connect");
     assert.equal(await page.evaluate(() => localStorage.getItem("oddkeys.hands")), "wrist");
   },
-  async "a loop repeats by itself, gets faster, and ends when nobody plays"() {
+  async "a loop repeats what is chosen, without a beat, until the lowest key"() {
     const page = await start("#song/hot-cross-buns");
-    await page.evaluate(() => (window as any).oddkeys.setRate(6));
-    await page.waitForTimeout(300);
-    // The 7th of 8 buttons.
-    await press(page, 92);
-    await title(page, "Bar");
-    // Longer moves the end by one bar, and the highest keys start.
-    const before = await page.locator("h1").textContent();
-    await page.waitForTimeout(300);
-    await press(page, 82);
-    await page.waitForFunction((old) => document.querySelector("h1")?.textContent !== old, before);
-    await page.waitForTimeout(300);
-    await press(page, 104);
-    // First without the beat.
-    await page.evaluate(() => { (window as any).speeds = []; });
-    const play = async () => {
-      await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
-      await page.evaluate(() => { const { stage, input, now } = (window as any).oddkeys; const wants = stage.wants; (window as any).speeds.push(document.querySelector("h1")!.textContent); for (const note of wants.notes) { setTimeout(() => input.down(note.midi, 0.6, "piano"), (note.at - now()) / 6); setTimeout(() => input.up(note.midi, "piano"), (note.at + (note.until - note.at) * 0.85 - now()) / 6); } });
-      await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind !== "beat", undefined, { timeout: 20000 });
-    };
-    for (let i = 0; i < 40 && !await page.evaluate(() => (window as any).oddkeys.stage.wants.kind === "beat"); i++) {
-      const keys = await page.evaluate(() => (window as any).oddkeys.stage.wants.keys as number[] | undefined);
-      if (keys?.length) await press(page, keys[0]);
-      await page.waitForTimeout(60);
+    await page.evaluate(() => (window as any).oddkeys.setRate(4));
+    await page.locator(".zone").first().click();
+    await page.getByLabel("Last bar").fill("1");
+    await page.getByLabel("Last bar").press("Tab");
+    await page.locator(".zone", { hasText: "OK" }).click();
+    await page.waitForFunction(() => /^Bar 1/.test(document.querySelector(".zone")?.textContent ?? ""));
+    await page.locator(".zone", { hasText: "Loop" }).click();
+    const kinds = new Set<string>();
+    for (let i = 0; i < 60 && !/Played 2 times/.test(await page.locator(".note").textContent() ?? ""); i++) {
+      const wants = await page.evaluate(() => { const { wants } = (window as any).oddkeys.stage; return { kind: wants.kind, key: wants.keys?.[0], text: document.querySelector("h1")?.textContent }; });
+      kinds.add(wants.kind);
+      if (wants.kind === "keys") await press(page, wants.key);
+      else if (wants.kind === "choose") await press(page, 60);
+      await page.waitForTimeout(120);
     }
-    await play(); await play();
-    await page.waitForFunction((old) => document.querySelector("h1")?.textContent !== old, await page.evaluate(() => (window as any).speeds[1]));
-    await page.waitForFunction(() => /went well at \d+%/.test(document.querySelector(".text")?.textContent ?? ""), undefined, { timeout: 15000 });
-    const [one, two] = await page.evaluate(() => (window as any).speeds);
-    assert.equal(one, two);
+    assert.match(await page.locator(".note").textContent() ?? "", /Played 2 times/);
+    assert.ok(!kinds.has("beat"), [...kinds].join());
+    await press(page, 21);
+    await page.waitForFunction(() => /^Bar 1/.test(document.querySelector(".zone")?.textContent ?? ""));
+    assert.equal(await page.evaluate(() => location.hash), "#song/hot-cross-buns");
   },
   async "I'm lost explains it another way, goes back after the second time, and comes back to the step"() {
     const page = await start("#lesson/read-e", { welcomed: true, lessons: Object.fromEntries(["hello", "c-and-g", "read-d", "read-f"].map((id) => [id, { at: Date.now(), times: 1 }])) });
@@ -474,6 +465,58 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
     await page.evaluate(() => (window as any).oddkeys.stage.onMenu?.());
     assert.match(await page.locator(".zone", { hasText: "Speed" }).textContent() ?? "", /90%/);
+  },
+  async "what the low and high keys do is only said to new players"() {
+    const hear = async (lessons: object) => {
+      const page = await open(browser, { welcomed: true, lessons }, (problem) => problems.push(problem));
+      await page.addInitScript(() => {
+        localStorage["oddkeys.settings"] = JSON.stringify({ way: "none", voice: true, band: true });
+        (window as any).said = [];
+        const synth = Object.assign(new EventTarget(), { getVoices: () => [{ name: "Test Natural", lang: "en-US" }], cancel() {}, speak(words: any) { (window as any).said.push(words.text); setTimeout(() => words.onend?.(), 50); } });
+        Object.defineProperty(window, "speechSynthesis", { configurable: true, value: synth });
+        (window as any).SpeechSynthesisUtterance = class { text: string; constructor(text: string) { this.text = text; } };
+      });
+      await page.goto(address + "#song/hot-cross-buns");
+      await page.locator(".zone", { hasText: "Speed" }).click();
+      await page.waitForTimeout(3600);
+      return page;
+    };
+    const said = (page: Page) => page.evaluate(() => (window as any).said.join(" "));
+    assert.match(await said(await hear({})), /Low keys|From low/);
+    const page = await hear(Object.fromEntries(lessons.slice(0, 8).map((one) => [one.id, { at: Date.now(), times: 1 }])));
+    assert.doesNotMatch(await said(page), /low|high/i);
+    // The band was on last time, but every visit begins without it.
+    assert.equal(await page.evaluate(() => (window as any).oddkeys.settings.band), false);
+  },
+  async "any bars of a song can be practiced, with the piano or typed"() {
+    const page = await start("#song/minuet");
+    const name = () => page.locator("h1").textContent();
+    const part = page.locator(".zone").first();
+    await part.click();
+    await page.getByLabel("First bar").fill("3");
+    await page.getByLabel("First bar").press("Enter");
+    await page.getByLabel("Last bar").fill("12");
+    await page.getByLabel("Last bar").press("Tab");
+    assert.equal(await name(), "Bars 3 to 12");
+    await page.locator(".zone", { hasText: "Later" }).click();
+    await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Bars 7 to 16");
+    await page.locator(".zone", { hasText: "Shorter" }).click();
+    await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Bars 7 to 15");
+    // An end before the start, and more than there is.
+    await page.getByLabel("Last bar").fill("5");
+    await page.getByLabel("Last bar").press("Tab");
+    assert.equal(await name(), "Bar 5");
+    await page.getByLabel("Last bar").fill("900");
+    await page.getByLabel("Last bar").press("Tab");
+    assert.match(await name() ?? "", /^Bars 5 to \d\d$/);
+    await page.getByLabel("Last bar").fill("6");
+    await page.getByLabel("Last bar").press("Tab");
+    await page.locator(".zone", { hasText: "OK" }).click();
+    await page.waitForFunction(() => /^Bars 5 to 6/.test(document.querySelector(".zone")?.textContent ?? ""));
+    assert.equal(await page.locator(".bars").count(), 0);
+    await part.click();
+    await page.locator(".zone", { hasText: "All of it" }).click();
+    await page.waitForFunction(() => /^All of it/.test(document.querySelector(".zone")?.textContent ?? ""));
   },
   async "in a song, faster plays right away, and the lowest key goes back to its choices"() {
     const page = await start("#song/hot-cross-buns");
