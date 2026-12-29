@@ -844,7 +844,9 @@ const checks: Record<string, () => Promise<void>> = {
       return midi;
     };
     const look = () => page.evaluate(() => { const one = document.querySelector(".beam:not(.leaves)")!; return { size: Number(getComputedStyle(one, "::before").scale.split(" ")[1] ?? 1), light: Number(getComputedStyle(one).opacity) }; });
-    const soft = await press(30), early = await look();
+    const watch = page.evaluate(() => new Promise<{ size: number }>((done) => { const look = () => { const one = document.querySelector(".beam:not(.leaves)"); if (one) done({ size: Number(getComputedStyle(one, "::before").scale.split(" ")[1] ?? 1) }); else requestAnimationFrame(look); }; look(); }));
+    // Seen in the page itself in its first moment, because a slow computer comes back too late.
+    const soft = await press(30), early = await watch;
     await page.waitForTimeout(700);
     const late = await look();
     assert.ok(late.size > early.size + 0.1, `${early.size} and then ${late.size}`);
@@ -1394,8 +1396,10 @@ const checks: Record<string, () => Promise<void>> = {
     const track = [...speed(120), ...four, ...speed(40), ...four, 0, 0xff, 0x2f, 0];
     await page.locator("input[type=file]").setInputFiles({ name: "Slower.mid", mimeType: "audio/midi", buffer: Buffer.from([...letters("MThd"), 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, ...letters("MTrk"), 0, 0, 0, track.length, ...track]) });
     await title(page, "Slower");
-    await page.evaluate(robot, { rate: 4, slips: 0 });
+    // The robot comes after the click, or it may already have chosen something else.
+    await page.evaluate(() => (window as any).oddkeys.setRate(4));
     await page.locator(".zone", { hasText: "With the beat" }).click();
+    await page.evaluate(robot, { rate: 4, slips: 0 });
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
     const gaps = await page.evaluate(() => { const at = (window as any).oddkeys.stage.wants.notes.map((note: any) => note.at); return [at[1] - at[0], at[5] - at[4]]; });
     assert.ok(Math.abs(gaps[1] / gaps[0] - 3) < 0.01, gaps.join());

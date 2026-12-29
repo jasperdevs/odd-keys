@@ -334,16 +334,21 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       stage.light([key]);
       // The microphone hears the last keys badly, and any key near the end will do.
       stage.wants = { kind: "keys", keys: [input.listening ? (low ? 33 : 96) : key], together: false };
-      const timer = input.listening ? after(8000, () => { stage.light([low ? 33 : 96]); stage.tell(`I can't hear the last keys. Press one a little further ${low ? "right" : "left"}.`); }) : 0;
+      const timer = input.listening ? after(8000, () => { stage.light([low ? 33 : 96]); const text = `I can't hear the last keys. Press one a little further ${low ? "right" : "left"}.`; stage.tell(text); voice.say(text); }) : 0;
       scope.atEnd(() => clearTimeout(timer));
-      let before = 0;
-      await scope.promise<void>((done) => scope.onDown(({ midi }) => {
-        // Not every piano has 88 keys. Whoever insists has reached the end of theirs.
-        if (input.listening ? (low ? midi <= 48 : midi >= 72) : midi === key || (midi === before && (low ? midi <= 48 : midi >= 72))) { if (!input.listening) { settings[step.end] = midi; saveSettings(); } stage.mark(midi, true); done(); return; }
-        before = midi;
-        stage.tell(low ? "Go further left. If that was your last key, press it again." : "Go further right. If that was your last key, press it again.");
-      }));
+      let before = 0, enough = 0;
+      await scope.promise<void>((done) => {
+        // Nobody gets stuck because of a microphone. You have found the key, even if it wasn't heard.
+        if (input.listening) { enough = after(20000, () => { voice.say("I didn't hear it, but that's fine."); done(); }); scope.atEnd(() => clearTimeout(enough)); }
+        scope.onDown(({ midi }) => {
+          // Not every piano has 88 keys. Whoever insists has reached the end of theirs.
+          if (input.listening ? (low ? midi <= 48 : midi >= 72) : midi === key || (midi === before && (low ? midi <= 48 : midi >= 72))) { if (!input.listening) { settings[step.end] = midi; saveSettings(); } stage.mark(midi, true); done(); return; }
+          before = midi;
+          stage.tell(low ? "Go further left. If that was your last key, press it again." : "Go further right. If that was your last key, press it again.");
+        });
+      });
       clearTimeout(timer);
+      clearTimeout(enough);
       await scope.wait(500);
       return;
     }
