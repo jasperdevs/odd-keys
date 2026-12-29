@@ -173,6 +173,7 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
             const stays = wanted.filter((key) => !struck.has(key) && input.held.has(key));
             if (stays.length && struck.size + stays.length === wanted.length) stage.tell(`Let go of ${letters()}, then press it again.`, "wrong");
             if (struck.size === wanted.length) {
+              voice.quiet();
               ended = time;
               if (!input.listening && older.some((note) => note.start + note.ticks < moment.start && input.held.has(note.midi) && ![...last, ...moment.notes].some((one) => one.midi === note.midi)) && ++stuck === 3) stage.tell("Let go of each key when you press the next one.", "wrong", "Let go of the old key.");
               older = last; last = moment.notes;

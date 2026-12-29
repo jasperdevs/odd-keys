@@ -141,7 +141,7 @@ export async function untilRight(scope: Scope, wanted: { ok: (midi: number) => b
       if (wanted.ok(midi)) {
         // The same when the neighbor comes a moment before the right key.
         if (slips === 1 && time - slipAt < 50 && Math.abs(midi - went.instead!) <= 2) { slips = 0; went.instead = null; stage.tell(""); }
-        answered = time; stage.mark(midi, true); done(); return;
+        answered = time; voice.quiet(); stage.mark(midi, true); done(); return;
       }
       if (velocity < 0.1) return;
       if (wanted.again && midi === settings.high) { stage.tell(""); wanted.again(); return; }
@@ -769,6 +769,7 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
   voice.next("Press any key 5 times, as you normally do.");
   stage.tell("First, press any key 5 times, as you normally do.");
   for (let i = 0; i < 5; i++) { stage.count(i, 5); usual.push(await press(() => "", 0.6)); }
+  voice.quiet();
   const middle = [...usual].sort((a, b) => a - b)[2];
   // Some keyboards send the same strength for every key. Then there is nothing to measure.
   const flat = input.held.size > 0 && input.velocities.size < 2 && usual.every((one) => one === middle);
@@ -828,6 +829,7 @@ async function touch(step: Extract<Step, { do: "touch" }>, scope: Scope) {
       if (joined && !slipped && misses <= 4 && [...input.held.keys()].some((key) => key !== midi && key !== before?.midi)) { stage.mark(midi, false); again("You held the old key too long. Let go when you press the next one.", "Let the old one go."); return; }
       slipped = false;
       before = { midi, down: time, up: 0 };
+      voice.quiet();
       stage.mark(midi, true);
       at++;
       if (at === 2) stage.tell("");
@@ -843,7 +845,9 @@ async function pedal(step: Extract<Step, { do: "pedal" }>, scope: Scope) {
   const big = el("div", { class: "letter-card small" });
   stage.zoom(step.chords.flatMap(words).map((key) => midiOf(key.split("/")[0])), false, big);
   /** On the screen and out loud, because your eyes are on the keys and your foot is busy. */
-  const cue = (text: string, short = `${text}.`) => { big.textContent = text; voice.next(short); };
+  let told = false;
+  // Only the first one waits for what the step says. After that your foot is ahead of the old words.
+  const cue = (text: string, short = `${text}.`) => { big.textContent = text; if (told) voice.say(short); else voice.next(short); told = true; };
   const until = (ok: () => boolean) => {
     if (ok()) return Promise.resolve();
     const life = scope.child();

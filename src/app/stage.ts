@@ -96,6 +96,8 @@ class Stage {
   }
   /** One line about what just happened. */
   tell(text: string, kind: "" | "good" | "wrong" = "", aloud = text) {
+    // Whoever has done it doesn't have to hear the rest of what to do.
+    if (kind === "good") voice.quiet();
     this.note.textContent = text;
     this.note.className = `note ${kind}`;
     if (kind) this.teacher.mood(kind);
@@ -181,7 +183,7 @@ class Stage {
     try {
       return await life.promise<number>((done) => {
         this.keyboard.range = [settings.low, settings.high];
-        const pick = (at: number) => { this.keyboard.flashZone(at); done(at); };
+        const pick = (at: number) => { voice.quiet(); this.keyboard.flashZone(at); done(at); };
         if (!hidden) this.keyboard.zones(choices.map((choice, at) => ({ ...choice, run: () => pick(at) }) satisfies Zone));
         this.wants = { kind: "choose", count: choices.length, main };
         life.onDown(({ midi }) => {

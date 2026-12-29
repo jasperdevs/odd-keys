@@ -50,6 +50,26 @@ const checks: Record<string, () => Promise<void>> = {
     await page.goto(address + "#course");
     assert.match(await page.locator(".hero").textContent() ?? "", /The bass clef/);
   },
+  async "the voice stops when you go on, and the next question comes right away"() {
+    const page = await open(browser, { welcomed: true }, (problem) => problems.push(problem));
+    await page.addInitScript(() => {
+      localStorage["oddkeys.settings"] = JSON.stringify({ way: "cable", voice: true, places: false });
+      (window as any).said = []; (window as any).cut = 0;
+      // A slow talker, who would never be done in time.
+      const synth = Object.assign(new EventTarget(), { getVoices: () => [{ name: "Test Natural", lang: "en-US" }], cancel() { (window as any).cut++; }, speak(words: any) { (window as any).said.push(words.text); } });
+      Object.defineProperty(window, "speechSynthesis", { configurable: true, value: synth });
+      (window as any).SpeechSynthesisUtterance = class { text: string; constructor(text: string) { this.text = text; } };
+    });
+    await page.goto(address + "#lesson/steps-skips");
+    await page.waitForFunction(() => (window as any).said.length > 0);
+    for (let i = 0; i < 3; i++) {
+      await page.waitForFunction(() => (window as any).oddkeys.stage.wants.keys?.length || (window as any).oddkeys.stage.wants.kind === "choose");
+      const { cut, said } = await page.evaluate(() => ({ cut: (window as any).cut, said: (window as any).said.length }));
+      await press(page, await page.evaluate(() => (window as any).oddkeys.stage.wants.keys?.[0] ?? 100));
+      // Without the cut the next words would wait for more than 2 seconds.
+      await page.waitForFunction(([before, words]) => (window as any).cut > before && (window as any).said.length > words, [cut, said], { timeout: 1900 });
+    }
+  },
   async "the teacher speaks, and says what went wrong"() {
     const page = await open(browser, { welcomed: true }, (problem) => problems.push(problem));
     await page.addInitScript(() => {
@@ -491,8 +511,11 @@ const checks: Record<string, () => Promise<void>> = {
   async "learn mode goes from bar to bar until full speed, and remembers where it stopped"() {
     const page = await start("#song/ode", { welcomed: true, places: true });
     await page.locator(".zone", { hasText: "Learn" }).click();
+    await title(page, "How do you want to learn it?");
+    await page.locator(".zone", { hasText: "Start" }).click();
     // First comes which finger goes on which key.
-    await title(page, "Right hand fingers");
+    await title(page, "Suggested fingers, right hand");
+    assert.match(await page.locator(".text").textContent() ?? "", /only a suggestion/);
     assert.equal(await page.locator(".big-key.lit").count(), 1);
     assert.match(await page.locator(".big-key.lit").textContent() ?? "", /[1-5]/);
     for (let i = 0; i < 20 && !/No beat/.test(await page.locator(".text").textContent() ?? ""); i++) {
@@ -516,6 +539,28 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => /^You can play bar/.test(document.querySelector("h1")?.textContent ?? ""), undefined, { timeout: 90000 });
     const one = await kept();
     assert.deepEqual([one.at, one.known[0], one.known[1]], [1, true, false]);
+  },
+  async "you choose how learn mode goes, and it remembers that"() {
+    const page = await start("#song/ode");
+    const zone = (text: string | RegExp) => page.locator(".zone", { hasText: text });
+    await zone("Learn").click();
+    await title(page, "How do you want to learn it?");
+    for (const [from, to] of [["Auto bars", "1 bar"], ["1 bar", "2 bars"], ["Each hand", "Both hands"], ["From 60%", "From 70%"], ["To 100%", "To 60%"], ["Fingers on", "Fingers off"], ["Bars 1 to 2", "Bars 3 to 4"]] as const) { await zone(from).first().click(); await zone(to).first().waitFor(); }
+    // The first speed is never above the goal.
+    assert.equal(await zone(/^From 60%First speed$/).count(), 1);
+    await page.reload();
+    await page.waitForFunction(() => (window as any).oddkeys?.input.piano);
+    await zone("Learn").click();
+    await zone("2 bars").waitFor();
+    await zone("Go on").click();
+    await title(page, "Bars 3 to 4");
+    assert.match(await page.locator(".text").textContent() ?? "", /^Both hands\. No beat/);
+    await press(page, 21);
+    await title(page, "Paused");
+    await zone("Change the plan").click();
+    await title(page, "How do you want to learn it?");
+    await press(page, 21);
+    await title(page, "Ode to Joy");
   },
   async "any bars of a song can be practiced, with the piano or typed"() {
     const page = await start("#song/minuet");

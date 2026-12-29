@@ -1,7 +1,7 @@
 /** Learn mode: which bars, which hand, and how fast next. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { climb, kept, nextPart, partsOf, tasksOf, type Climb } from "../src/app/lead.ts";
+import { climb, kept, nextPart, partsOf, planOf, replan, tasksOf, usualPlan, type Climb } from "../src/app/lead.ts";
 import { pick } from "../src/app/score.ts";
 import { songs } from "../src/content/songs.ts";
 
@@ -39,4 +39,21 @@ test("what was skipped comes back, and damaged or old places start again", () =>
   assert.equal(nextPart([true, true], 0), null);
   assert.equal(kept(JSON.stringify({ notes: 9, at: 1, task: 2, speed: 0.7, known: [true, false] }), 9, 2).task, 2);
   for (const text of [null, "x", "null", JSON.stringify({ notes: 8, at: 1, task: 2, speed: 0.7, known: [true, false] }), JSON.stringify({ notes: 9, at: 7, task: 0, speed: 0, known: [true, false] })]) assert.equal(kept(text, 9, 2).at, 0);
+});
+test("your own plan never leaves out a note or asks an empty hand", () => {
+  for (const { id, score } of songs) for (const size of [0, 1, 2, 4, 16]) for (const hands of ["each", "b", "r", "l"] as const) {
+    const plan = planOf({ size, hands, start: 0.4, goal: 0.8 }), only = hands === "each" ? "b" : hands, parts = partsOf(score, plan);
+    assert.equal(parts.reduce((sum, [from, to]) => sum + pick(score, only, from, to).length, 0), pick(score, only).length, `${id} ${size} ${hands}`);
+    for (const i of parts.keys()) for (const task of tasksOf(score, parts, i, plan)) assert.ok(pick(score, task.hands, task.from, task.to).length && task.goal <= (task.calm ? 1 : 0.8) && task.start <= task.goal && (only === "b" || task.hands === only), `${id} ${size} ${hands}`);
+  }
+});
+test("a lower goal still takes two good runs, and a new plan keeps what you know", () => {
+  assert.equal(climb({ speed: 0.8, row: 0, tries: 0 }, true, 0.8, true).done, undefined);
+  assert.equal(climb({ speed: 0.8, row: 1, tries: 0 }, true, 0.8, true).done, true);
+  assert.deepEqual(planOf({ size: 3, hands: "x" as "r", start: 1, goal: 0.6 }), { ...usualPlan, start: 0.6, goal: 0.6 });
+  const { score } = songs.find(({ id }) => id === "ode")!, two = planOf({ size: 2 }), four = planOf({ size: 4 }), all = partsOf(score, four).length;
+  const old = { notes: score.notes.length, at: 1, task: 2, speed: 0.8, known: Array.from({ length: all }, (_, i) => i === 0) };
+  const now = replan(old, score, four, two);
+  assert.deepEqual([now.at, now.task, now.known.slice(0, 3)], [2, 0, [true, true, false]]);
+  assert.equal(replan(old, score, four, { ...four, goal: 1, hands: "b" }).known.some(Boolean), false);
 });

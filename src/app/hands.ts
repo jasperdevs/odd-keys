@@ -12,7 +12,7 @@ export async function place(scope: Scope, score: Score, hands: Hands, from: numb
   if (!settings.places || !places.length || known(places)) { saw(places); return false; }
   saw(places);
   const all = places.flatMap(({ fingers }) => fingers.filter((midi): midi is number => midi !== null && midi >= 21 && midi <= 108)), flat = /b/.test(score.key ?? "") || score.notes.some(({ name }) => /[A-G]b/.test(name));
-  stage.say(places.length > 1 ? "Put your hands here" : "Put your hand here", placeText(places, flat));
+  stage.say(places.length > 1 ? "Put your hands here" : "Put your hand here", `${placeText(places, flat)}${score.guessed ? " These fingers are only a suggestion." : ""}`);
   stage.zoom(all, flat, undefined, true);
   for (const { side, fingers, first } of places) stage.closeup.hold(fingers, side, first);
   stage.light(places.flatMap(({ side, fingers, first }) => first.map((finger) => ({ midi: fingers[finger - 1]!, finger, hand: side }))));

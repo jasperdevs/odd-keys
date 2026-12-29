@@ -68,7 +68,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     let again = false;
     const asking = () => { stage.onMenu = () => { back = true; life.end(); }; };
     stage.clear();
-    stage.say(score.title, message || (score.written ? "Press a key to choose. The lowest key takes you back." : "Your file has no sheet music, so you see falling notes. The lowest key takes you back."), message);
+    stage.say(score.title, message || (score.written ? "Press a key to choose. The lowest key takes you back." : "Your file has no sheet music, so you see falling notes. The numbers are suggested fingers. The lowest key takes you back."), message);
     lay({ score, hands: hands[hand], from, to, fingers: true, view: "sheet", names: learning() && !readable(score) });
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };

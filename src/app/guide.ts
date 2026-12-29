@@ -6,7 +6,7 @@ import { untilRight } from "./steps.ts";
 import { named } from "./fix.ts";
 import { did } from "./goals.ts";
 import { input } from "./input.ts";
-import { climb, kept, nextPart, partsOf, tasksOf, type Climb, type Kept } from "./lead.ts";
+import { climb, goals, kept, nextPart, partsOf, planOf, replan, sizes, starts, tasksOf, type Climb, type Kept, type Plan } from "./lead.ts";
 import { beatMode, waitMode } from "./practice.ts";
 import { isGood } from "./result.ts";
 import { letterOf, pick, pretty, type Hand, type Score } from "./score.ts";
@@ -18,9 +18,15 @@ import { voice } from "./voice.ts";
 import { party } from "./xp.ts";
 
 const key = (id: string) => `oddkeys.learn.${id}`;
-const get = (score: Score, parts: number): Kept => { let text = null; try { text = localStorage.getItem(key(score.id)); } catch { /* it starts from the front */ } return kept(text, score.notes.length, parts); };
+const get = (score: Score): { plan: Plan; state: Kept } => {
+  let text = null, plan = planOf(null);
+  try { text = localStorage.getItem(key(score.id)); plan = planOf(JSON.parse(text ?? "null")?.plan); } catch { /* it starts from the front */ }
+  return { plan, state: { ...kept(text, score.notes.length, partsOf(score, plan).length), plan } };
+};
+const percentOf = (speed: number) => `${Math.round(speed * 100)}%`;
+const after = <T>(all: readonly T[], one: T) => all[(all.indexOf(one) + 1) % all.length];
 /** Whether somebody is in the middle of learning this song. */
-export const learningSong = (score: Score) => { const { at, task } = get(score, partsOf(score).length); return at + task > 0; };
+export const learningSong = (score: Score) => { const { at, task } = get(score).state; return at + task > 0; };
 const called = { r: "Right hand", l: "Left hand", b: "Both hands" };
 /** So often without getting faster, and other bars help more. */
 const ENOUGH = 8;
@@ -41,7 +47,7 @@ async function showFingers(life: Scope, score: Score, side: Hand, from: number, 
   stage.clear();
   stage.menuKey(true);
   const first = way[0];
-  stage.say(side === "r" ? "Right hand fingers" : "Left hand fingers", `${placeText([{ side, fingers: first.fingers, first: [first.finger], key: first.midi }], flat)} ${score.guessed ? "These fingers are a suggestion. Another one is fine if it feels better." : "The number on the key is your finger."}`, side === "r" ? "Right hand fingers." : "Left hand fingers.");
+  stage.say(side === "r" ? "Suggested fingers, right hand" : "Suggested fingers, left hand", `${placeText([{ side, fingers: first.fingers, first: [first.finger], key: first.midi }], flat)} This is only a suggestion. Use another finger if it feels better.`, side === "r" ? "Suggested fingers, right hand." : "Suggested fingers, left hand.");
   stage.zoom([...new Set(way.flatMap(({ midi, fingers }) => [midi, ...fingers]))].filter((midi): midi is number => midi !== null && midi >= 21 && midi <= 108), flat, undefined, true);
   for (const [i, one] of way.entries()) {
     const before = way[i - 1], moves = !!before && String(before.fingers) !== String(one.fingers);
@@ -58,9 +64,9 @@ async function showFingers(life: Scope, score: Score, side: Hand, from: number, 
 
 /** Returns what to say in the room afterwards. */
 export async function learnSong(outer: Scope, score: Score, progress: (at: number, all: number) => void): Promise<string> {
-  const parts = partsOf(score);
-  if (!parts.length) return "There is nothing to play in this song.";
-  const state = get(score, parts.length);
+  let { plan, state } = get(score);
+  let parts = partsOf(score, plan);
+  if (!score.notes.length) return "There is nothing to play in this song.";
   const keep = () => { try { localStorage.setItem(key(score.id), JSON.stringify(state)); } catch { /* full */ } save(); };
   const go = (at: number) => { Object.assign(state, { at, task: 0, speed: 0 }); keep(); };
   let run: Climb | null = null;
@@ -86,8 +92,48 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
   /** Goes on with other bars. False when there are none left. */
   const next = () => { const at = nextPart(state.known, state.at); if (at === null) return false; go(at); run = null; return true; };
 
+  /** Everything about the way to learn is yours to choose. The main button just starts. Returns false for back to the song. */
+  const setUp = async () => {
+    const sides = ((["r", "l"] as const).filter((side) => score.notes.some(({ hand }) => hand === side)));
+    /** After a change only the new choice is said, and not everything again. */
+    let changed = -1;
+    for (;;) {
+      const life = outer.child();
+      let left = false;
+      const going = state.at + state.task > 0 || state.known.some(Boolean);
+      const how = { each: "First each hand alone, then both.", b: "Both hands right away.", r: "Only the right hand.", l: "Only the left hand." }[sides.length > 1 ? plan.hands : sides[0]];
+      stage.clear();
+      stage.menuKey(true);
+      stage.onMenu = () => { left = true; life.end(); };
+      const options = [
+          { label: plan.size ? `${plan.size} ${plan.size === 1 ? "bar" : "bars"}` : "Auto bars", about: "At a time", quiet: true },
+          { label: sides.length < 2 ? called[sides[0]] : plan.hands === "each" ? "Each hand" : called[plan.hands], about: sides.length < 2 ? "Only this one" : plan.hands === "each" ? "Then both" : plan.hands === "b" ? "Right away" : "Only this one", quiet: true },
+          { label: `From ${percentOf(plan.start)}`, about: "First speed", quiet: true },
+          { label: `To ${percentOf(plan.goal)}`, about: "Goal", quiet: true },
+          { label: plan.fingers ? "Fingers on" : "Fingers off", about: "Suggested", quiet: true },
+          { label: named(score, ...parts[state.at]), about: "First", quiet: true },
+          { label: going ? "Go on" : "Start", main: true },
+      ];
+      stage.say("How do you want to learn it?", `${how} From ${percentOf(plan.start)} up to ${percentOf(plan.goal)} speed. Change anything below, or just start.`, changed >= 0 ? `${options[changed].label}.` : going ? "Go on, or change how you learn." : "Start, or change how you learn.");
+      try {
+        const picked = await stage.choose(life, options, { calm: true });
+        changed = picked;
+        if (picked === 6) { keep(); return true; }
+        if (picked === 5) { go((state.at + 1) % parts.length); continue; }
+        if (picked === 4) { plan = { ...plan, fingers: !plan.fingers }; state.plan = plan; keep(); continue; }
+        const next: Plan = planOf(picked === 0 ? { ...plan, size: after(sizes.filter((size) => size <= score.bars.length), plan.size) } : picked === 1 ? { ...plan, hands: sides.length < 2 ? plan.hands : after(["each", "b", "r", "l"] as const, plan.hands) } : picked === 2 ? { ...plan, start: after(starts.filter((one) => one <= plan.goal), plan.start) } : { ...plan, goal: after(goals, plan.goal) });
+        state = picked === 2 ? { ...state, plan: next, speed: 0 } : replan(state, score, plan, next);
+        plan = next;
+        parts = partsOf(score, plan);
+        keep();
+      } catch (error) { if (!(error instanceof Stop) || outer.ended || !left) throw error; return false; }
+      finally { life.end(); stage.onMenu = null; }
+    }
+  };
+  if (!await setUp()) return "";
+
   for (;;) {
-    const [from, to] = parts[state.at], tasks = tasksOf(score, parts, state.at);
+    const [from, to] = parts[state.at], tasks = tasksOf(score, parts, state.at, plan);
     const task = tasks[Math.min(state.task, tasks.length - 1)];
     const name = named(score, task.from, task.to);
     progress(state.known.filter(Boolean).length, parts.length);
@@ -97,7 +143,7 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
     const speed = run?.speed ?? 1, percent = `${Math.round(speed * 100)}%`;
     const good = await turn(async (life) => {
       let fresh = false;
-      if (!task.join) for (const side of ["r", "l"] as const) {
+      if (!task.join && plan.fingers) for (const side of ["r", "l"] as const) {
         const what = `${state.at} ${side}`;
         if (task.hands !== "b" && task.hands !== side || shown.has(what)) continue;
         await showFingers(life, score, side, task.from, task.to);
@@ -109,7 +155,7 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
       // Right after the fingers nobody has to see the hand once more.
       if (!fresh && await place(life, score, task.hands, task.from, task.to)) { stage.clear(); stage.menuKey(true); }
       const part = { score, hands: task.hands, from: task.from, to: task.to, fingers: true, noCount: true, view: "sheet" as const };
-      const what = calm ? `${called[task.hands]}. No beat, OddKeys waits for you.` : `${called[task.hands]}, ${percent}. ${speed >= task.goal ? task.goal < 1 ? "Then comes the next step." : "Play it well twice." : "It gets faster when it goes well."}`;
+      const what = calm ? `${called[task.hands]}. No beat, OddKeys waits for you.` : `${called[task.hands]}, ${percent}. ${speed >= task.goal ? task.twice ? "Play it well twice." : "Then comes the next step." : "It gets faster when it goes well."}`;
       stage.say(name, task.join ? `Now with the bars before. ${what}` : what, `${task.join ? "With the bars before. " : ""}${called[task.hands]}${calm ? "." : `, ${percent}.`}`);
       const outcome = calm ? await waitMode(life, { ...part, help: score.written ? "stuck" : "lit" }) : await beatMode(life, { ...part, speed });
       if (outcome.empty) return "empty" as const;
@@ -124,8 +170,9 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
     if (good === "empty") return input.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : `Nobody played, so it stopped. ${later}`;
     if (good === null) {
       const other = parts.length > 1;
-      const picked = await ask("Paused", later, ["Stop", ...(other ? ["Bars before", "Next bars"] : []), "Skip this step", "Keep going"], other ? 4 : 2);
-      const label = other ? picked : [0, 3, 4][picked];
+      const picked = await ask("Paused", later, ["Stop", ...(other ? ["Bars before", "Next bars"] : []), "Skip this step", "Change the plan", "Keep going"], other ? 5 : 3);
+      const label = other ? picked : [0, 3, 4, 5][picked];
+      if (label === 4) { run = null; if (!await setUp()) return later; }
       if (label === 0) { keep(); return later; }
       if (label === 1) { go(Math.max(0, state.at - 1)); run = null; }
       if (label === 2) { go((state.at + 1) % parts.length); run = null; }
@@ -138,7 +185,7 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
       if (good) { state.task++; state.speed = 0; run = null; keep(); }
       continue;
     }
-    run = climb(run!, good, task.goal);
+    run = climb(run!, good, task.goal, task.twice, Math.min(0.5, plan.start));
     state.speed = run.speed;
     if (!run.done) {
       keep();
@@ -157,9 +204,9 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
     party(16);
     const at = nextPart(state.known, state.at);
     progress(state.known.filter(Boolean).length, parts.length);
-    if (at === null) { go(0); state.known.fill(false); keep(); return "You know every part at full speed. Now play all of it with the beat, for your stars."; }
+    if (at === null) { go(0); state.known.fill(false); keep(); return `You know every part at ${plan.goal < 1 ? percentOf(plan.goal) : "full speed"}. ${plan.goal < 1 || plan.hands === "r" || plan.hands === "l" ? "Now you can choose more in Learn." : "Now play all of it with the beat, for your stars."}`; }
     const ready = named(score, from, to);
     go(at);
-    if (await ask(`You can play ${ready.toLowerCase()}`, `At full speed. Next: ${named(score, ...parts[at]).toLowerCase()}.`, ["Stop for today", "Next bars"], 1) === 0) return later;
+    if (await ask(`You can play ${ready.toLowerCase()}`, `At ${plan.goal < 1 ? percentOf(plan.goal) : "full speed"}. Next: ${named(score, ...parts[at]).toLowerCase()}.`, ["Stop for today", "Next bars"], 1) === 0) return later;
   }
 }
