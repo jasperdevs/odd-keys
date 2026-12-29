@@ -369,7 +369,7 @@ async function course(mine: Scope) {
       ...(has("read-cg") || !learning() ? [extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note())] : []),
       extra("#hands", "Watch your hands", "Film 15 seconds, and see what your wrists and fingers do.", art.camera()),
       extra("#signs", "Look up a sign", "Every mark on the page, with a picture.", art.sharp())),
-    el("p", { class: "foot" }, "OddKeys is free and open source. ", el("a", { href: "https://github.com/jasperdevs/odd-keys" }, "GitHub"), " · ", el("a", { href: "https://discord.gg/SbqR2C2wBC" }, "Discord")),
+    el("p", { class: "foot" }, "OddKeys is free and open source. ", el("a", { href: "https://github.com/jasperdevs/odd-keys" }, "GitHub")),
   );
   void safety().then((card) => { if (card && !mine.ended) stage.page.querySelector(".goals")?.after(card); });
   await browse(mine, rows, 0, "Start", [{ label: "Songs", to: "#songs" }, ...(canMake() ? [{ label: "Made for you", to: "#lesson/for-you" }] : [])]);
