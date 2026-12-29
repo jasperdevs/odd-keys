@@ -844,6 +844,17 @@ const checks: Record<string, () => Promise<void>> = {
     assert.ok(good > 0);
     assert.equal(moving, 0);
   },
+  async "without motion nothing moves in a song, and the stars are still there to see"() {
+    const page = await start("#song/hot-cross-buns");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    // What began before that may end first.
+    await page.waitForFunction(() => !document.getAnimations().length);
+    await page.evaluate(() => { const w = window as any; w.moved = new Set(); w.stars = ""; const look = () => { for (const one of document.getAnimations()) if (Number(one.effect?.getComputedTiming().duration) > 1) w.moved.add(`${(one as CSSAnimation).animationName ?? (one as CSSTransition).transitionProperty ?? "script"} on ${((one.effect as KeyframeEffect).target as Element)?.getAttribute("class")}`); for (const what of ["wave", "party", "hit"]) if (document.querySelector(`.${what}`)) w.moved.add(what); const star = document.querySelector(".stars-land .new svg"); if (star) { const box = star.getBoundingClientRect(); w.stars = `${box.width > 20} ${getComputedStyle(star.parentElement!).opacity}`; } requestAnimationFrame(look); }; look(); });
+    await page.locator(".zone", { hasText: "With the beat" }).click();
+    await page.evaluate(robot, { rate: 6, slips: 0 });
+    await page.waitForFunction(() => (window as any).stars, undefined, { timeout: 40000 });
+    assert.deepEqual(await page.evaluate(() => [[...(window as any).moved], (window as any).stars]), [[], "true 1"]);
+  },
   async "right keys in a row are counted, light runs through the piano at 10, and a slip only starts again"() {
     const page = await start("#song/hot-cross-buns");
     await page.locator(".zone", { hasText: "Loop" }).click();
@@ -856,6 +867,7 @@ const checks: Record<string, () => Promise<void>> = {
     await press(page, 30);
     await page.waitForFunction(() => !document.querySelector(".in-row")!.classList.contains("on"));
     assert.ok(await page.evaluate(() => (window as any).oddkeys.progress.xp) >= xp);
+    assert.equal(await page.evaluate(() => document.querySelector(".in-row")!.getBoundingClientRect().width), 0, "no hole in the header");
   },
   async "the light grows while a key is held, and a hard press gives more of it"() {
     const page = await start("#lesson/mary", { welcomed: true, open: { mary: 1 } });

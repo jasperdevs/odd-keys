@@ -3,6 +3,7 @@
 import { input, type Press } from "./input.ts";
 import { shine } from "./beams.ts";
 import { real } from "./clock.ts";
+import { calm, el } from "./dom.ts";
 
 const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 const presses = new WeakMap<HTMLElement, Press>();
@@ -24,6 +25,8 @@ export function glow(key: HTMLElement | undefined, midi: number, right: boolean,
   key.style.setProperty("--full", `${Math.round(full)}ms`);
   key.classList.add(right ? "good" : "wrong");
   if (right && long) key.classList.add("long");
+  key.querySelector(".hit")?.remove();
+  if (right && !calm()) { const hit = el("i", { class: "hit", "aria-hidden": "true" }); hit.onanimationend = () => hit.remove(); key.prepend(hit); }
   if (right) shine(key, midi, full, long, press?.velocity ?? 0.5);
   const end = () => {
     if (right && input.held.has(midi)) { timers.set(key, setTimeout(end, 40)); return; }

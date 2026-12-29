@@ -8,7 +8,7 @@
   --bad-top: #ff5a4f; --bad-shade: #ff8b82; --bad-edge: #c23b32;
 }
 .key, .big-key { --top: var(--key-top); --shade: var(--key-shade); --edge: var(--key-edge); --front: 12px; --round: 10px; isolation: isolate; border: 0 !important; background: var(--edge) !important; box-shadow: none; filter: none !important; }
-.key::after, .big-key::after { content: "" !important; position: absolute; z-index: -1; inset: 0 0 var(--front); border-radius: 0 0 var(--round) var(--round); background: linear-gradient(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.1) 5%, rgb(0 0 0 / 0) 13%), linear-gradient(to right, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 4% 95%, rgb(0 0 0 / 0.1)), linear-gradient(var(--shade), var(--top) 42%); transition: inset 0.2s cubic-bezier(0.3, 1.7, 0.5, 1); pointer-events: none; }
+.key::after, .big-key::after { content: "" !important; position: absolute; z-index: -2; inset: 0 0 var(--front); border-radius: 0 0 var(--round) var(--round); background: linear-gradient(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.1) 5%, rgb(0 0 0 / 0) 13%), linear-gradient(to right, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 4% 95%, rgb(0 0 0 / 0.1)), linear-gradient(var(--shade), var(--top) 42%); transition: inset 0.2s cubic-bezier(0.3, 1.7, 0.5, 1); pointer-events: none; }
 .key.down::after, .big-key.down::after { transition-duration: 0.03s; }
 :is(.key, .big-key).black { --top: var(--sharp-top); --shade: var(--sharp-shade); --edge: var(--sharp-edge); }
 :is(.key, .big-key).lit { --top: var(--lit-top); --shade: var(--lit-shade); --edge: var(--lit-edge); }
@@ -73,9 +73,10 @@
 .key::after, .big-key::after { transition: inset 0.3s cubic-bezier(0.25, 2, 0.45, 1); }
 /* The moment of the hit: nearly white, and then its color. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.key, .big-key).good { animation: key-hit 0.42s ease-out; } :is(.key, .big-key).wrong { animation: key-miss 0.3s ease-out; }
-  @keyframes key-hit { from { --top: #e9fff1; --shade: #ffffff; } 18% { --top: #c8fbd9; --shade: #f1fff6; } }
+  :is(.key, .big-key).wrong { animation: key-miss 0.3s ease-out; }
+  /* It only fades, so that a slow computer keeps up. */
+  .hit { position: absolute; z-index: -1; inset: 0 0 var(--front); border-radius: 0 0 var(--round) var(--round); background: linear-gradient(#fff, #dcffe8); opacity: 0; pointer-events: none; animation: key-hit 0.42s ease-out; }
+  @keyframes key-hit { from { opacity: 1; } 18% { opacity: 0.78; } }
   @keyframes key-miss { 25% { transform: translateX(-2.5px); } 60% { transform: translateX(2px); } }
 }
-@property --top { syntax: "<color>"; inherits: true; initial-value: #f3f3f4; }
-@property --shade { syntax: "<color>"; inherits: true; initial-value: #dcdce0; }
+
