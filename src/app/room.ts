@@ -83,7 +83,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         { label: "Listen", main: main === 3 },
         { label: "Learn", about: "Bar by bar", main: main === 9 },
         { label: "At my pace", main: main === 4 },
-        { label: "Loop", about: "At my pace", main: main === 5 },
+        { label: "Loop", about: "Again and again", main: main === 5 },
         { label: "With the beat", main: main === 6 },
       ], { calm: main === 6 });
       message = ""; lost = false;
