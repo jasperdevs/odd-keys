@@ -835,6 +835,15 @@ const checks: Record<string, () => Promise<void>> = {
     await page.getByRole("button", { name: /Start this over|Start over/ }).click(); await page.waitForTimeout(700);
     assert.equal(await page.evaluate(() => (window as any).oddkeys.stage.wants.kind), "keys");
   },
+  async "nothing on the page of a song moves with each key, so a long piece stays quick"() {
+    const page = await start("#song/hot-cross-buns");
+    await page.locator(".zone", { hasText: "Loop" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    await page.evaluate(() => { const { input, stage } = (window as any).oddkeys; input.down(stage.wants.keys[0], 0.7, "piano"); });
+    const [good, moving] = await page.evaluate(() => [document.querySelectorAll(".sheet .good").length, document.getAnimations().filter((one) => one instanceof CSSAnimation && (one.effect as KeyframeEffect).target?.closest(".sheet svg")).length]);
+    assert.ok(good > 0);
+    assert.equal(moving, 0);
+  },
   async "right keys in a row are counted, light runs through the piano at 10, and a slip only starts again"() {
     const page = await start("#song/hot-cross-buns");
     await page.locator(".zone", { hasText: "Loop" }).click();

@@ -439,5 +439,4 @@ html:root { --column: 1044px; --party-0: #34d06a; --party-1: #ffffff; --party-2:
 .zone:is(.chosen, :active) { transform: translateY(4px); box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.34); transition-duration: 0.04s; } .zone.main.chosen { box-shadow: inset 0 -1px 0 #bdbdc2, 0 0 34px rgb(255 255 255 / 0.22); }
 .zone.quiet, .zone:only-child { box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .spill, .wave i { animation: none; } .zone { transition: none; } }
-/* A note on the page jumps a little when you hit it. */
-@media (prefers-reduced-motion: no-preference) { .sheet .vf-stavenote.good { transform-box: fill-box; transform-origin: center; animation: note-hit 0.36s cubic-bezier(0.2, 1.4, 0.4, 1); } @keyframes note-hit { from { transform: scale(1.28); } } }
+/* Notes on the page never move when you hit them. In a long piece the whole page would be drawn again with every key, and keys would come late. */
