@@ -1,6 +1,7 @@
 /** The room where you practice one song: which part, which hand, how fast. The keys choose, so your hands stay on the piano. */
 import { forget, place } from "./hands.ts";
 import { fixBars, named, pickBars } from "./fix.ts";
+import { learningSong, learnSong } from "./guide.ts";
 import { beatMode, hearBoth, lay, listen, replay, review, waitMode } from "./practice.ts";
 import { firstOf, keepFirst } from "./firsts.ts";
 import { did } from "./goals.ts";
@@ -41,7 +42,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   let hand = 0;
   // Lessons have more speeds than this room.
   let speed = Math.max(0, speeds.findLastIndex((one) => one <= (progress.songs[score.id]?.speed ?? partSpeed(score.id)) + 0.001));
-  let main = 4;
+  let main = learningSong(written) ? 9 : 4;
   let message = "", lost = false;
   /** What was started over with the button. */
   let redo: number | null = null;
@@ -80,6 +81,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         { label: `Speed ${Math.round(speeds[speed] * 100)}%`, quiet: true },
         { label: settings.band ? "Band on" : "Band off", quiet: true },
         { label: "Listen", main: main === 3 },
+        { label: "Learn", about: "Bar by bar", main: main === 9 },
         { label: "At my pace", main: main === 4 },
         { label: "Loop", about: "At my pace", main: main === 5 },
         { label: "With the beat", main: main === 6 },
@@ -87,7 +89,13 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
       message = ""; lost = false;
       redo = null;
       // While you play, the lowest key only goes back to these choices.
-      if (picked > 3) { stage.onAgain = () => { redo = picked; again = true; life.end(); }; asking(); }
+      if (picked > 3 && picked !== 5) { stage.onAgain = () => { redo = picked; again = true; life.end(); }; asking(); }
+      if (picked === 5) {
+        message = await learnSong(life, written, (at, all) => top.progress(at, all));
+        top.progress(0, 0);
+        main = 9;
+        continue;
+      }
       if (picked === 3) {
         settings.band = !settings.band;
         if (settings.band) void sound.loadBand();
@@ -95,7 +103,8 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         message = !settings.band ? "The band is off. The clicks are back." : input.listening ? "The band only works with a cable or Bluetooth, because the microphone would hear it too." : "Drums and a bass play along when you choose Listen or With the beat.";
         continue;
       }
-      const chosen = picked > 3 ? picked - 1 : picked;
+      // Band and Learn are no way of playing the chosen bars, so the others count without them.
+      const chosen = picked > 5 ? picked - 2 : picked > 3 ? picked - 1 : picked;
       if (chosen === 0) {
         const bars = await pickBars(life, score, hands[hand], part ?? [0, Math.min(end, size - 1)], true);
         if (bars) { part = bars[0] === 0 && bars[1] === end ? null : bars; }
@@ -180,7 +189,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           if (next === "slower") speed = Math.max(0, speed - 1);
           if (next === "faster") speed = Math.min(speeds.length - 1, speed + 1);
           // It plays right away, except when there is a new star to look at.
-          if ((next === "again" || next === "slower" || next === "faster") && !message) redo = 7;
+          if ((next === "again" || next === "slower" || next === "faster") && !message) redo = 8;
           if (next === "bar") {
             const bar = hardest(outcome)!;
             await fix(life, about, [bar, bar]);

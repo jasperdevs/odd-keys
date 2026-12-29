@@ -488,6 +488,26 @@ const checks: Record<string, () => Promise<void>> = {
     // The band was on last time, but every visit begins without it.
     assert.equal(await page.evaluate(() => (window as any).oddkeys.settings.band), false);
   },
+  async "learn mode goes from bar to bar until full speed, and remembers where it stopped"() {
+    const page = await start("#song/ode");
+    await page.locator(".zone", { hasText: "Learn" }).click();
+    await page.waitForFunction(() => /No beat/.test(document.querySelector(".text")?.textContent ?? ""));
+    // The lowest key asks what to do, and doesn't lose the place.
+    await press(page, 21);
+    await title(page, "Paused");
+    await page.locator(".zone", { hasText: "Skip this step" }).click();
+    await page.waitForFunction(() => /60%/.test(document.querySelector(".text")?.textContent ?? ""));
+    const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("oddkeys.learn.ode") ?? "{}"));
+    assert.equal((await kept()).task, 1);
+    await page.reload();
+    await page.waitForFunction(() => (window as any).oddkeys?.input.piano);
+    await page.waitForFunction(() => /Learn/.test(document.querySelector(".zone.main")?.textContent ?? ""));
+    await page.evaluate(robot, { rate: 12, slips: 0 });
+    // The robot always presses the main button, so it goes on by itself.
+    await page.waitForFunction(() => /^You can play bar/.test(document.querySelector("h1")?.textContent ?? ""), undefined, { timeout: 90000 });
+    const one = await kept();
+    assert.deepEqual([one.at, one.known[0], one.known[1]], [1, true, false]);
+  },
   async "any bars of a song can be practiced, with the piano or typed"() {
     const page = await start("#song/minuet");
     const name = () => page.locator("h1").textContent();
