@@ -1,5 +1,6 @@
 /** Opens a MIDI file, so that any song can be practiced. It knows which keys and when, but not how to write it down, so there is no sheet music. */
 import { letterOf, midiOf, nameOf, read, type SongText, type Bar, type Hand, type Note, type Score } from "./score.ts";
+import { whichHand } from "./split.ts";
 
 export type Saved = { id: string; title: string; time: [number, number]; bpm: number; notes: [number, number, number, 0 | 1][]; /** The page, if the file had one. */ page?: SongText };
 
@@ -59,11 +60,12 @@ export function openMidi(data: ArrayBuffer, title: string): Saved {
   if (byTrack) tracks.sort((a, b) => height(b) - height(a));
   const grid = (value: number) => Math.round((value / division) * 48);
   const seen = new Set<string>();
-  const notes = tracks.flatMap((track, number) => track.notes.map((note): Saved["notes"][number] => [grid(note.start), Math.max(3, grid(note.end) - grid(note.start)), note.midi, (byTrack ? number : note.midi >= 60 ? 0 : 1) as 0 | 1]))
+  const notes = tracks.flatMap((track, number) => track.notes.map((note): Saved["notes"][number] => [grid(note.start), Math.max(3, grid(note.end) - grid(note.start)), note.midi, (byTrack ? number : 0) as 0 | 1]))
     .filter(([start, , midi]) => midi >= 21 && midi <= 108 && !seen.has(`${start} ${midi}`) && !!seen.add(`${start} ${midi}`))
     .sort((a, b) => a[0] - b[0] || a[2] - b[2]);
   if (!notes.length) throw new Error("There are no notes for a piano in this file.");
   if (notes.length > 20_000) throw new Error("This file is too long. OddKeys can take 20,000 notes.");
+  if (!byTrack) whichHand(notes.map(([start, ticks, midi]) => [start, ticks, midi])).forEach((hand, i) => { notes[i][3] = hand; });
   // Some files say nonsense here. Then it is counted in four.
   const signature: [number, number] = time && time[0] > 0 && time[0] / time[1] <= 8 ? time : [4, 4];
   const full = (signature[0] * 192) / signature[1];
