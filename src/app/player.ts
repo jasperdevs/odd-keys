@@ -107,7 +107,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   const own = [...(first(lesson) ? hello() : []), ...stepsOf(lesson)], steps = [...own, ...(mine ? [mine] : [])];
   const began = Date.now(), had = progress.xp;
   let reached: number | null = null;
-  const cheer = (level: number | null) => { if (level) { reached = level; party(24); } };
+  const cheer = (level: number | null) => { if (level) { reached = level; party(24); sound.level(); } };
   // These are different each time, so they always start from the front.
   let at = free ? 0 : progress.open[lesson.id] ?? 0;
   if (at >= steps.length) at = at > steps.length ? 0 : steps.length - 1;

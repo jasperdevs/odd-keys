@@ -12,6 +12,7 @@ import { Stop, type Scope } from "./scope.ts";
 import { count, levelOf } from "./rating.ts";
 import { hardest, showResult } from "./result.ts";
 import { input } from "./input.ts";
+import { starsLand } from "./feel.ts";
 import { party } from "./xp.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
@@ -205,7 +206,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
           save();
           const next = await showResult(life, { outcome, score, from, to, speed: speeds[speed], slower: speeds[Math.max(0, speed - 1)], faster: speeds[speed + 1], result, title, text, hear: () => hearBoth(life, { ...about, speed: speeds[speed] }, outcome.take!) });
           main = 6;
-          if (stars > before) { message = stars === 3 ? "3 stars. That is the whole song at full speed." : `${stars === 1 ? "Your first star" : "2 stars"}. The next one: ${nextStar(stars)}.`; party(); }
+          if (stars > before) { message = stars === 3 ? "3 stars. That is the whole song at full speed." : `${stars === 1 ? "Your first star" : "2 stars"}. The next one: ${nextStar(stars)}.`; party(); starsLand(stars, before); }
           if (next === "slower") speed = Math.max(0, speed - 1);
           if (next === "faster") speed = Math.min(speeds.length - 1, speed + 1);
           // It plays right away, except when there is a new star to look at.

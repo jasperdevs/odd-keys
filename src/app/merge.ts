@@ -32,7 +32,7 @@ export function merge(a: Progress, b: Progress): Progress {
     ...Object.fromEntries((["reader", "ear", "rhythm"] as const).map((one) => [one, { ...((before[one]?.lines ?? 0) > (now[one]?.lines ?? 0) ? before[one] : now[one]), best: Math.max(a[one]?.best ?? 0, b[one]?.best ?? 0) }])),
     goals: a.goals?.day === b.goals?.day && a.goals ? { day: a.goals.day, done: [...new Set([...a.goals.done, ...b.goals.done])] } : (a.goals?.day ?? "") > (b.goals?.day ?? "") ? a.goals : b.goals ?? a.goals,
     days: [...new Set([...before.days, ...now.days])].sort(),
-    minutes: Math.max(a.minutes, b.minutes), xp: Math.max(a.xp ?? 0, b.xp ?? 0), runs: Math.max(a.runs, b.runs), rush: Math.max(a.rush, b.rush), welcomed: a.welcomed || b.welcomed,
+    minutes: Math.max(a.minutes, b.minutes), xp: Math.max(a.xp ?? 0, b.xp ?? 0), row: Math.max(a.row ?? 0, b.row ?? 0), runs: Math.max(a.runs, b.runs), rush: Math.max(a.rush, b.rush), welcomed: a.welcomed || b.welcomed,
     own: Object.fromEntries([...new Set([...Object.keys(a.own), ...Object.keys(b.own)])].map((id) => [id, Math.abs(a.own[id] ?? 0) >= Math.abs(b.own[id] ?? 0) ? a.own[id] : b.own[id]])),
   };
 }

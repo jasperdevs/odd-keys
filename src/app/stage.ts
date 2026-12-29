@@ -12,6 +12,7 @@ import { sound } from "./sound.ts";
 import { isNew, settings } from "./store.ts";
 import { Teacher } from "./teacher.ts";
 import { voice } from "./voice.ts";
+import { another, slip } from "./feel.ts";
 import { flash, key } from "./xp.ts";
 
 /** What the screen waits for. The test that plays the course reads it. */
@@ -108,7 +109,8 @@ class Stage {
   }
   /** Shows on both pianos whether a key was right. With the length of the note, the light is full when it was held long enough. */
   mark(midi: number, right: boolean, length = 0, long = false) {
-    this.keyboard.mark(midi, right, length, long);
+    const fresh = this.keyboard.mark(midi, right, length, long);
+    if (!right) slip(); else if (fresh && another()) this.keyboard.wave(midi);
     this.closeup.mark(midi, right, length, long);
     // With the beat a flash on every note would only disturb.
     if (this.wants.kind === "keys") flash(right);

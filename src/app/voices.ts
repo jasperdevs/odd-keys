@@ -2,7 +2,7 @@
 export type SoundName = "grand" | "warm" | "hall" | "electric" | "organ" | "harp" | "box";
 interface Kind { title: string; /** How long a note goes on after the key comes up, in seconds. */ release: number; /** Not the grand piano: it has files of its own in assets/sounds. */ own?: boolean; /** Recorded a second time, played hard. */ loud?: boolean; loops?: boolean; /** The darkest and quietest recordings, below this frequency. */ dark?: number; echo?: number }
 export const kinds: Record<SoundName, Kind> = {
-  grand: { title: "Classical grand piano", release: 0.22 },
+  grand: { title: "Classical grand piano", release: 0.22, /* The room around it. Without one it sounds like it stands in a box. */ echo: 0.07 },
   warm: { title: "Soft, warm piano", release: 0.3, dark: 1500 },
   hall: { title: "Piano in a concert hall", release: 0.26, echo: 0.32 },
   electric: { title: "Electric piano", release: 0.2, own: true, loud: true },

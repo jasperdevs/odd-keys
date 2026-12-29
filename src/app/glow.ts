@@ -9,12 +9,12 @@ const presses = new WeakMap<HTMLElement, Press>();
 /** Without a length it takes this long. */
 const FULL = 2400;
 
-/** "length" is how long the note lasts, in milliseconds. "long" says that its end is worth a sign. */
-export function glow(key: HTMLElement | undefined, midi: number, right: boolean, length = 0, long = false): void {
-  if (!key) return;
+/** Says no if it only goes on. "length" is how long the note lasts, in milliseconds. "long" says that its end is worth a sign. */
+export function glow(key: HTMLElement | undefined, midi: number, right: boolean, length = 0, long = false): boolean {
+  if (!key) return false;
   const press = input.held.get(midi);
   // The last key of a chord marks the others again. Their light just goes on.
-  if (right && press && presses.get(key) === press && key.classList.contains("good")) return;
+  if (right && press && presses.get(key) === press && key.classList.contains("good")) return false;
   if (press) presses.set(key, press);
   // The end of an older press must not take the color from this one.
   clearTimeout(timers.get(key));
@@ -30,4 +30,5 @@ export function glow(key: HTMLElement | undefined, midi: number, right: boolean,
     key.classList.remove("good", "wrong", "long");
   };
   timers.set(key, setTimeout(end, right ? 500 : 900));
+  return true;
 }

@@ -1,5 +1,6 @@
 /** The 88 keys at the bottom of the screen. */
 import { after } from "./clock.ts";
+import { wave } from "./feel.ts";
 import { glow } from "./glow.ts";
 import { input } from "./input.ts";
 import { isBlack, letterOf, nameOf, pretty, type Hand } from "./score.ts";
@@ -116,7 +117,8 @@ export class Keyboard {
     }
   }
   /** A short sign on a key that was just pressed. */
-  mark(midi: number, right: boolean, length = 0, long = false) { glow(this.keys.get(midi), midi, right, length, long); }
+  mark(midi: number, right: boolean, length = 0, long = false) { return glow(this.keys.get(midi), midi, right, length, long); }
+  wave(midi: number) { wave(this.keys.get(midi)); }
   /** On a narrow screen only a part of the piano can be seen, so it moves to where you play. */
   show(midis: number[]) {
     const view = this.root.closest<HTMLElement>(".board");

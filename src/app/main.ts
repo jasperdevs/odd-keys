@@ -46,6 +46,7 @@ import { you } from "./you.ts";
 import { forget, goal, hooks, playing, progress, save, saveSettings, settings, today } from "./store.ts";
 import { face } from "./teacher.ts";
 import { voice } from "./voice.ts";
+import { inRow } from "./feel.ts";
 import { badge, follow } from "./xp.ts";
 import nameCode from "../../assets/logo/oddkeys-name.svg?raw";
 
@@ -86,7 +87,7 @@ const top = {
   },
   name(title: string, about: string) { where.replaceChildren(el("b", {}, title), about ? el("small", {}, about) : ""); },
 };
-const header = el("header", {}, homeLink, back, where, bar, tabs, el("div", { class: "tools" }, stage.restart, badge, piano, voiceButton, menuButton, el("button", { type: "button", class: "icon", "aria-label": "Settings", title: "Settings", onclick: openSettings }, icons.settings())));
+const header = el("header", {}, homeLink, back, where, bar, tabs, el("div", { class: "tools" }, inRow, stage.restart, badge, piano, voiceButton, menuButton, el("button", { type: "button", class: "icon", "aria-label": "Settings", title: "Settings", onclick: openSettings }, icons.settings())));
 const main = el("main", {}, stage.scene, stage.page);
 app.append(header, main, stage.board);
 
@@ -95,6 +96,8 @@ function paintPiano() {
   piano.classList.toggle("on", !!input.piano && !input.waiting);
 }
 input.on("change", paintPiano);
+/** A button under the mouse clicks a little. With a piano key you already hear the key. */
+document.addEventListener("pointerdown", (event) => { if ((event.target as HTMLElement).closest?.("button, a, select, [role=switch]")) sound.tap(); }, { passive: true });
 paintPiano();
 /** While OddKeys waits for a key, a lost piano has to be heard, or nothing seems to happen. */
 let cut = false, told = false;

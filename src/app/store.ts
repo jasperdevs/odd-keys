@@ -66,6 +66,8 @@ export interface Progress {
   minutes: number;
   /** Points for what you did right. They never go down. */
   xp: number;
+  /** The most right keys in a row. */
+  row: number;
   /** How long you played on each day, in ms. */
   played: Record<string, number>;
   /** The rating, the last ones, and from how many runs it comes. */
@@ -123,7 +125,7 @@ const load = <T extends object>(name: string, start: T): T => {
 export const hooks = { saved: () => {}, full: () => {} };
 const put = (name: string, text: string) => { try { localStorage.setItem(name, text); return true; } catch { hooks.full(); return false; } };
 
-export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, shaky: {}, paused: {}, tried: {}, songs: {}, along: {}, notes: {}, days: [], minutes: 0, xp: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, reader: { level: 1, best: 0, lines: 0, row: 0 }, ear: { level: 1, best: 0, lines: 0, row: 0 }, rhythm: { level: 1, best: 0, lines: 0, row: 0 }, goals: { day: "", done: [] }, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
+export const nothing = (): Progress => ({ mind: blank(), lessons: {}, open: {}, shaky: {}, paused: {}, tried: {}, songs: {}, along: {}, notes: {}, days: [], minutes: 0, xp: 0, row: 0, played: {}, rating: 400, ratings: [], runs: 0, rush: 0, reader: { level: 1, best: 0, lines: 0, row: 0 }, ear: { level: 1, best: 0, lines: 0, row: 0 }, rhythm: { level: 1, best: 0, lines: 0, row: 0 }, goals: { day: "", done: [] }, skills: {}, pace: 1, reading: 1800, from: 0, welcomed: false, copied: { at: 0, lessons: 0, later: 0 }, touched: 0, begun: 0, own: {} });
 export const usual = (): Settings => ({ mine: "computer", examples: "computer", volume: 0.8, sound: "grand", tone: 0, click: true, band: false, sounds: true, voice: true, voiceSpeed: 1, voiceVolume: 1, voiceName: "", pace: 1.5, effort: "normal", letters: true, places: true, falling: false, way: "", low: 21, high: 108, late: 0, device: "", delays: {}, cents: 0, speakers: false });
 export const settings = load<Settings>("oddkeys.settings", usual());
 // The band is fun now and then, but a song always begins without it.

@@ -1,6 +1,6 @@
 /** How a run with the beat went: accuracy, rating, notes, timing, and every bar. */
 import { effort } from "./effort.ts";
-import { el } from "./dom.ts";
+import { el, svg } from "./dom.ts";
 import { hardest, type Outcome } from "./practice.ts";
 import { signed, type Result } from "./rating.ts";
 import { barName, type Score } from "./score.ts";
@@ -12,6 +12,9 @@ export type Next = "slower" | "faster" | "again" | "bar" | "on";
 export { hardest };
 export interface Shown { outcome: Outcome; score: Score; from: number; to: number; speed: number; slower: number; /** The next higher speed, if there is one. */ faster?: number; /** Where it goes on if this faster try went wrong. */ safe?: number; result: Result; title: string; text: string; onlyBar?: boolean; tries?: number; goods?: number; need?: number; /** Plays back what you played, and then how it goes. */ hear?: () => Promise<void> }
 export const isGood = (outcome: Outcome) => outcome.share >= effort().notes && outcome.rhythm >= effort().rhythm;
+
+/** Fills up to how much was right. */
+const ring = () => svg('<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" pathLength="100"/><circle cx="60" cy="60" r="54" pathLength="100"/></svg>');
 
 export async function showResult(scope: Scope, { outcome, score, from, to, speed, slower, faster, safe, result, title, text: about, onlyBar = true, tries = 0, goods = 0, need = 1, hear }: Shown, seen = false): Promise<Next> {
   const good = isGood(outcome);
@@ -44,10 +47,10 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
     let all = 0, trouble = 0;
     for (let one = bar; one < bar + group; one++) { all += outcome.total.get(one) ?? 0; trouble += outcome.bars.get(one) ?? 0; }
     const inside = worst !== null && worst >= bar && worst < bar + group;
-    cells.push(el("div", { class: inside ? "worst" : "" }, el("b", {}, String(barName(score, bar))), el("span", { class: "fill" }, el("i", { style: `width:${all ? Math.max(0, 1 - trouble / all) * 100 : 100}%` }))));
+    cells.push(el("div", { class: inside ? "worst" : "", style: `--turn:${cells.length}` }, el("b", {}, String(barName(score, bar))), el("span", { class: "fill" }, el("i", { style: `width:${all ? Math.max(0, 1 - trouble / all) * 100 : 100}%` }))));
   }
   stage.show("own", el("div", { class: "result" },
-    el("div", { class: "accuracy" }, el("span", {}, "Accuracy"), el("strong", {}, `${accuracy}%`), // A rating that fell helps nobody here. It stands on the page "You".
+    el("div", { class: "accuracy" }, el("div", { class: `ring${good ? " good" : ""}`, style: `--share:${accuracy}` }, ring(), el("span", {}, "Accuracy"), el("strong", {}, `${accuracy}%`)), // A rating that fell helps nobody here. It stands on the page "You".
       result.change > 0 ? el("p", {}, "Rating ", el("b", {}, `${result.rating} ${signed(result.change)}`)) : ""),
     el("div", { class: "how" },
       el("p", {}, el("b", {}, "Notes"), el("span", {}, `${outcome.right} of ${outcome.notes}${outcome.wrong ? `, and ${outcome.wrong} extra ${outcome.wrong === 1 ? "key" : "keys"}` : ""}`)),

@@ -3,12 +3,12 @@
 :root {
   --key-top: #f3f3f4; --key-edge: #bfbfc4; --key-shade: #dcdce0;
   --sharp-top: #2b2b2f; --sharp-shade: #131315; --sharp-edge: #050506;
-  --lit-top: #ffffff; --lit-shade: #ffffff; --lit-edge: #d2d2d7; --rest-top: #a9a9af; --rest-shade: #97979d; --rest-edge: #77777d;
+  --lit-top: #ffffff; --lit-shade: #ffffff; --lit-edge: #d2d2d7; --rest-top: #9b9ba2; --rest-shade: #7f7f86; --rest-edge: #5d5d63;
   --good-top: #34d06a; --good-shade: #7beba1; --good-edge: #1f9c4c;
   --bad-top: #ff5a4f; --bad-shade: #ff8b82; --bad-edge: #c23b32;
 }
 .key, .big-key { --top: var(--key-top); --shade: var(--key-shade); --edge: var(--key-edge); --front: 12px; --round: 10px; isolation: isolate; border: 0 !important; background: var(--edge) !important; box-shadow: none; filter: none !important; }
-.key::after, .big-key::after { content: "" !important; position: absolute; z-index: -1; inset: 0 0 var(--front); border-radius: 0 0 var(--round) var(--round); background: linear-gradient(var(--shade), var(--top) 38%); transition: inset 0.2s cubic-bezier(0.3, 1.7, 0.5, 1); pointer-events: none; }
+.key::after, .big-key::after { content: "" !important; position: absolute; z-index: -1; inset: 0 0 var(--front); border-radius: 0 0 var(--round) var(--round); background: linear-gradient(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.1) 5%, rgb(0 0 0 / 0) 13%), linear-gradient(to right, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0) 4% 95%, rgb(0 0 0 / 0.1)), linear-gradient(var(--shade), var(--top) 42%); transition: inset 0.2s cubic-bezier(0.3, 1.7, 0.5, 1); pointer-events: none; }
 .key.down::after, .big-key.down::after { transition-duration: 0.03s; }
 :is(.key, .big-key).black { --top: var(--sharp-top); --shade: var(--sharp-shade); --edge: var(--sharp-edge); }
 :is(.key, .big-key).lit { --top: var(--lit-top); --shade: var(--lit-shade); --edge: var(--lit-edge); }
@@ -57,3 +57,25 @@
 .handed .big-key .tag { display: none; }
 .handed .big-key.white, .handed .big-key.white.down { justify-content: flex-start; padding-top: 57.5cqh; }
 .handed .big-key.black { justify-content: flex-start; padding-top: 24cqh; }
+
+/* Depth. The lid throws a shadow on the far end, the near edge catches the light, and a pressed key lies between its neighbors, so they throw a shadow on it. */
+.big-key::after { box-shadow: inset 0 -2px 0 -0.5px rgb(255 255 255 / 0.28); }
+.big-key.white { --front: 14px; }
+.big-key.white.down { --front: 3px; }
+.big-key.white.down::after { box-shadow: inset 11px 0 13px -10px rgb(0 0 0 / 0.75), inset -11px 0 13px -10px rgb(0 0 0 / 0.75), inset 0 14px 18px -10px rgb(0 0 0 / 0.5); }
+.key.white.down::after { box-shadow: inset 4px 0 5px -4px rgb(0 0 0 / 0.7), inset -4px 0 5px -4px rgb(0 0 0 / 0.7); }
+/* A black key is polished: a slanted front, light along its left side, and a soft streak on the top. */
+:is(.key, .big-key).black { background: linear-gradient(#0a0a0c 70%, #29292d) !important; }
+:is(.key, .big-key).black:is(.good, .wrong, .lit) { background: var(--edge) !important; }
+.big-key.black::after { background: linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0) 14%), linear-gradient(102deg, rgb(255 255 255 / 0) 18%, rgb(255 255 255 / 0.075) 32%, rgb(255 255 255 / 0.02) 46%, rgb(255 255 255 / 0) 60%), linear-gradient(var(--shade), var(--top) 80%); box-shadow: inset 1.5px 0 0 rgb(255 255 255 / 0.13), inset -2px 0 2px rgb(0 0 0 / 0.4), inset 0 -2px 1px rgb(255 255 255 / 0.13); }
+.big-key.black.down { box-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
+/* A quick spring back up, like a key with a weight behind it. */
+.key::after, .big-key::after { transition: inset 0.3s cubic-bezier(0.25, 2, 0.45, 1); }
+/* The moment of the hit: nearly white, and then its color. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.key, .big-key).good { animation: key-hit 0.42s ease-out; } :is(.key, .big-key).wrong { animation: key-miss 0.3s ease-out; }
+  @keyframes key-hit { from { --top: #e9fff1; --shade: #ffffff; } 18% { --top: #c8fbd9; --shade: #f1fff6; } }
+  @keyframes key-miss { 25% { transform: translateX(-2.5px); } 60% { transform: translateX(2px); } }
+}
+@property --top { syntax: "<color>"; inherits: true; initial-value: #f3f3f4; }
+@property --shade { syntax: "<color>"; inherits: true; initial-value: #dcdce0; }

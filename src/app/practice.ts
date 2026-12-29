@@ -1,4 +1,5 @@
 /** Playing a piece, or a part of it: OddKeys plays it, waits for you, or keeps the beat. */
+import { slip } from "./feel.ts";
 import { has } from "./compose.ts";
 import { learning, readable } from "./taught.ts";
 import { isSlow, notice, patience, took } from "./adapt.ts";
@@ -496,7 +497,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
       stage.bar = Math.max(from, score.bars.findLastIndex((bar) => bar.start <= at));
       stage.sheet.go(at, false);
       stage.falling.go(at);
-      for (const one of wanted) if (!one.state && time > one.at + settings.late + reach + slow) { one.state = "missed"; trouble(one.note.bar); stage.sheet.mark(one.note.id, "missed"); }
+      for (const one of wanted) if (!one.state && time > one.at + settings.late + reach + slow) { one.state = "missed"; slip(); trouble(one.note.bar); stage.sheet.mark(one.note.id, "missed"); }
       while (nextOther < other.length && clock.ms(other[nextOther].start) - clock.ms(at) < LOOK_AHEAD) {
         const note = other[nextOther++];
         sound.note(note.midi, clock.lasts(note) * 0.95, strength(part.song ?? score, note) * 0.75, Math.max(0, clock.ms(note.start) - clock.ms(at)));

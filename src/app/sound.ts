@@ -21,6 +21,9 @@ export const sharp = (recording: number) => (recording === 108 ? -0.6 : 0);
 const strokes: Record<string, number> = { kick: 4, snare: 4, stick: 4, hat: 8, "bass-36": 2, "bass-39": 2, "bass-42": 2, "bass-45": 2 };
 const levels = { kick: 0.42, snare: 0.34, stick: 0.4, hat: 0.13, bass: 0.7 };
 
+/** What the end of an exercise sounds like, a little higher each time. All of them fit together. */
+const climb = [[79, 84], [81, 86], [84, 88], [86, 91], [88, 93], [91, 96], [93, 98], [96, 100]];
+
 interface Voice { source: AudioScheduledSourceNode; gain: GainNode }
 
 class Sound {
@@ -274,7 +277,7 @@ class Sound {
 
   get silent() { return !!this.context && this.context.state !== "running"; }
   /** A dry knock like that of a wooden metronome. It has no pitch, so it never clashes with the music. */
-  click(strong: boolean, wait = 0) {
+  click(strong: boolean, wait = 0, loud = strong ? 1.8 : 1.1) {
     if (!this.context || this.silent) return;
     const at = this.context.currentTime + wait / 1000;
     const length = Math.round(this.context.sampleRate * 0.03);
@@ -286,7 +289,7 @@ class Sound {
     wood.frequency.value = strong ? 2300 : 1500;
     wood.Q.value = 3;
     const gain = this.context.createGain();
-    gain.gain.value = strong ? 1.8 : 1.1;
+    gain.gain.value = loud;
     source.connect(wood).connect(gain).connect(this.out);
     source.start(at);
   }
@@ -365,11 +368,47 @@ class Sound {
     for (const [midi, wait] of notes) this.note(midi, ms, loud, wait);
   }
   /** This exercise is over. */
-  done() { this.sign([[84, 0], [91, 110]], 0.5, 420); }
+  done() {
+    // Each one that goes well is a step higher, so a good lesson climbs.
+    const [low, high] = climb[Math.min(this.well++, climb.length - 1)];
+    this.bells([[low, 0], [high, 95]], 0.5);
+  }
+  private well = 0;
   /** Over, but it is worth another try. */
-  over() { this.sign([[79, 0], [79, 160]], 0.45, 260); }
+  over() { this.well = Math.max(0, this.well - 1); this.sign([[79, 0], [79, 160]], 0.45, 260); }
   /** The whole lesson is over. */
-  lesson() { this.sign([[79, 0], [84, 110], [88, 220], [91, 330], [96, 480]], 0.55, 700); }
+  lesson() { this.well = 0; this.bells([[60, 0], [67, 0], [76, 0], [79, 90], [84, 180], [88, 270], [91, 360], [96, 480], [103, 640]], 0.5); }
+  /** One star lands. The third one is the highest. */
+  star(which: number, wait: number) { this.bells([[[84, 88, 91][which] ?? 91, wait], [[91, 95, 96][which] ?? 96, wait + 50], ...(which > 1 ? [[100, wait + 130], [103, wait + 210], [108, wait + 290]] as [number, number][] : [])], 0.55); }
+  /** A new level. */
+  level() { this.bells([[72, 0], [79, 110], [84, 220], [91, 330], [96, 330]], 0.55); }
+  /** A button under the mouse. */
+  tap() { if (settings.sounds) this.click(false, 0, 0.16); }
+  /** Small bells: soft at the start, clear, and quickly gone. If you hear examples on your own piano, it plays them. */
+  private bells(notes: [midi: number, wait: number][], loud: number) {
+    if (!settings.sounds) return;
+    if (settings.examples === "piano" && input.piano && !input.listening) { for (const [midi, wait] of notes) this.note(midi, 420, loud, wait); return; }
+    if (!this.context || this.silent) return;
+    const { context } = this;
+    for (const [midi, wait] of notes) {
+      const at = context.currentTime + real(wait) / 1000, pitch = 440 * 2 ** ((midi - 69) / 12), ring = Math.max(0.5, 2.6 - (midi - 60) * 0.03);
+      const side = new StereoPannerNode(context, { pan: Math.max(-0.5, Math.min(0.5, (midi - 82) / 36)) });
+      side.connect(this.notes);
+      this.rings.push({ midi, until: performance.now() + wait + ring * 700 });
+      // A bell is not one tone. What is above it fades first, and that is what makes it soft.
+      for (const [times, part, lasts] of [[1, 1, 1], [2, 0.22, 0.6], [3.01, 0.13, 0.3], [5.4, 0.07, 0.12]] as const) {
+        if (pitch * times > context.sampleRate * 0.42) continue;
+        const source = new OscillatorNode(context, { frequency: pitch * times }), gain = new GainNode(context, { gain: 0 });
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(loud * part * 0.17, at + 0.004);
+        gain.gain.setTargetAtTime(0, at + 0.004, (ring * lasts) / 4.5);
+        source.connect(gain).connect(side);
+        source.start(at);
+        source.stop(at + ring * lasts * 1.6);
+        if (times === 1) this.endable(source, gain);
+      }
+    }
+  }
   // Nothing sounds for a single right key: it would play into what you play. The key turns green, that is enough.
   wrong() { this.sign([[41, 0]], 0.4, 130); }
 }

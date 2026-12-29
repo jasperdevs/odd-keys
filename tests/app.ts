@@ -320,7 +320,7 @@ const checks: Record<string, () => Promise<void>> = {
   async "the band plays instead of the clicks, and only when it is on"() {
     const page = await start("#song/ode");
     await page.context().unroute(/\.mp3$/);
-    await page.evaluate(() => { const { sound } = (window as any).oddkeys; (window as any).heard = []; (window as any).clicks = 0; sound.hit = (one: { what: string }) => (window as any).heard.push(one.what); const click = sound.click.bind(sound); sound.click = (...all: unknown[]) => { (window as any).clicks++; click(...all); }; });
+    await page.evaluate(() => { const { sound } = (window as any).oddkeys; (window as any).heard = []; (window as any).clicks = 0; sound.hit = (one: { what: string }) => (window as any).heard.push(one.what); const click = sound.click.bind(sound); sound.click = (...all: unknown[]) => { if (all.length < 3) (window as any).clicks++; click(...all); }; });
     await page.locator(".zone", { hasText: "Band" }).click();
     await page.waitForFunction(() => (window as any).oddkeys.settings.band && /Drums/.test(document.querySelector(".text")?.textContent ?? ""));
     await page.evaluate(() => (window as any).oddkeys.setRate(5));
@@ -835,6 +835,19 @@ const checks: Record<string, () => Promise<void>> = {
     await page.getByRole("button", { name: /Start this over|Start over/ }).click(); await page.waitForTimeout(700);
     assert.equal(await page.evaluate(() => (window as any).oddkeys.stage.wants.kind), "keys");
   },
+  async "right keys in a row are counted, light runs through the piano at 10, and a slip only starts again"() {
+    const page = await start("#song/hot-cross-buns");
+    await page.locator(".zone", { hasText: "Loop" }).click();
+    const waves = page.evaluate(() => new Promise((done) => { new MutationObserver((all) => { if (all.some((one) => [...one.addedNodes].some((node) => (node as Element).classList?.contains("wave")))) done(document.querySelector(".in-row b")!.textContent); }).observe(document.querySelector(".keys")!, { childList: true }); }));
+    for (let i = 0; i < 10; i++) { await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys"); await press(page, await page.evaluate(() => (window as any).oddkeys.stage.wants.keys[0])); }
+    assert.equal(await waves, "10");
+    assert.ok(await page.evaluate(() => document.querySelector(".in-row")!.classList.contains("on")));
+    const { xp, row } = await page.evaluate(() => (window as any).oddkeys.progress);
+    assert.equal(row, 10);
+    await press(page, 30);
+    await page.waitForFunction(() => !document.querySelector(".in-row")!.classList.contains("on"));
+    assert.ok(await page.evaluate(() => (window as any).oddkeys.progress.xp) >= xp);
+  },
   async "the light grows while a key is held, and a hard press gives more of it"() {
     const page = await start("#lesson/mary", { welcomed: true, open: { mary: 1 } });
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
@@ -1155,7 +1168,7 @@ const checks: Record<string, () => Promise<void>> = {
     await title(page, "Find groups of two");
     await page.mouse.click(640, 5);
     await page.waitForTimeout(1500);
-    await page.evaluate(() => { (window as any).played = 0; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...all) { (window as any).played++; return start.apply(this, all); }; });
+    await page.evaluate(() => { (window as any).played = 0; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...all) { (window as any).played++; return start.apply(this, all); }; const ring = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...all) { (window as any).played++; return ring.apply(this, all); }; });
     const chord = async (keys: number[]) => { for (const key of keys) await send(page, 0x90, key, 70); await page.waitForTimeout(400); for (const key of keys) await send(page, 0x80, key, 0); };
     await chord([61, 63]);
     assert.equal(await page.evaluate(() => (window as any).played), 0);
