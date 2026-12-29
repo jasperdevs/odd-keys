@@ -115,10 +115,12 @@ function find(keys: Key[], side: Hand, c: Costs, usual?: number[][]): number[] {
     before = now.map((one, i) => ({ ...one, i })).sort((a, b) => a.sum - b.sum);
   });
   const found = Array<number>(keys.length).fill(0);
+  const sameStart = new Map<number, typeof order>();
+  for (const key of order) { const here = sameStart.get(key.start); if (here) here.push(key); else sameStart.set(key.start, [key]); }
   let at = before[0]?.i ?? 0;
   for (let m = moments.length - 1; m >= 0; m--) {
     const { shape, from } = back[m][at];
-    for (const key of order) if (key.start === moments[m][0].start) { const i = moments[m].findIndex(({ midi }) => midi === key.midi); found[key.i] = shape.fingers[i] ?? 0; }
+    for (const key of sameStart.get(moments[m][0].start)!) { const i = moments[m].findIndex(({ midi }) => midi === key.midi); found[key.i] = shape.fingers[i] ?? 0; }
     at = from;
   }
   return found;
