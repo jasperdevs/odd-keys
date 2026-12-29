@@ -1,11 +1,13 @@
 /** Drawings of the body and the hands. Flat shapes in the color of the text, so they work on light and dark. */
 import { svg } from "./dom.ts";
 
-export type Picture = "sit" | "curve" | "fingers" | "jumps" | "pedals";
+export type Picture = "sit" | "curve" | "fingers" | "jumps" | "pedals" | "ornaments" | "clefs";
 const names: Record<Picture, string> = {
   sit: "Somebody at the piano, from the side. The back is upright, the elbow is level with the keys, and the feet are flat on the floor.",
   curve: "Two hands from the side. On the left the fingers are curved and the wrist is level. On the right the wrist hangs down and the fingers are flat.",
   jumps: "On the left the D.S. sign, an S with a line through it and two dots. On the right the Coda sign, a circle with a cross.",
+  ornaments: "Three signs: a tiny note before a big one, the letters tr above a note, and a wavy line beside a chord.",
+  clefs: "A line of notes that starts with a treble clef. In the middle comes a small bass clef.",
   pedals: "The word Ped. and a star. Below them a line with a small peak in the middle.",
   fingers: "Both hands from above. The thumbs are 1, the little fingers are 5.",
 };
@@ -32,6 +34,8 @@ function hand(left: boolean): string {
 /** Two white keys from the side, with their front edge. */
 const keys = `<path d="M118 190h196v30H118z" fill="var(--quiet-over)"/><path d="M118 220h196v8H118z" fill="var(--quiet)"/>`;
 const drawings: Record<Picture, () => string> = {
+  ornaments: () => `<svg viewBox="0 0 460 190"><g fill="currentColor"><ellipse cx="52" cy="112" rx="8" ry="6" transform="rotate(-20 52 112)"/><ellipse cx="92" cy="104" rx="14" ry="10" transform="rotate(-20 92 104)"/><ellipse cx="226" cy="114" rx="14" ry="10" transform="rotate(-20 226 114)"/>${[64, 90, 116].map((y) => `<ellipse cx="396" cy="${y}" rx="14" ry="10" transform="rotate(-20 396 ${y})"/>`).join("")}<text x="232" y="34" text-anchor="middle" font-size="32" font-weight="700" font-style="italic" font-family="serif">tr</text></g>${line("M59 109V66L72 80", 3)}${line("M50 88L74 70", 2.5)}${line("M105 99V36M239 109V48M409 111V28", 4)}${line("M366 48q-10 8 0 16t0 16t0 16t0 16t0 16", 5)}${word(76, 176, "Tiny note")}${word(230, 176, "Trill")}${word(386, 176, "One by one")}</svg>`,
+  clefs: () => `<svg viewBox="0 0 460 170">${line("M20 40H440M20 58H440M20 76H440M20 94H440M20 112H440", 2)}${line("M58 134C44 138 40 122 52 122M58 134C66 128 62 100 54 60C50 34 62 14 66 26C70 44 36 64 36 88C36 112 74 112 74 92C74 74 50 76 52 92", 4.5)}<g fill="currentColor"><ellipse cx="120" cy="94" rx="12" ry="9" transform="rotate(-20 120 94)"/><ellipse cx="180" cy="103" rx="12" ry="9" transform="rotate(-20 180 103)"/><ellipse cx="340" cy="58" rx="12" ry="9" transform="rotate(-20 340 58)"/><ellipse cx="400" cy="67" rx="12" ry="9" transform="rotate(-20 400 67)"/><circle cx="240" cy="58" r="6"/><circle cx="276" cy="50" r="4"/><circle cx="276" cy="66" r="4"/></g>${line("M131 90V38M191 99V46M329 62V116M389 71V124", 3.5)}${line("M238 54C242 38 266 40 264 60C262 80 250 92 236 98", 5)}${word(250, 158, "New clef")}</svg>`,
   jumps: () => `<svg viewBox="0 0 420 190">${line("M128 42C112 18 74 26 78 52C82 80 128 72 130 102C132 130 90 136 76 112", 9)}${line("M132 26L74 130", 5)}<circle cx="72" cy="84" r="6" fill="currentColor"/><circle cx="136" cy="70" r="6" fill="currentColor"/>${word(104, 176, "D.S. goes here")}<ellipse cx="316" cy="78" rx="27" ry="36" fill="none" stroke="currentColor" stroke-width="8"/>${line("M316 26V130M270 78H362", 5)}${word(316, 176, "Coda")}</svg>`,
   pedals: () => `<svg viewBox="0 0 420 170"><text x="60" y="62" font-family="Georgia, serif" font-style="italic" font-size="42" fill="currentColor">Ped.</text>${line("M330 30V66M314 39L346 57M346 39L314 57", 6)}${line("M60 104V132H190L206 108L222 132H346V104", 5)}</svg>`,
   fingers: () => `<svg viewBox="0 0 580 316">${melt}${hand(true)}${hand(false)}</svg>`,

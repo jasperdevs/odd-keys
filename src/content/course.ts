@@ -302,7 +302,7 @@ export const units: Unit[] = [
         id: "ode-first", title: "Ode to Joy", about: "A tune by Beethoven for five fingers", minutes: 11, song: "ode-first",
         steps: [
           { do: "listen", view: "falling", music: song("ode-first"), title: "Ode to Joy", text: "Beethoven wrote this tune for his Ninth Symphony. It moves almost only in steps. The timing of a few notes is simpler here, and you'll learn the real version later." },
-          { do: "play", music: song("ode-first"), bars: [1, 4], help: "lit", view: "falling", title: "The first half", text: "Put your right thumb back on middle C. You'll use all five fingers, and finger 3 starts on E." },
+          { do: "play", music: song("ode-first"), bars: [1, 4], help: "lit", view: "falling", title: "The first half", text: "You'll use all five fingers of your right hand." },
           { do: "play", music: song("ode-first"), bars: [5, 8], help: "lit", view: "falling", title: "The second half", text: "It's the same as the first half until the end. Only the last notes are different." },
           { do: "play", music: song("ode-first"), view: "falling", title: "The whole tune", text: "Play slowly and evenly. You don't need to go fast yet." },
           { do: "beat", music: song("ode-first"), view: "falling", speed: 0.7, title: "With the beat", text: "Play it at 70% of full speed." },
@@ -434,7 +434,7 @@ export const units: Unit[] = [
         id: "london-bridge", title: "London Bridge", about: "A song that uses the dot", minutes: 20, song: "london-bridge",
         steps: [
           { do: "press", keys: "G4/4 A4/5 G4/4 F4/3 E4/2 F4/3 G4/4", hand: "r", title: "Finger 4 on G", heed: "Right hand. Finger 4 on G, finger 5 on A.", text: "Your hand is one key further to the right again, so finger 5 can reach A." },
-          { do: "learn", music: song("london-bridge"), parts: [[1, 4], [5, 8]], speeds: [0.6, 0.8], intro: "London Bridge starts with a dotted quarter note and a short eighth note. In the last bar, your thumb moves from D down to C." },
+          { do: "learn", music: song("london-bridge"), parts: [[1, 4], [5, 8]], speeds: [0.6, 0.8], intro: "It starts with a dotted quarter note and a short eighth note. In the last bar, your thumb moves from D down to C." },
         ],
       },
       {
@@ -955,8 +955,8 @@ export const units: Unit[] = [
       steps: [
         { do: "say", title: "You know how it works", text: "Listen to the piece first. Take four bars, and learn each hand alone, then both together. Go on with the next four. Play faster only when you know the notes." },
         { do: "press", keys: "G2/5 D3/2 B3/1 D3/2 A2/5 E3/2 C4/1 E3/2", hand: "l", title: "A left hand wider than an octave", heed: "Left hand. Let go of the low key, and let the arm carry the thumb up.", text: "Use fingers 5, 2, 1, and 2. Don't keep your hand stretched. Let go of the low key, and let your arm carry the thumb up." },
-        { do: "say", title: "Signs you may see in other pieces", text: "Play a tiny note quickly, just before the next one. The letters tr mean a trill: you go back and forth quickly between two neighboring notes. If a chord has a wavy line beside it, play its notes one after the other, from the lowest up." },
-        { do: "say", title: "A clef can change", text: "Sometimes there's a new clef in the middle of a line. From there on, read the notes in that clef." },
+        { do: "say", title: "Signs you may see in other pieces", picture: "ornaments", text: "Play a tiny note quickly, just before the next one. The letters tr mean a trill: you go back and forth quickly between two neighboring notes. If a chord has a wavy line beside it, play its notes one after the other, from the lowest up." },
+        { do: "say", title: "A clef can change", picture: "clefs", text: "Sometimes there's a new clef in the middle of a line. From there on, read the notes in that clef." },
         { do: "say", title: "One last page, without help", text: "OddKeys won't play this piece for you or show you the fingers. First find out which key it's in. Then tap the rhythm.", sheet: { ...alone, right: alone.right!.split("|").slice(0, 4).join("|"), left: alone.left!.split("|").slice(0, 4).join("|"), chords: "G|G|Am D7|G" } },
         { do: "say", title: "The second line", text: "Now look for the places where your hand has to move.", sheet: { ...alone, right: alone.right!.split("|").slice(4).join("|"), left: alone.left!.split("|").slice(4).join("|"), chords: "G|G C|D D7|G" } },
         { do: "play", once: true, help: "lost", music: alone, view: "sheet", title: "Learn it your way", text: "You can start with one hand or with both. Use the menu to go back as often as you like." },

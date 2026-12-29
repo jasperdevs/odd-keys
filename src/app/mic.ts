@@ -46,7 +46,7 @@ class Microphone {
     } catch (error) { for (const track of stream.getTracks()) track.stop(); void context.close(); throw error; }
     this.stream = stream;
     this.context = context;
-    for (const track of stream.getTracks()) track.onended = () => this.stop();
+    for (const track of stream.getTracks()) track.onended = () => this.stop(true);
     input.listen(true);
   }
   async startIfAllowed(): Promise<boolean> {
@@ -57,12 +57,13 @@ class Microphone {
       return true;
     } catch { return false; }
   }
-  stop() {
+  /** Lost: it stopped by itself, because it was unplugged or taken away. */
+  stop(lost = false) {
     if (!this.stream) return;
     for (const track of this.stream.getTracks()) { track.onended = null; track.stop(); }
     void this.context?.close();
     this.stream = this.context = this.ear = null;
-    input.listen(false);
+    input.listen(false, lost);
   }
   tune(cents: number) { this.ear?.tune(cents); }
 
@@ -76,6 +77,8 @@ class Microphone {
   }
   private heard(found: Found, time: number) {
     if (document.hidden) return;
+    // Its own voice isn't the piano.
+    if (this.onPitch && voice.talking) return;
     if (this.onPitch) { const cents = this.ear!.offset(60); this.onPitch(cents, this.ear!.like(60, cents)); return; }
     const expected = this.expected();
     const { kind } = stage.wants;

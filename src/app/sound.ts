@@ -88,6 +88,8 @@ class Sound {
     for (const name of this.own.keys()) if (name !== settings.sound) this.own.delete(name);
     if (kind.own) void this.fetchOwn(settings.sound);
   }
+  /** When the middle keys of the sound you chose are there, or after a few seconds. */
+  async tuned() { for (let i = 0; i < 60 && this.context && kinds[settings.sound].own && (this.own.get(settings.sound)?.middle.size ?? 0) < 12; i++) await new Promise((done) => setTimeout(done, 100)); }
   private async fetchOwn(name: SoundName) {
     if (this.own.has(name)) return;
     const bank = { middle: new Map<number, AudioBuffer>(), loud: new Map<number, AudioBuffer>() };
@@ -238,8 +240,9 @@ class Sound {
   pedal(down: boolean) { if (!down) { for (const midi of this.kept) this.stop(midi); this.kept.clear(); } }
 
   /** What OddKeys plays for you: from the computer, or on the piano itself. */
-  note(midi: number, ms: number, velocity = 0.55, wait = 0) {
-    const onPiano = settings.examples === "piano" && !!input.piano && !input.listening;
+  /** Here: on this computer, also when examples play on the piano. */
+  note(midi: number, ms: number, velocity = 0.55, wait = 0, here = false) {
+    const onPiano = !here && settings.examples === "piano" && !!input.piano && !input.listening;
     // Only its own sound ends with it: the same key may have been played again meanwhile.
     if (onPiano) {
       const mine = {};

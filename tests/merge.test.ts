@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { merge, mergeFiles } from "../src/app/merge.ts";
 import { levelAt, reach, share } from "../src/app/levels.ts";
+import { cleanKept, keptNow, mergeKept, putKept, withoutSongs } from "../src/app/kept.ts";
 import { nothing, type Progress } from "../src/app/store.ts";
 
 const some = (about: Partial<Progress>): Progress => ({ ...nothing(), ...about });
@@ -39,4 +40,26 @@ test("starting over stays that way", () => {
 });
 test("a song that was removed on one computer doesn't come back from the other", () => {
   assert.deepEqual(mergeFiles([{ id: "a" }], [{ id: "a" }, { id: "b" }, { id: "c" }], { b: -5, c: 5 }).map(({ id }) => id), ["a", "c"]);
+});
+
+test("a computer that was hardly used doesn't change your level", () => {
+  const home = some({ touched: 1, runs: 90, rating: 1200, pace: 1.2 }), fresh = some({ touched: 9, runs: 2, rating: 400, pace: 1 });
+  for (const both of [merge(home, fresh), merge(fresh, home)]) assert.deepEqual([both.rating, both.pace, both.runs], [1200, 1.2, 90]);
+});
+test("what a song remembers goes along, the later one counts, and what was removed stays away", () => {
+  const box = (): Storage => { const all = new Map<string, string>(); return { get length() { return all.size; }, key: (i: number) => [...all.keys()][i] ?? null, getItem: (name: string) => all.get(name) ?? null, setItem: (name: string, text: string) => void all.set(name, text), removeItem: (name: string) => void all.delete(name), clear: () => all.clear() } as Storage; };
+  const home = box(), away = box();
+  home.setItem("oddkeys.learn.ode", "1"); home.setItem("oddkeys.progress", "no");
+  assert.deepEqual(keptNow(home, 10), { "oddkeys.learn.ode": { text: "1", at: 1 } });
+  home.setItem("oddkeys.learn.ode", "2"); away.setItem("oddkeys.learn.ode", "old"); away.setItem("oddkeys.chosen.mary", "{}");
+  putKept(mergeKept(keptNow(away, 5), keptNow(home, 20)), away);
+  assert.equal(away.getItem("oddkeys.learn.ode"), "2"); assert.equal(away.getItem("oddkeys.chosen.mary"), "{}");
+  away.removeItem("oddkeys.learn.ode");
+  putKept(mergeKept(keptNow(home, 40), keptNow(away, 30)), home);
+  assert.equal(home.getItem("oddkeys.learn.ode"), null); assert.equal(home.getItem("oddkeys.progress"), "no");
+  const firsts = (text: string, at: number) => ({ "oddkeys.first": { text, at } });
+  const both = mergeKept(firsts('{"a":{"at":5},"b":{"at":1}}', 9), firsts('{"a":{"at":2}}', 3));
+  assert.deepEqual(JSON.parse(both["oddkeys.first"].text!), { a: { at: 2 }, b: { at: 1 } });
+  assert.deepEqual(JSON.parse(withoutSongs(both, { a: -1 })["oddkeys.first"].text!), { b: { at: 1 } });
+  assert.deepEqual(cleanKept({ "oddkeys.progress": { text: "x", at: 1 }, "oddkeys.room.ode": { text: "0.6", at: 2 }, "oddkeys.learn.x": { text: 3, at: 1 }, "oddkeys.chosen.y": null }), { "oddkeys.room.ode": { text: "0.6", at: 2 } });
 });

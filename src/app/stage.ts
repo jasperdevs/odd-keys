@@ -1,4 +1,5 @@
 /** The screen you play on: text, sheet music, falling notes, and the 88 keys. Every page has the same piano at the bottom. */
+import type { Names } from "./score.ts";
 import { after, now } from "./clock.ts";
 import { Closeup } from "./closeup.ts";
 import { calm as still, el, icons } from "./dom.ts";
@@ -78,6 +79,7 @@ class Stage {
   bar = 0;
 
   constructor() {
+    this.keyboard.chord = () => (this.wants.kind === "keys" && this.wants.together ? this.wants : null);
     input.on("down", ({ midi }) => { if (midi === settings.low && this.lowestIsMenu && !document.querySelector("dialog[open]")) this.onMenu?.(); });
   }
   /** What the exercise needs comes first: a wanted key is not the menu. */
@@ -114,7 +116,7 @@ class Stage {
     if (!right && this.wants.kind !== "beat") sound.wrong();
   }
   /** Shows these keys large. */
-  zoom(keys: number[], flat = false, beside?: Node, handed = false) {
+  zoom(keys: number[], flat: Names = false, beside?: Node, handed = false) {
     const fits = keys.length > 0 && this.closeup.draw(keys, flat, handed);
     if (fits || beside) this.show("own", el("div", { class: "beside" }, beside ?? "", fits ? this.closeup.root : ""));
   }
@@ -205,8 +207,8 @@ class Stage {
         });
         // Whoever knows the way has chosen by now. The others hear it.
         const options = choicesAloud(choices.map(({ label }) => label), read);
-        if (choices.length > 1 && !/Low keys|From low/.test(this.said)) { this.options = options; life.atEnd(() => { this.options = ""; }); }
-        if (choices.length > 1 && isNew()) void voice.ready().then(() => { if (!life.ended) { const hear = after(2200, () => { if (!/Low keys|From low/.test(this.said)) voice.next(options); }); life.atEnd(() => clearTimeout(hear)); } });
+        if (choices.length > 1 && !/Low keys|From low|Press low/.test(this.said)) { this.options = options; life.atEnd(() => { this.options = ""; }); }
+        if (choices.length > 1 && isNew()) void voice.ready().then(() => { if (!life.ended) { const hear = after(2200, () => { if (!/Low keys|From low|Press low/.test(this.said)) voice.next(options); }); life.atEnd(() => clearTimeout(hear)); } });
         const reminder = after(900, () => { if (!free && input.pedalDown) this.tell("Lift the pedal first."); });
         life.atEnd(() => clearTimeout(reminder));
         const keys = (event: KeyboardEvent) => {

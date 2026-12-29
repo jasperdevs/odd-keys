@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
 import { test } from "node:test";
 import { scoreOf } from "../src/app/midifile.ts";
+import { named } from "../src/app/score.ts";
 import { fromXml, openSheet } from "../src/app/musicxml.ts";
 
 const pitch = (name: string) => { const [, step, sign, octave] = /^([A-G])(#|b)?(\d)$/.exec(name)!; return `<pitch><step>${step}</step>${sign ? `<alter>${sign === "#" ? 1 : -1}</alter>` : ""}<octave>${octave}</octave></pitch>`; };
@@ -81,4 +82,20 @@ test("a packed file opens, and other files say what is wrong", async () => {
   await assert.rejects(openSheet(text("Hello"), "x"), /not a sheet music file/);
   await assert.rejects(openSheet(text("<score-partwise><part>"), "x"), /ends too early/);
   await assert.rejects(openSheet(pack({ "b.txt": "Hello" }), "x"), /no sheet music/);
+});
+
+test("sheet music that changes its speed does so here, also after a repeat", () => {
+  const speed = (bpm: number) => `<direction><sound tempo="${bpm}"/></direction>`, whole = note("C4", 48);
+  const again = '<barline><repeat direction="backward"/></barline>';
+  const saved = fromXml(file(first() + speed(100) + whole + again, note("D4", 24) + speed(50) + note("E4", 24)), "x");
+  assert.deepEqual([saved.bpm, saved.pace, scoreOf(saved).pace], [100, [[0, 100], [480, 50]], [[0, 100], [480, 50]]]);
+  const twice = fromXml(file(first() + speed(100) + whole, speed(50) + whole + again), "x");
+  assert.deepEqual(twice.pace, [[0, 100], [192, 50], [384, 100], [576, 50]]);
+});
+
+test("the name of played bars has the lowest and the highest number on the page", () => {
+  const again = '<barline><repeat direction="backward"/></barline>', whole = note("C4", 48);
+  const score = scoreOf(fromXml(file(first() + whole, whole, whole + again, whole), "x"));
+  assert.deepEqual(score.bars.length, 7);
+  assert.deepEqual([named(score, 0, 3), named(score, 2, 3), named(score, 3, 3), named(score, 0, 6)], ["Bars 1 to 3", "Bars 1 to 3", "Bar 1", "Bars 1 to 4"]);
 });

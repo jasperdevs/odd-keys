@@ -11,6 +11,7 @@ import "./app.css";
 import "./look.css";
 import "./keys.css";
 import { pack, unpack, type Copy } from "./backup.ts";
+import { keptNow, mergeKept, putKept, withoutSongs } from "./kept.ts";
 import { merge, mergeFiles } from "./merge.ts";
 import { canKeep, chooseNew, chooseOld, fileName, keepSafe, unlink, wake } from "./safe.ts";
 import { lessonOf, lessons, units, type Lesson } from "../content/course.ts";
@@ -96,13 +97,20 @@ function paintPiano() {
 input.on("change", paintPiano);
 paintPiano();
 /** While OddKeys waits for a key, a lost piano has to be heard, or nothing seems to happen. */
-let cut = input.cut;
+let cut = false, told = false;
+const waits = () => app.dataset.page === "play" && ["keys", "choose"].includes(stage.wants.kind);
+/** Also when it was lost while OddKeys played or talked, and again on the next screen. Some screens say it themselves. */
+const warn = () => {
+  if (!input.cut) return;
+  if (waits() && !document.querySelector("dialog[open]") && stage.note.textContent !== input.why && !/connection to your piano|disconnected|microphone stopped/.test(stage.scene.querySelector(".words")?.textContent ?? "")) { stage.tell(input.why, "wrong", told ? "" : input.deaf ? "The microphone stopped." : "Your piano is disconnected."); told = true; }
+  setTimeout(warn, 700);
+};
 input.on("change", () => {
   if (cut === input.cut) return;
   cut = input.cut;
-  if (app.dataset.page !== "play" || !["keys", "choose"].includes(stage.wants.kind)) return;
-  if (cut) stage.tell("Your piano is disconnected. Check that it is on and connected.", "wrong", "Your piano is disconnected.");
-  else { stage.tell("Your piano is back."); voice.say("Your piano is back."); }
+  if (cut) { warn(); return; }
+  if (told && waits()) { stage.tell("Your piano is back."); voice.say("Your piano is back."); }
+  told = false;
 });
 /** Whether to leave. The key for the menu is easy to hit by accident. */
 async function leaves(mine: Scope, goOn: string): Promise<boolean> {
@@ -127,7 +135,7 @@ input.on("pedal", (down) => sound.pedal(down));
 for (const kind of ["pointerdown", "keydown"]) window.addEventListener(kind, () => sound.wake(), { capture: true });
 input.listenToLetters();
 // A browser keeps a new page silent until the first click.
-const silent = el("button", { type: "button", class: "silent", hidden: true, onclick: () => { silent.hidden = true; } }, "Click once to turn the sound on");
+const silent = el("button", { type: "button", class: "silent", hidden: true, onclick: () => { silent.hidden = true; } }, matchMedia("(pointer: coarse)").matches ? "Tap once to turn the sound on" : "Click once to turn the sound on");
 document.body.append(silent);
 const hush = () => { silent.hidden = !sound.silent; };
 sound.onSilent = hush;
@@ -404,6 +412,31 @@ async function course(mine: Scope) {
 const files = (): Saved[] => { try { return JSON.parse(localStorage.getItem("oddkeys.files") ?? "[]"); } catch { return []; } };
 const keep = (list: Saved[]) => localStorage.setItem("oddkeys.files", JSON.stringify(list));
 
+/** Opens a song from your computer, from wherever it was dropped. What went wrong stands in the list of songs. */
+let refused = "";
+const openFile = async (file: File | undefined) => {
+  if (!file) return;
+  try {
+    const data = await file.arrayBuffer(), name = file.name.replace(/\.\w+$/, "");
+    const midi = /\.midi?$/i.test(file.name) || new TextDecoder().decode(data.slice(0, 4)) === "MThd";
+    const saved = midi ? openMidi(data, name) : await openSheet(data, name);
+    if (!(saved.bpm > 0) || !scoreOf(saved).bars.length) throw new Error("OddKeys can't show this file.");
+    const old = files().find((one) => one.id === saved.id);
+    keep([saved, ...files().filter((one) => one.id !== saved.id)]);
+    // Another file with the same name is another song.
+    if (old && JSON.stringify(old.notes) !== JSON.stringify(saved.notes)) { forgetFirst(saved.id); delete progress.songs[saved.id]; }
+    progress.own[saved.id] = Date.now();
+    save();
+    const there = `#song/${encodeURIComponent(saved.id)}`;
+    if (location.hash === there) void open(); else go(there);
+  } catch (error) {
+    refused = error instanceof DOMException ? "There is no more room for songs in this browser. Remove one first." : error instanceof RangeError ? "This file ends too early. Download it again." : (error as Error).message;
+    if (location.hash === "#songs") void open(); else go("#songs");
+  }
+};
+window.addEventListener("dragover", (event) => event.preventDefault());
+window.addEventListener("drop", (event) => { event.preventDefault(); void openFile(event.dataTransfer?.files[0]); });
+
 async function songList(mine: Scope) {
   layout("list");
   const rows: HTMLElement[] = [];
@@ -411,35 +444,18 @@ async function songList(mine: Scope) {
   const starred = (many: number) => el("span", { class: "stars", role: "img", "aria-label": `${many} of 3 stars` }, ...[0, 1, 2].map((at) => el("i", { class: at < many ? "have" : "" }, icons.star())));
   const best = (id: string) => { const run = progress.songs[id]; return run ? [starred(starsOf(run)), el("span", {}, `${Math.round(run.right * 100)}% at ${Math.round(run.speed * 100)}% speed`)] : []; };
   const able = songs.filter((one) => starsOf(progress.songs[one.id])).length, stars = songs.reduce((sum, one) => sum + starsOf(progress.songs[one.id]), 0);
-  const problem = el("p", { class: "note wrong", role: "alert" });
-  const take = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      const data = await file.arrayBuffer(), name = file.name.replace(/\.\w+$/, "");
-      const midi = /\.midi?$/i.test(file.name) || new TextDecoder().decode(data.slice(0, 4)) === "MThd";
-      const saved = midi ? openMidi(data, name) : await openSheet(data, name);
-      if (!(saved.bpm > 0) || !scoreOf(saved).bars.length) throw new Error("OddKeys can't show this file.");
-      const old = files().find((one) => one.id === saved.id);
-      keep([saved, ...files().filter((one) => one.id !== saved.id)]);
-      // Another file with the same name is another song.
-      if (old && JSON.stringify(old.notes) !== JSON.stringify(saved.notes)) { forgetFirst(saved.id); delete progress.songs[saved.id]; }
-      progress.own[saved.id] = Date.now();
-      save();
-      go(`#song/${encodeURIComponent(saved.id)}`);
-    } catch (error) { problem.textContent = error instanceof DOMException ? "There is no more room for songs in this browser. Remove one first." : error instanceof RangeError ? "This file ends too early. Download it again." : (error as Error).message; }
-  };
-  const chooser = el("input", { type: "file", accept: ".mid,.midi,.musicxml,.mxl,.xml,audio/midi", hidden: true, onchange: (event: Event) => { const from = event.target as HTMLInputElement; void take(from.files?.[0]); from.value = ""; } });
+  const problem = el("p", { class: "note wrong", role: "alert" }, refused);
+  refused = "";
+  const chooser = el("input", { type: "file", accept: ".mid,.midi,.musicxml,.mxl,.xml,audio/midi", hidden: true, onchange: (event: Event) => { const from = event.target as HTMLInputElement; void openFile(from.files?.[0]); from.value = ""; } });
   const own = files();
   const levels = ["One hand", "Both hands", "Chords and wider hands", "Real pieces"];
   stage.page.replaceChildren(
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, able ? `You can play ${able} ${able === 1 ? "song" : "songs"}, with ${stars} ${stars === 1 ? "star" : "stars"} so far. The first star is for ${nextStar(0)}.` : "Practice any of them: one hand or both, part by part, as slowly as you like."),
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a song file"), chooser, problem, art.note()),
     el("div", { class: "extras" }, canJoin() ? add(card("#along", "Play along", "Join in on a real song now, with a few notes that you know.", art.note())) : "", add(card("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", art.beat()))),
-    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files show falling notes. MusicXML files also show sheet music. Your files stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", "aria-label": `Remove ${one.title}`, onclick: (event: Event) => { const button = event.currentTarget as HTMLElement; if (button.textContent === "Remove") { button.textContent = "Remove it?"; button.setAttribute("aria-label", `Remove ${one.title}? Press again to remove it.`); return; } keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
+    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files show falling notes. MusicXML files also show sheet music. Your files stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", "aria-label": `Remove ${one.title}`, onclick: (event: MouseEvent) => { if (event.detail > 1) return; const button = event.currentTarget as HTMLElement; if (button.textContent === "Remove") { button.textContent = "Remove it?"; button.setAttribute("aria-label", `Remove ${one.title}? Press again to remove it.`); return; } keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title), learning() && !lessons.some((one) => has(one.id) && songs.some((song) => song.id === one.song && song.level === at + 1)) ? el("p", {}, "These need lessons that you haven't done yet. You can still try them.") : !at && !able ? el("p", {}, "Start with any of these. They are short, and need only one hand.") : ""), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );
-  stage.page.ondragover = (event) => event.preventDefault();
-  stage.page.ondrop = (event) => { event.preventDefault(); void take(event.dataTransfer?.files[0]); };
   let last: string | null = null;
   try { last = localStorage.getItem("oddkeys.last"); } catch { /* not allowed */ }
   const recent = [...songs, ...own].find((one) => one.id === last) ?? songs.filter((one) => progress.songs[one.id]).sort((a, b) => progress.songs[b.id].at - progress.songs[a.id].at)[0];
@@ -577,21 +593,28 @@ async function who(mine: Scope) {
   saveSettings();
 }
 
-const packed = () => pack(progress, settings, files());
+const packed = () => pack(progress, settings, files(), undefined, keptNow());
 const finished = () => lessons.filter((one) => progress.lessons[one.id]).length;
+/** The next file is one that you chose for what is in it. So it is added to what is here, also when you started over here before. */
+let joins = false;
+const useOld = async () => { const chosen = await chooseOld(); joins ||= chosen; return chosen; };
 /** The file and this browser learn from each other, and nobody has to choose. */
 const here = {
   pack: packed,
   join(there: Copy) {
-    const both = merge(progress, there.progress);
+    if (joins) progress.begun = there.progress.begun;
+    joins = false;
+    const both = merge(progress, there.progress), here = keptNow();
+    const kept = withoutSongs(progress.begun === there.progress.begun ? mergeKept(here, there.kept) : progress.begun > there.progress.begun ? here : there.kept, both.own);
     const own = mergeFiles(files(), there.files as Saved[], both.own);
-    const same = JSON.stringify([both, own]) === JSON.stringify([there.progress, there.files]);
+    const same = JSON.stringify([both, own, kept]) === JSON.stringify([there.progress, there.files, there.kept]);
     // Its songs may not fit in here. Then they stay in the file.
     try { if (own.length !== files().length) keep(own); } catch { hooks.full(); }
+    try { if (JSON.stringify(kept) !== JSON.stringify(here)) putKept(kept); } catch { hooks.full(); }
     const { copied } = progress;
     Object.assign(progress, both, { copied });
     quietly(save);
-    return same ? pack(there.progress, there.settings, there.files, there.saved) : pack({ ...both, copied }, settings, own);
+    return same ? pack(there.progress, there.settings, there.files, there.saved, there.kept) : pack({ ...both, copied }, settings, own, undefined, kept);
   },
 };
 const sync = () => keepSafe(here).catch(() => ({ is: "off" }) as const);
@@ -633,7 +656,7 @@ async function safety(): Promise<HTMLElement | null> {
   if (state.is === "on" || finished() - copied.lessons < 5 || Date.now() < Math.max(copied.later, copied.at + 3 * 864e5)) return null;
   const later = button("Not now", () => { progress.copied = { ...copied, later: Date.now() + 5 * 864e5 }; save(); go("#course"); });
   return card("Keep your progress safe", canKeep() ? "Choose a file once, and OddKeys saves to it after each lesson. Then you still have it if this browser loses it." : "Save a copy, in case this browser loses it.",
-    ...(canKeep() ? [button("New file", async () => { if (await chooseNew(today())) go("#course"); }), button("Use one I have", async () => { if (await chooseOld()) go("#course"); })] : [button("Save a copy", () => { saveCopy(); go("#course"); }, true)]), later);
+    ...(canKeep() ? [button("New file", async () => { if (await chooseNew(today())) go("#course"); }), button("Use one I have", async () => { if (await useOld()) go("#course"); })] : [button("Save a copy", () => { saveCopy(); go("#course"); }, true)]), later);
 }
 /** Your progress, settings, and songs as one file. */
 function saveCopy() {
@@ -645,16 +668,16 @@ function saveCopy() {
 }
 /** Shows what is in the file first, because it takes the place of what is here. */
 function take(copy: Copy): boolean {
-  const old = { files: files(), progress: { ...progress }, settings: { ...settings } };
+  const old = { kept: keptNow(), files: files(), progress: { ...progress }, settings: { ...settings } };
   // How the piano is connected belongs to this computer and not to the copy.
   const { way, late, device, delays, low, high, cents, speakers } = settings;
-  try { keep(copy.files as Saved[]); } catch { return false; }
+  try { keep(copy.files as Saved[]); putKept(copy.kept); } catch { keep(old.files); putKept(old.kept); return false; }
   // A new beginning, or the other tabs would bring back what was here. In a new browser there is nothing to bring back,
   // and a file that it shares with another computer must not lose what was played there.
   const fresh = !finished() && !Object.keys(progress.songs).length && progress.begun <= copy.progress.begun;
   Object.assign(progress, copy.progress, { begun: fresh ? copy.progress.begun : Date.now() });
   Object.assign(settings, copy.settings, { way, late, device, delays, low, high, cents, speakers });
-  if (!save()) { Object.assign(progress, old.progress); Object.assign(settings, old.settings); keep(old.files); return false; }
+  if (!save()) { Object.assign(progress, old.progress); Object.assign(settings, old.settings); keep(old.files); putKept(old.kept); return false; }
   saveSettings();
   location.hash = "#course";
   location.reload();
@@ -681,7 +704,10 @@ function openSettings() {
   const toggle = (key: "letters" | "places" | "falling" | "click" | "sounds" | "voice") => el("input", { type: "checkbox", role: "switch", checked: settings[key], onchange: (event: Event) => { settings[key] = (event.target as HTMLInputElement).checked; if (key === "voice") turnVoice(settings.voice); saveSettings(); if (key === "letters") stage.keyboard.names(settings.letters ? "all" : "c"); } });
   const choice = <K extends "mine" | "examples">(key: K, options: [string, string][]) => el("select", { onchange: (event: Event) => { settings[key] = (event.target as HTMLSelectElement).value as never; saveSettings(); if (key === "examples") [60, 64, 67].forEach((midi, i) => sound.note(midi, 700, 0.55, i * 260)); } }, ...options.map(([value, label]) => el("option", { value, selected: settings[key] === value }, label)));
   // A few notes to compare, from low to high.
-  const taste = () => [48, 60, 64, 67, 72].forEach((midi, i) => sound.note(midi, 900, 0.55, 120 + i * 230));
+  // Always on this computer, because that is what these change.
+  let tasted = 0;
+  const taste = async () => { const mine = ++tasted; await sound.tuned(); if (mine === tasted && dialog.isConnected) [48, 60, 64, 67, 72].forEach((midi, i) => sound.note(midi, 900, 0.55, 120 + i * 230, true)); };
+  const before = settings.effort;
   let sure = false;
   const note = el("div", { class: "copy-note", role: "status" });
   const own = el("div", { class: "line" });
@@ -689,11 +715,11 @@ function openSettings() {
     const name = await fileName();
     const act = (text: string, what: () => Promise<unknown>) => el("button", { type: "button", class: "button", onclick: () => void what().then(paintOwn, (error: Error) => { note.textContent = error.message; }) }, text);
     own.replaceChildren(el("span", {}, el("b", {}, "A file that updates itself"), el("small", {}, name ? `${name} gets your progress after each lesson.` : "Choose it once. If it's in a OneDrive, Google Drive, or Dropbox folder, your other computers can use it too.")),
-      el("span", { class: "pair" }, ...(name ? [act("Stop", unlink)] : [act("New file", async () => { if (await chooseNew(today())) await sync(); }), act("Use one I have", async () => { if (await chooseOld()) { await sync(); dialog.close(); go("#course"); } })])));
+      el("span", { class: "pair" }, ...(name ? [act("Stop", unlink)] : [act("New file", async () => { if (await chooseNew(today())) await sync(); }), act("Use one I have", async () => { if (await useOld()) { await sync(); dialog.close(); go("#course"); } })])));
   };
   void paintOwn();
   const chooser = el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (event: Event) => { const from = event.target as HTMLInputElement; void loadCopy(from.files?.[0], note); from.value = ""; } });
-  const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Yes, delete it"; return; } void unlink(); forget(); forgetFirsts(); forgetLook(); dialog.close(); go("#course"); } }, "Delete my progress");
+  const reset = el("button", { type: "button", class: "button", onclick: (event: MouseEvent) => { if (event.detail > 1 && event.detail < 4) return; if (!sure) { sure = true; reset.textContent = "Yes, delete it"; return; } void unlink(); forget(); forgetFirsts(); forgetLook(); dialog.close(); go("#course"); } }, "Delete my progress");
   dialog.append(
     el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
     el("div", { class: "scroll" },
@@ -729,7 +755,7 @@ function openSettings() {
   // The dark part of a slider ends at its knob.
   const fill = (one: HTMLInputElement) => one.style.setProperty("--at", `${Number(one.value) * 100}%`);
   for (const one of dialog.querySelectorAll<HTMLInputElement>('[type="range"]')) { fill(one); one.addEventListener("input", () => fill(one)); }
-  dialog.addEventListener("close", () => dialog.remove());
+  dialog.addEventListener("close", () => { dialog.remove(); if (settings.effort !== before && app.dataset.page === "course") void open(); });
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
   document.body.append(dialog);
   dialog.showModal();

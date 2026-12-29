@@ -18,6 +18,21 @@ export type Loud = "pp" | "p" | "mp" | "mf" | "f" | "ff";
 export type Length = "w" | "h" | "q" | "e" | "s" | "t";
 
 export const QUARTER = 48;
+/** Where the speed changes, and to how many quarters in a minute. */
+export type Pace = [tick: number, bpm: number][];
+/** Turns places in the music into milliseconds after "from", and back. A song that gets slower at the end does so here, too. */
+export function clockOf(score: { bpm: number; pace?: Pace }, speed = 1, from = 0) {
+  const long = (bpm: number) => 60000 / (bpm * speed) / QUARTER, pace = score.pace ?? [];
+  const legs = [{ tick: from, ms: 0, long: long(pace.findLast(([tick]) => tick <= from)?.[1] ?? score.bpm) }];
+  for (const [tick, bpm] of pace) if (tick > from) { const last = legs.at(-1)!; legs.push({ tick, ms: last.ms + (tick - last.tick) * last.long, long: long(bpm) }); }
+  const ms = (tick: number) => { const leg = legs.findLast((one) => one.tick <= tick) ?? legs[0]; return leg.ms + (tick - leg.tick) * leg.long; };
+  return {
+    ms,
+    tick: (time: number) => { const leg = legs.findLast((one) => one.ms <= time) ?? legs[0]; return leg.tick + (time - leg.ms) / leg.long; },
+    /** How long something sounds. */
+    lasts: ({ start, ticks }: { start: number; ticks: number }) => ms(start + ticks) - ms(start),
+  };
+}
 const ticks: Record<Length, number> = { w: 192, h: 96, q: 48, e: 24, s: 12, t: 16 };
 const letters: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -104,11 +119,15 @@ export interface Score {
   key: string;
   time: [number, number];
   bpm: number;
+  /** Only if the speed changes on the way. */
+  pace?: Pace;
   pickup: boolean;
   pedal: boolean;
   bars: Bar[];
   notes: Note[];
   ticks: number;
+  /** It was sheet music, but it can't be drawn here. */
+  undrawn?: boolean;
   /** False for an opened MIDI file: it says when, but not how to write it down. */
   written: boolean;
 }
@@ -265,3 +284,9 @@ export function pick(score: Score, hands: Hands, from = 0, to = score.bars.lengt
 
 /** How many quarters a beat of this piece has: 1 in 4/4, 1.5 in 6/8, 0.5 in 3/8. */
 export const beatTicks = (score: Score) => (score.time[1] === 8 ? (score.time[0] === 6 ? 72 : 24) : (192 / score.time[1]));
+
+/** The number of a bar as it stands on the sheet. An upbeat doesn't count. */
+export const barName = (score: Score, bar: number) => Math.max(1, (score.bars[bar]?.page ?? bar) + (score.pickup ? 0 : 1));
+/** The lowest and the highest number on the page. After a repeat the last bar that is played can have a lower one. */
+export const ends = (score: Score, from: number, to: number): [number, number] => { const all = Array.from({ length: to - from + 1 }, (_, i) => barName(score, from + i)); return [Math.min(...all), Math.max(...all)]; };
+export const named = (score: Score, from: number, to: number) => { const [a, b] = ends(score, from, to); return a === b ? `Bar ${a}` : `Bars ${a} to ${b}`; };

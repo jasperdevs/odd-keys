@@ -55,9 +55,14 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
     const lose = (gone: boolean) => page.evaluate((gone) => { const { input } = (window as any).oddkeys; if (gone) { input.waiting = true; } else input.waiting = false; input.tell("change", undefined); }, gone);
     await lose(true);
-    assert.match(await page.locator(".note").innerText(), /Your piano is disconnected/);
+    assert.match(await page.locator(".note").innerText(), /connection to your piano was lost/);
     await lose(false);
     assert.match(await page.locator(".note").innerText(), /Your piano is back/);
+    // Also when it went away while nothing had to be pressed.
+    await page.evaluate(() => { const { input, stage } = (window as any).oddkeys; const wants = stage.wants; stage.wants = { kind: "nothing" }; input.waiting = true; input.tell("change", undefined); setTimeout(() => { stage.wants = wants; }, 900); });
+    await page.waitForTimeout(400);
+    assert.doesNotMatch(await page.locator(".note").innerText(), /connection to your piano/);
+    await page.getByText("The connection to your piano was lost").waitFor();
   },
   async "Escape in the menu of a lesson goes on, and the menu key in an exercise asks first"() {
     const page = await start("#lesson/cde");
@@ -70,6 +75,30 @@ const checks: Record<string, () => Promise<void>> = {
     await press(reading, 21); await title(reading, "Paused");
     await reading.locator(".zone", { hasText: "Keep going" }).click();
     await title(reading, "Level");
+  },
+  async "keep going after a pause goes on with the next question, and doesn't start over"() {
+    const page = await start("#lesson/cg", { welcomed: true, lessons: Object.fromEntries(lessons.slice(0, lessons.findIndex(({ steps }) => steps.some((step) => step.do === "notes"))).map(({ id }) => [id, { at: Date.now(), times: 1 }])) });
+    const lesson = lessons.find(({ steps }) => steps.some((step) => step.do === "notes"))!;
+    await page.evaluate(({ id, at }) => { const { progress, save } = (window as any).oddkeys; progress.open[id] = at; progress.paused[id] = Date.now(); save(); }, { id: lesson.id, at: lesson.steps.findIndex((step) => step.do === "notes") });
+    await page.goto(address + "#course"); await page.goto(address + `#lesson/${lesson.id}`); await page.reload();
+    const ready = () => page.waitForFunction(() => (window as any).oddkeys?.stage.wants.kind === "keys"), done = () => page.locator(".dots .done").count();
+    for (let i = 0; i < 4; i++) { await ready(); const key = await page.evaluate(() => (window as any).oddkeys.stage.wants.keys[0]); await press(page, key); await page.waitForFunction((before) => document.querySelectorAll(".dots .done").length > before, i); }
+    await ready();
+    const before = await done();
+    await page.keyboard.press("Escape"); await title(page, "Paused");
+    await page.locator(".zone", { hasText: "Keep going" }).click();
+    await ready();
+    assert.ok(await done() >= before && before >= 4, `${before} before, ${await done()} after`);
+  },
+  async "on a phone every button stands over its own keys"() {
+    const page = await start("#lesson/cde");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    await page.keyboard.press("Escape"); await title(page, "Paused");
+    const wrong = await page.evaluate(() => { const zones = [...document.querySelectorAll(".zone")].map((one) => one.getBoundingClientRect()), { keyboard } = (window as any).oddkeys.stage; return [30, 45, 60, 75, 90, 100].filter((midi) => { const box = document.querySelector(`[data-midi="${midi}"]`)!.getBoundingClientRect(), middle = box.x + box.width / 2, zone = zones[keyboard.zoneOf(midi, zones.length)]; return middle < zone.left - 8 || middle > zone.right + 8; }); });
+    assert.deepEqual(wrong, []);
+    await page.locator(".zone", { hasText: "Keep going" }).click();
+    await page.waitForFunction(() => document.querySelector(".board-inner")!.getBoundingClientRect().width > 1000);
   },
   async "the warm-up says what to play from memory"() {
     const page = await start("#lesson/warm-up", { welcomed: true, lessons: Object.fromEntries(lessons.slice(0, 11).map(({ id }) => [id, { at: Date.now() - 3 * 86_400_000, times: 1 }])) });
@@ -338,7 +367,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => /^Bar 1/.test(document.querySelector(".zone")?.textContent ?? ""));
     await page.locator(".zone", { hasText: "Loop" }).click();
     const kinds = new Set<string>();
-    for (let i = 0; i < 60 && !/Played 2 times/.test(await page.locator(".note").textContent() ?? ""); i++) {
+    for (let i = 0; i < 150 && !/Played 2 times/.test(await page.locator(".note").textContent() ?? ""); i++) {
       const wants = await page.evaluate(() => { const { wants } = (window as any).oddkeys.stage; return { kind: wants.kind, key: wants.keys?.[0], text: document.querySelector("h1")?.textContent }; });
       kinds.add(wants.kind);
       if (wants.kind === "keys") await press(page, wants.key);
@@ -620,6 +649,30 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForTimeout(300);
     const { known, at, task, speed } = await saved();
     assert.deepEqual([known[0], at, task, speed], [true, 1, 3, 0.8]);
+    // The same in the first part, and for somebody who only looks and goes back.
+    await page.evaluate(() => { const one = JSON.parse(localStorage.getItem("oddkeys.learn.minuet")!); one.known.fill(false); one.at = 0; one.task = 4; one.speed = 0.8; localStorage.setItem("oddkeys.learn.minuet", JSON.stringify(one)); });
+    await page.reload();
+    await page.waitForFunction(() => (window as any).oddkeys?.input.piano);
+    await zone("Learn").click();
+    await zone(/^To \d/).click();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    const then = await saved();
+    assert.deepEqual([then.at, then.task, then.speed], [0, 4, 0.8]);
+  },
+  async "skipping the only part that is left ends learn mode, and doesn't begin again"() {
+    const page = await start("#song/minuet");
+    const zone = (text: string | RegExp) => page.locator(".zone", { hasText: text }).first();
+    await zone("Learn").click(); await zone("Start").click();
+    await page.waitForFunction(() => localStorage.getItem("oddkeys.learn.minuet"));
+    await page.evaluate(() => { const one = JSON.parse(localStorage.getItem("oddkeys.learn.minuet")!); one.known.fill(true); one.known[0] = false; one.at = 0; one.task = 99; localStorage.setItem("oddkeys.learn.minuet", JSON.stringify(one)); });
+    await page.reload();
+    await page.waitForFunction(() => (window as any).oddkeys?.input.piano);
+    await zone("Learn").click(); await zone("Go on").click();
+    await page.waitForTimeout(400);
+    await page.keyboard.press("Escape"); await title(page, "Paused");
+    await zone("Skip this step").click();
+    await page.getByText("That was the last step.").waitFor();
   },
   async "a song keeps the bars, the hand, and the speed that you chose"() {
     const page = await start("#song/minuet");
@@ -647,6 +700,16 @@ const checks: Record<string, () => Promise<void>> = {
     await page.getByLabel("Last bar").fill("12");
     await page.getByLabel("Last bar").press("Tab");
     assert.equal(await name(), "Bars 3 to 12");
+    // Only what was typed counts when a piano key goes on.
+    await page.getByLabel("First bar").fill("14");
+    await page.evaluate(() => { for (const one of document.querySelectorAll<HTMLElement>(".zone")) if (one.textContent === "OK") one.dataset.ok = "1"; });
+    const ok = await page.locator("[data-ok]").boundingBox(), wide = (await page.locator(".zones").boundingBox())!.width;
+    await page.waitForTimeout(1000);
+    await press(page, Math.min(108, 21 + Math.round(((ok!.x + ok!.width / 2) / wide) * 87)));
+    await page.waitForFunction(() => /Bar 14/.test(document.querySelector(".zone")?.textContent ?? ""));
+    await part.click();
+    await page.getByLabel("First bar").fill("3"); await page.getByLabel("First bar").press("Tab");
+    await page.getByLabel("Last bar").fill("12"); await page.getByLabel("Last bar").press("Tab");
     await page.locator(".zone", { hasText: "Later" }).click();
     await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Bars 7 to 16");
     await page.locator(".zone", { hasText: "Shorter" }).click();
@@ -662,7 +725,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.getByLabel("Last bar").press("Tab");
     await page.locator(".zone", { hasText: "OK" }).click();
     await page.waitForFunction(() => /^Bars 5 to 6/.test(document.querySelector(".zone")?.textContent ?? ""));
-    assert.equal(await page.locator(".bars").count(), 0);
+    assert.equal(await page.locator(".bar-fields").count(), 0);
     await part.click();
     await page.locator(".zone", { hasText: "All of it" }).click();
     await page.waitForFunction(() => /^All of it/.test(document.querySelector(".zone")?.textContent ?? ""));
@@ -958,7 +1021,7 @@ const checks: Record<string, () => Promise<void>> = {
     // The reminder is already gone while the file is still being written.
     for (let i = 0; i < 40 && await inFile() !== 5; i++) await page.waitForTimeout(100);
     assert.equal(await inFile(), 5);
-    await page.evaluate(() => { const { progress } = (window as any).oddkeys; progress.lessons.fgab = { at: Date.now(), times: 1 }; localStorage["oddkeys.progress"] = JSON.stringify(progress); });
+    await page.evaluate(() => { const { progress } = (window as any).oddkeys; localStorage["oddkeys.learn.ode"] = '{"at":3}'; progress.rating = 900; progress.runs = 50; progress.lessons.fgab = { at: Date.now(), times: 1 }; localStorage["oddkeys.progress"] = JSON.stringify(progress); });
     await page.goto(address + "#songs"); await page.goto(address + "#course"); await page.reload();
     for (let i = 0; i < 40 && await inFile() !== 6; i++) await page.waitForTimeout(100);
     assert.equal(await inFile(), 6);
@@ -976,6 +1039,14 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForTimeout(600);
     assert.equal(await lessonsHere(), 0);
     assert.equal(await inFile(), 7);
+    assert.equal(await page.evaluate(() => localStorage["oddkeys.learn.ode"]), undefined);
+    // But choosing it again brings everything back, and doesn't empty it.
+    await page.locator('[aria-label="Settings"]').click();
+    await page.getByRole("button", { name: "Use one I have" }).click();
+    await page.waitForFunction(() => Object.keys((window as any).oddkeys.progress.lessons).length === 7);
+    await page.waitForTimeout(500);
+    assert.equal(await inFile(), 7);
+    assert.deepEqual(await page.evaluate(() => [localStorage["oddkeys.learn.ode"], (window as any).oddkeys.progress.rating]), ['{"at":3}', 900]);
   },
   async "whoever starts further on still hears how to pause, and what comes after works"() {
     const page = await start("#lesson/c-scale", { welcomed: true, from: 7, rating: 900 });
@@ -1040,6 +1111,36 @@ const checks: Record<string, () => Promise<void>> = {
     await strike(first + 1);
     await page.waitForFunction((key) => (window as any).heard.includes(key), first + 1);
     await page.waitForFunction(() => /^That was/.test(document.querySelector(".note")?.textContent ?? ""));
+    // The end of the piano is hard to hear, so a key near it is enough.
+    await page.goto(address + "#lesson/hello"); await title("Use your piano");
+    // Like somebody who presses again when nothing happens, because the last string may still sound.
+    for (const [key, next] of [[60, "Press the lowest"], [33, "Now the highest"], [96, "Which way do notes"]] as const) {
+      const there = () => page.evaluate((start) => !!document.querySelector("h1")?.textContent?.startsWith(start), next);
+      for (let i = 0; i < 6 && !await there(); i++) { await page.waitForTimeout(1500); if (await there()) break; await strike(key); await page.waitForTimeout(700); }
+      await title(next);
+    }
+    // When it stops, you are told.
+    // Without a cable, or that one takes over.
+    await page.evaluate(() => { (window as any).oddkeys.input.midi = null; (window as any).loseMic(); });
+    await page.waitForFunction(() => /^The microphone stopped/.test(document.querySelector(".note")?.textContent ?? ""));
+  },
+  async "without a piano, chords can be played with the mouse"() {
+    const page = await start("#lesson/c-chord", { welcomed: true });
+    await page.evaluate(() => { (window as any).oddkeys.settings.way = "none"; });
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    for (let i = 0; i < 60; i++) {
+      const wants = await page.evaluate(() => { const { wants } = (window as any).oddkeys.stage; return { kind: wants.kind, keys: wants.keys ?? [], together: !!wants.together }; });
+      if (wants.together && wants.keys.length > 2) {
+        const before = await page.locator("h1").textContent();
+        for (const key of wants.keys) { const box = (await page.locator(`.key[data-midi="${key}"]`).boundingBox())!; await page.mouse.click(box.x + box.width / 2, box.y + box.height - 8); }
+        await page.waitForFunction((title) => document.querySelector("h1")?.textContent !== title || /^(Yes|Good|Right|Nice|Great|Well)/.test(document.querySelector(".note")?.textContent ?? "") || (window as any).oddkeys.stage.wants.kind !== "keys", before);
+        await page.waitForFunction(() => (window as any).oddkeys.input.held.size === 0);
+        return;
+      }
+      if (wants.kind === "keys") await press(page, wants.keys[0]); else if (await page.locator(".zone").count()) await page.locator(".zone").last().click();
+      await page.waitForTimeout(120);
+    }
+    assert.fail("no chord came");
   },
   async "nothing plays into right keys, only the end of an exercise is heard"() {
     const page = await start("#lesson/black-keys");
@@ -1226,7 +1327,10 @@ const checks: Record<string, () => Promise<void>> = {
     await page.evaluate(robot, { rate: 12, slips: 0 });
     await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Caught up", undefined, { timeout: 40000 });
     // The robot may already be in the next lesson.
-    await page.waitForFunction(() => location.hash !== "#lesson/catch-up" && document.querySelector(".hero")?.getAttribute("href") !== "#lesson/catch-up");
+    await page.waitForFunction(() => /^#lesson\/(?!catch-up)/.test(location.hash));
+    // And it isn't offered again.
+    await page.evaluate(() => { location.hash = "#course"; });
+    await page.waitForFunction(() => { const href = document.querySelector(".hero")?.getAttribute("href"); return href && href !== "#lesson/catch-up"; });
   },
   async "the page about you says what you did, and the piano leaves it"() {
     const day = new Date().toLocaleDateString("sv");
@@ -1254,6 +1358,49 @@ const checks: Record<string, () => Promise<void>> = {
     await page.getByText("My song").first().waitFor();
     await page.locator("input[type=file]").setInputFiles({ name: "x.mid", mimeType: "audio/midi", buffer: Buffer.from("hello, this is not one") });
     await page.getByText("This is not a MIDI file.").waitFor();
+  },
+  async "after learn mode the whole song is ready, and every bar of the result can be read"() {
+    const page = await start("#song/minuet");
+    const zone = (text: string | RegExp) => page.locator(".zone", { hasText: text }).first();
+    await zone("Learn").click(); await zone("Start").click();
+    await page.waitForFunction(() => localStorage.getItem("oddkeys.learn.minuet"));
+    await page.evaluate(() => { const one = JSON.parse(localStorage.getItem("oddkeys.learn.minuet")!); one.known.fill(true); one.known[0] = false; one.at = 0; one.task = 99; one.speed = 1; localStorage.setItem("oddkeys.learn.minuet", JSON.stringify(one)); });
+    await page.reload();
+    await page.waitForFunction(() => (window as any).oddkeys?.input.piano);
+    // The robot comes after the click, or it may already have chosen something else in the room.
+    await zone("Learn").click();
+    await page.evaluate(robot, { rate: 10, slips: 0 });
+    // In one look, because the robot goes on right away.
+    await page.waitForFunction(() => { const zones = [...document.querySelectorAll(".zone")].map((one) => one.textContent ?? ""); return /Now play all of it/.test(document.querySelector(".words")?.textContent ?? "") && /^All of it/.test(zones[0]) && zones.some((one) => /^Speed 100%/.test(one)) && /^With the beat/.test(document.querySelector(".zone.main")?.textContent ?? ""); }, undefined, { timeout: 60000 });
+    await page.waitForFunction(() => document.querySelector(".middle .bars"), undefined, { timeout: 60000 });
+    const wide = await page.locator(".middle .bars > div").first().evaluate((one) => one.getBoundingClientRect().width);
+    assert.ok(wide > 40, `a bar is ${wide} wide`);
+  },
+  async "a song file can be dropped on any page"() {
+    const page = await start("#course");
+    const drop = (name: string, bytes: number[]) => page.evaluate(({ name, bytes }) => { const data = new DataTransfer(); data.items.add(new File([new Uint8Array(bytes)], name)); document.querySelector("header")!.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true })); }, { name, bytes });
+    const letters = (word: string) => [...word].map((letter) => letter.charCodeAt(0));
+    await drop("wrong.mid", letters("not a song at all"));
+    await page.getByText("This is not a MIDI file.").waitFor();
+    const track = [0, 0x90, 60, 80, 96, 60, 0, 0, 0xff, 0x2f, 0];
+    await drop("Dropped.mid", [...letters("MThd"), 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, ...letters("MTrk"), 0, 0, 0, track.length, ...track]);
+    await title(page, "Dropped");
+  },
+  async "a file that gets slower does so with the beat, too, and nobody is late then"() {
+    const page = await start("#songs");
+    const letters = (word: string) => [...word].map((letter) => letter.charCodeAt(0));
+    const speed = (bpm: number) => { const long = Math.round(60_000_000 / bpm); return [0, 0xff, 0x51, 3, long >> 16, (long >> 8) & 255, long & 255]; };
+    const four = [60, 62, 64, 65].flatMap((key) => [0, 0x90, key, 80, 96, key, 0]);
+    const track = [...speed(120), ...four, ...speed(40), ...four, 0, 0xff, 0x2f, 0];
+    await page.locator("input[type=file]").setInputFiles({ name: "Slower.mid", mimeType: "audio/midi", buffer: Buffer.from([...letters("MThd"), 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, ...letters("MTrk"), 0, 0, 0, track.length, ...track]) });
+    await title(page, "Slower");
+    await page.evaluate(robot, { rate: 4, slips: 0 });
+    await page.locator(".zone", { hasText: "With the beat" }).click();
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "beat");
+    const gaps = await page.evaluate(() => { const at = (window as any).oddkeys.stage.wants.notes.map((note: any) => note.at); return [at[1] - at[0], at[5] - at[4]]; });
+    assert.ok(Math.abs(gaps[1] / gaps[0] - 3) < 0.01, gaps.join());
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind !== "beat");
+    await page.waitForFunction(() => /100/.test(document.querySelector("main")!.textContent!));
   },
   async "it opens without the internet"() {
     const context = await browser.newContext();
@@ -1293,6 +1440,22 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForTimeout(300);
     await press(page, 64);
     await page.waitForFunction(() => location.hash.startsWith("#lesson/"));
+  },
+  async "letters on the keys and falling notes do what their switches say, also in a lesson"() {
+    const one = lessons.find(({ steps }) => steps.some((step) => step.do === "play" && step.view === "sheet"))!, at = one.steps.findIndex((step) => step.do === "play" && step.view === "sheet");
+    const page = await start(`#lesson/${one.id}`, { welcomed: true, lessons: Object.fromEntries(lessons.slice(0, lessons.indexOf(one)).map(({ id }) => [id, { at: Date.now(), times: 1 }])), open: { [one.id]: at }, paused: { [one.id]: Date.now() } });
+    const shown = () => page.evaluate(() => !!document.querySelector(".board.with-falling"));
+    const toggle = async (name: string) => { await page.locator('[aria-label="Settings"]').click(); await page.getByRole("switch", { name }).click(); await page.keyboard.press("Escape"); };
+    const again = async () => { await page.reload(); await page.waitForFunction(() => (window as any).oddkeys?.stage.wants.kind === "keys"); };
+    await again();
+    const before = await shown();
+    await toggle("Falling notes"); await again();
+    assert.deepEqual([before, await shown()], [false, true]);
+    const names = () => page.evaluate(() => [...document.querySelectorAll(".board .key")].filter((one) => one.lastElementChild?.textContent).length);
+    await page.goto(address + "#lesson/fgab"); await page.waitForTimeout(400);
+    const many = await names();
+    await toggle("Letters on the keys"); await page.reload(); await page.waitForTimeout(700);
+    assert.ok(await names() < many, `${await names()} and ${many}`);
   },
   async "a letter key never sticks, and another way to connect doesn't forget the cable"() {
     const page = await start("#free");

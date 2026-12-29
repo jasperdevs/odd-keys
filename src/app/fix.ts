@@ -3,15 +3,14 @@ import { slowestFor } from "./adapt.ts";
 import { learning, readable } from "./taught.ts";
 import { moved, movedFar, nextSpeed } from "./bits.ts";
 import { el } from "./dom.ts";
-import { barName, beatMode, lay, waitMode, type Part } from "./practice.ts";
-import type { Hands, Score } from "./score.ts";
+import { beatMode, lay, waitMode, type Part } from "./practice.ts";
+import { barName, ends, named, type Hands, type Score } from "./score.ts";
 import { Stop, type Scope } from "./scope.ts";
 import { isGood } from "./result.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { voice } from "./voice.ts";
 
-export const named = (score: Score, from: number, to: number) => { const [a, b] = [barName(score, from), barName(score, to)]; return a === b ? `Bar ${a}` : `Bars ${a} to ${b}`; };
 
 /** Which bars? Null when you go back. With "any" it is about what you practice and not only what is hard: as long as you like, and it moves on by its own length. */
 export async function pickBars(outer: Scope, score: Score, hands: Hands, start: [number, number], any = false): Promise<[number, number] | null> {
@@ -21,11 +20,14 @@ export async function pickBars(outer: Scope, score: Score, hands: Hands, start: 
   const life = outer.child();
   let back = false;
   stage.onMenu = () => { back = true; life.end(); };
+  /** What stands in the two fields when nobody has typed. */
+  let was: [string, string] = ["", ""];
   const draw = (aloud = `${named(score, ...bars)}.`) => {
     stage.say(named(score, ...bars), any ? "Choose what you want to practice. You can also type the bars." : "Choose the bars that are hard for you. The lowest key takes you back.", aloud);
     lay({ score, hands, from: bars[0], to: bars[1], fingers: true, view: "sheet", names: learning() && !readable(score) });
     stage.menuKey(true);
-    [from.value, to.value] = [String(barName(score, bars[0])), String(barName(score, bars[1]))];
+    was = ends(score, ...bars).map(String) as [string, string];
+    [from.value, to.value] = was;
   };
   const at = (name: number, first = 0) => { for (let i = first; i <= last; i++) if (barName(score, i) >= name) return i; return last; };
   const typed = (end: 0 | 1) => {
@@ -35,7 +37,7 @@ export async function pickBars(outer: Scope, score: Score, hands: Hands, start: 
   };
   const field = (name: string, end: 0 | 1) => el("input", { type: "number", inputmode: "numeric", min: "1", max: String(barName(score, last)), "aria-label": name, onchange: () => typed(end) }) as HTMLInputElement;
   const from = field("First bar", 0), to = field("Last bar", 1);
-  const row = el("div", { class: "bars" }, el("span", {}, "From bar"), from, el("span", {}, "to"), to);
+  const row = el("div", { class: "bar-fields" }, el("span", {}, "From bar"), from, el("span", {}, "to"), to);
   stage.text.after(row);
   try {
     for (let first = true; ; first = false) {
@@ -43,7 +45,8 @@ export async function pickBars(outer: Scope, score: Score, hands: Hands, start: 
       draw(first && !any ? `${named(score, ...bars)}. The highest keys start.` : undefined);
       const picked = await stage.choose(life, [...(any ? [{ label: "All of it" }] : []), { label: "Earlier" }, { label: "Later" }, { label: "Shorter" }, { label: "Longer" }, { label: any ? "OK" : "Start", main: true }]) - (any ? 1 : 0), typedNow = [from.value, to.value];
       // What was typed counts, also when a piano key says OK and not the computer.
-      if (picked >= 0) for (const end of [0, 1] as const) if (Number(typedNow[end]) !== barName(score, bars[end])) { (end ? to : from).value = typedNow[end]; typed(end); }
+      const before = was;
+      if (picked >= 0) for (const end of [0, 1] as const) if (typedNow[end] !== before[end] && typedNow[end] !== was[end]) { (end ? to : from).value = typedNow[end]; typed(end); }
       const chosen = picked;
       if (chosen < 0) return [0, last];
       if (chosen === 4) return bars;

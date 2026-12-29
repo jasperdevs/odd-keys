@@ -96,6 +96,7 @@ class Input {
       if (this.piano) this.release();
       this.piano = name;
       this.had ||= !!name;
+      if (name) this.deaf = false;
       this.tell("change", undefined);
     }
   }
@@ -103,6 +104,10 @@ class Input {
   /** A piano was there, and now it isn't. */
   get cut() { return this.waiting || (this.had && !this.piano); }
   private had = false;
+  /** It was the microphone that stopped. */
+  deaf = false;
+  /** What happened, and what helps. */
+  get why() { return this.deaf ? "The microphone stopped. Turn it on again at the top of the screen." : this.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : "Your piano is disconnected. Check that it is on and connected."; }
   private lost = () => { this.release(); this.waiting = true; this.tell("change", undefined); };
   private back = () => { this.waiting = false; this.tell("change", undefined); };
   private gone = () => { this.bluetooth = null; this.piano = ""; this.waiting = false; if (this.midi) this.look(); this.tell("change", undefined); };
@@ -113,6 +118,7 @@ class Input {
     this.bluetooth = piano;
     this.piano = piano.name;
     this.had = true;
+    this.deaf = false;
     this.waiting = false;
     this.tell("change", undefined);
     return true;
@@ -123,13 +129,13 @@ class Input {
   async chooseBluetooth() { return this.use(await chooseBluetooth(this.watch)); }
   async knownBluetooth() { return this.use(await knownBluetooth(this.watch)); }
 
-  listen(on: boolean) {
+  listen(on: boolean, lost = false) {
     this.release();
     this.listening = on;
     this.waiting = false;
     if (on) { this.bluetooth?.close(); this.bluetooth = null; }
     this.piano = on ? "Microphone on" : "";
-    this.had = false;
+    this.had = this.deaf = lost;
     if (!on && this.midi) this.look();
     this.tell("change", undefined);
   }

@@ -11,12 +11,14 @@ export function merge(a: Progress, b: Progress): Progress {
   // Starting over, or loading a copy on purpose, is a new beginning. What was before it doesn't come back.
   if (a.begun !== b.begun) return a.begun > b.begun ? a : b;
   const [now, before] = a.touched >= b.touched ? [a, b] : [b, a];
+  // A computer that you have hardly used knows nothing about your level, even if you used it last.
+  const { rating, ratings, skills, pace, reading, from } = before.runs > now.runs ? before : now;
   // How often it went well can also go down, after a check that didn't. So the later one counts.
   const lessons = latest(now.lessons, before.lessons, (x, y) => (x.at === y.at ? { at: x.at, times: Math.max(x.times, y.times) } : x.at > y.at ? x : y));
   const played = { ...before.played };
   for (const [day, ms] of Object.entries(now.played)) played[day] = Math.max(ms, played[day] ?? 0);
   return {
-    ...now, lessons, played,
+    ...now, lessons, played, rating, ratings, skills, pace, reading, from,
     // What the other side finished isn't half done here any more.
     open: Object.fromEntries(Object.entries({ ...before.open, ...now.open }).filter(([id]) => !lessons[id] || (id in now.open && now.lessons[id]))),
     shaky: { ...before.shaky, ...now.shaky },

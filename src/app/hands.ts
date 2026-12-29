@@ -15,7 +15,7 @@ export async function placeAt(scope: Scope, places: Place[], flat = false, guess
   saw(places);
   const all = places.flatMap(({ fingers }) => fingers.filter((midi): midi is number => midi !== null && midi >= 21 && midi <= 108));
   stage.say(places.length > 1 ? "Put your hands here" : "Put your hand here", `${placeText(places, names)}${guessed ? " These fingers are only a suggestion." : ""}`);
-  stage.zoom(all, flat, undefined, true);
+  stage.zoom(all, names, undefined, true);
   for (const { side, fingers, first, waits } of places) stage.closeup.hold(fingers, side, waits ? [] : first);
   stage.light(places.flatMap(({ side, fingers, first, waits }) => (waits ? [] : first).map((finger) => ({ midi: fingers[finger - 1]!, finger, hand: side }))));
   await stage.next(scope, "Press any key when you're ready");

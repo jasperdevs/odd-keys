@@ -1,8 +1,8 @@
 /** Before you play: where each hand goes. Only when it is another place than the last one you saw. */
 import { handAt, type Fingers } from "./hand.ts";
-import { isBlack, letterOf, midiOf, pretty, type Hand, type Names, type Note } from "./score.ts";
+import { isBlack, letterOf, midiOf, nameOf, pretty, type Hand, type Names, type Note } from "./score.ts";
 
-export interface Place { side: Hand; fingers: Fingers; first: number[]; key: number; /** The other hand starts, and this one comes in later. */ waits?: boolean; /** The fingers that press a key before the hand moves. The others only rest. */ plays?: number[] }
+export interface Place { side: Hand; fingers: Fingers; first: number[]; key: number; /** The other hand starts, and this one comes in later. */ waits?: boolean; /** The fingers that press a key before the hand moves. The others only rest. */ plays?: number[]; /** The song has another key with the same letter, so a finger that only rests may lie wrong. */ guess?: boolean }
 const names = ["Thumb", "Finger 2", "Middle finger", "Finger 4", "Little finger"];
 
 /** Where the hands lie when these notes begin. Without fingers in the music there is nothing to show. */
@@ -18,14 +18,15 @@ export function placesOf(given: Note[], song: Note[] = []): Place[] {
     if (!fingers) return [];
     const plays = [...new Set(known.filter((_, i) => all[i] === fingers).map((note) => note.finger!))].sort();
     const first = own.filter((note) => note.start === start && note.finger).map((note) => note.finger!);
-    return [{ side, fingers, first, key: fingers[first[0] - 1]!, waits: start > begin, plays }];
+    const guess = [fingers[0], fingers[4]].some((midi) => midi !== null && !song.some((note) => note.midi % 12 === midi % 12) && song.some((note) => note.name[0] === nameOf(midi)[0]));
+    return [{ side, fingers, first, key: fingers[first[0] - 1]!, waits: start > begin, plays, guess }];
   });
 }
 /** "Right hand: thumb on C, little finger on G." The two ends say it all, and the first finger if it is none of them. */
 export function placeText(places: Place[], flat: Names = false): string {
-  return places.map(({ side, fingers, first, waits, plays }) => {
+  return places.map(({ side, fingers, first, waits, plays, guess }) => {
     const say = (finger: number) => { const midi = fingers[finger - 1]; return midi === null ? "" : `${names[finger - 1].toLowerCase()} on ${pretty(letterOf(midi, flat))}`; };
-    const start = first[0], five = fingers.every((midi) => midi !== null && !isBlack(midi)) && Math.abs(fingers[4]! - fingers[0]!) <= 8;
+    const start = first[0], five = !guess && fingers.every((midi) => midi !== null && !isBlack(midi)) && Math.abs(fingers[4]! - fingers[0]!) <= 8;
     // A finger that only rests is named when all five lie next to each other. Anywhere else its key would be a guess.
     const out = five || !plays?.length ? [1, 5] : [plays[0], plays.at(-1)!], ends = [...new Set(side === "r" ? out : [...out].reverse())];
     // Two keys with the same letter are an octave apart, and that has to be said.
@@ -33,8 +34,9 @@ export function placeText(places: Place[], flat: Names = false): string {
     // By ear, "on C" is the nearest C. Anywhere else it has to be said which one.
     const far = (text: string, midi: number | null) => {
       if (midi === null || (side === "l" ? midi > 47 && midi < 60 : midi > 59 && midi < 72)) return text;
+      if (midi === 60) return text.replace(" on ", " on middle ");
       const above = midi > 60, count = Math.floor(Math.abs(midi - 60) / 12) + (midi % 12 ? 1 : 0), nth = ["next", "second", "third", "fourth"][count - 1];
-      return nth && midi !== 60 ? `${text.replace(" on ", ` on the ${nth} `)} ${above ? "above" : "below"} middle C` : text;
+      return nth ? `${text.replace(" on ", ` on the ${nth} `)} ${above ? "above" : "below"} middle C` : text;
     };
     return `${side === "r" ? "Right" : "Left"} hand: ${ends.map((finger, i) => (i ? other(say(finger), i) : far(say(finger), fingers[finger - 1]))).filter(Boolean).join(", ")}.${start && !waits ? ` ${ends.includes(start) ? names[start - 1] : `${say(start)[0].toUpperCase()}${say(start).slice(1)}`} plays first.` : ""}`;
   }).join(" ");

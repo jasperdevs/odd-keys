@@ -24,9 +24,9 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
   switch (step.do) {
     case "learn": return learn(step.music, step);
     case "say": {
-      if (step.sheet) {
+      if (step.sheet && !/don't need any letters/.test(step.text ?? "")) {
         const score = musicOf(step.sheet);
-        return [{ do: "play", music: step.sheet, bars: [1, Math.min(2, score.bars.length)], help: "lit", names: true, view: "sheet", extra: true, title: "Play what you see", text: "You see the letters of the notes, and the keys light up. Take your time." }, step];
+        return [{ do: "play", music: step.sheet, bars: [1, Math.min(2, score.bars.length)], help: "lit", names: true, view: "sheet", extra: true, title: "Play what you see", text: `${{ r: "Right hand. ", l: "Left hand. ", b: "" }[handsOf(score)]}You see the letters of the notes, and the keys light up.` }, step];
       }
       const keys = (step.light ?? []).map((one) => (typeof one === "string" ? midiOf(one.split("/")[0]) : typeof one === "number" ? one : one.midi)).slice(0, 5);
       const flat = (step.light ?? []).some((one) => typeof one === "string" && /^[A-G]b/.test(one));
@@ -47,7 +47,7 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
     }
     case "find": {
       const midi = step.letter ? midiOf(`${step.letter}4`) : 0;
-      return [{ do: "say", title: step.group ? `A group of ${step.group}` : `Here is ${step.letter}`, text: step.group ? `These ${step.group} black keys are close together. There is a wider gap on each side of them.` : `${whereIs(midi)} You'll find the same pattern all over the piano.`, light: step.group ? (step.group === 2 ? [61, 63] : [66, 68, 70]) : [midi] }, { ...step, help: true }];
+      return [{ do: "say", title: step.group ? `A group of ${step.group}` : `Here is ${step.letter}`, text: step.group ? `These ${step.group} black keys are close together. There is a wider gap on each side of them.` : `${whereIs(midi)} You'll find the same pattern all over the piano.`, light: step.group ? (step.group === 2 ? [61, 63] : [66, 68, 70]) : [midi], ...(step.group ? { nameless: true } : {}) }, { ...step, help: true }];
     }
     case "ends": return [{ do: "say", title: step.end === "low" ? "Go all the way to the left" : "Go all the way to the right", text: "It's the last key on that side. If your piano has fewer than 88 keys, press its last key twice." }, step];
     case "letters": {
@@ -67,7 +67,7 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
       const other = [row[at - 1], row[at + 1]].find((one) => one && onBass(one, step) === low);
       return [
         { do: "say", title: `This note is ${pretty(name)}`, text: `${where ? `It sits ${where}. ` : ""}${whereIs(midi, name.includes("b"))} ${area(midi)}`, sheet: { [hand]: `${name}w` }, plain: true, names: true, light: [midi] },
-        ...(other ? [{ do: "play", music: { [hand]: `${name}q ${other} ${name} ${other}` }, help: "lit", names: true, view: "sheet", extra: true, title: "This note and the one next to it", text: "Look at how high each note sits on the staff." } as Step] : []),
+        ...(other ? [{ do: "play", music: { [hand]: `${name}q ${other} ${name} ${other}` }, help: "lit", names: true, view: "sheet", extra: true, title: "This note and one more", text: "Look at how high each note sits on the staff." } as Step] : []),
         { do: "notes", ...small, pool: other ? `${name} ${other}` : name, count: other ? 4 : 2, key: step.key, title: other ? "Only these two notes" : "One more time", text: "Look where the note sits, then press its key." },
         step,
       ];
@@ -99,7 +99,11 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
       { do: "echo", ...small, phrases: [step.phrases[0]], lit: true, title: "Only one tune, with lights", text: "Watch the keys while it plays." },
       { ...step, lit: true },
     ];
-    case "ask": return [{ do: "say", title: step.answers[step.right], text: `This is the right answer. ${step.why}`, sheet: step.sheet, play: step.play }, step];
+    case "ask": {
+      // The same question again, not the other version of it.
+      const one = asked === "other" && step.other ? { ...step, ...step.other, other: undefined } : { ...step, other: undefined };
+      return [{ do: "say", title: one.answers[one.right], text: `This is the right answer. ${one.why}`, sheet: one.sheet, play: one.play }, one];
+    }
     case "listen": return [{ do: "say", title: "Just listen", text: "You don't have to play anything yet. Listen to the music, and watch the keys if you like." }, step];
     case "play": case "beat": return forMusic(step, bar, speed);
     case "fix": return [{ do: "play", music: step.music, hands: step.hands, bars: step.bars, help: "lit", names: true, view: step.view, extra: true, title: "Without the beat", text: "The keys light up, and OddKeys waits for you." }, { ...step, speed: slower(musicOf(step.music), step.speed) }];

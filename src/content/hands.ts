@@ -77,7 +77,7 @@ export const leftHand: Unit = {
         { do: "say", title: "The grand staff", text: "Piano music has two staffs, and together they're called the grand staff. The upper one is for higher notes, mostly for your right hand. The lower one is for lower notes, mostly for your left. Middle C is between them.", sheet: { right: "C4q D4 E4 F4|G4w", left: "C3q D3 E3 F3|G3w" } },
         { do: "notes", pool: "C4 G4 F3 C3", count: 12, times: 3, title: "Four notes to start with", text: "Look at the clef first. The curly one is for your right hand, and the one with dots is for your left." },
         { do: "notes", pool: "C3 D3 E3 F3 G3 C4 D4 E4 F4 G4", count: 10, once: true, title: "All ten", text: "Look at the clef first, then read the note." },
-        { do: "play", music: { right: "C4q/1 D4 E4h|R|G4q/5 F4 E4h|R", left: "R|C3q/5 D3 E3h|R|G3q/1 F3 E3h" }, view: "sheet", title: "Right hand, then left hand", text: "Put both hands on their five keys before you start. They take turns, one bar each." },
+        { do: "play", music: { right: "C4q/1 D4 E4h|R|G4q/5 F4 E4h|R", left: "R|C3q/5 D3 E3h|R|G3q/1 F3 E3h" }, view: "sheet", title: "Right hand, then left hand", text: "The hands take turns, one bar each." },
       ],
     },
     {
@@ -100,7 +100,7 @@ export const bothHands: Unit = {
     {
       id: "taking-turns", title: "Taking turns", about: "One hand plays, then the other", minutes: 5,
       steps: [
-        { do: "play", music: turns, bars: [1, 2], title: "Right, then left", text: "Put both hands on their five keys. The right hand plays first, then your left thumb plays one note." },
+        { do: "play", music: turns, bars: [1, 2], title: "Right, then left", text: "The right hand plays first, then your left thumb plays one note." },
         { do: "play", music: turns, title: "The tune changes hands", text: "While one hand plays, keep the other one on its keys." },
         { do: "beat", music: { ...turns, bpm: 90 }, speed: 0.65, once: true, title: "With the beat", text: "Play it at 65% of full speed." },
         { do: "beat", music: { ...turns, bpm: 90 }, speed: 0.7, title: "Without a gap", text: "This is 70% of full speed. Try not to leave a gap when the tune changes hands." },

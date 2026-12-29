@@ -371,6 +371,8 @@ html:root { --column: 1044px; --party-0: #34d06a; --party-1: #ffffff; --party-2:
 .letter-card.small { text-align: center; text-wrap: balance; } .beside .letter-card.small { font-size: clamp(1.5rem, min(6vh, 8vw), 3.25rem); }
 /* In the bar at the top, not over the words of the step. */
 .silent { top: 6px; min-height: 44px; }
+/* On a phone the bar is full of buttons, so it lies over the face for this moment. */
+@media (max-width: 640px) { .silent { top: 62px; } }
 @media (max-width: 640px) {
   /* Room for two lines, so that a longer answer moves nothing. */
   .scene:not(.empty) .text:not([hidden], :empty) { min-height: 2.84em; }
@@ -378,9 +380,16 @@ html:root { --column: 1044px; --party-0: #34d06a; --party-1: #ffffff; --party-2:
 }
 
 /* The bars that you practice can be typed, too. */
-.bars { display: flex; align-items: center; gap: 12px; margin-top: 20px; color: var(--quiet); }
-.bars input { width: 88px; min-height: 48px; padding: 4px 8px 4px 16px; border: 0; border-radius: 12px; background: var(--quiet-ground); color: var(--ink); font-variant-numeric: tabular-nums; }
-.bars input:hover { background: var(--quiet-over); }
+.bar-fields { display: flex; align-items: center; gap: 12px; margin-top: 20px; color: var(--quiet); }
+.bar-fields input { width: 88px; min-height: 48px; padding: 4px 8px 4px 16px; border: 0; border-radius: 12px; background: var(--quiet-ground); color: var(--ink); font-variant-numeric: tabular-nums; }
+.bar-fields input:hover { background: var(--quiet-over); }
 
 /* In a song the numbers count in and then leave. Their place stays, so nothing jumps. */
 .dots.beats.over { visibility: hidden; }
+
+/* A phone on its side has no room for a page or a hand above the piano. Only falling notes and plain words fit there. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .scene.empty.empty { --teacher: 52px; } .scene.empty.empty .face { width: 60px; } .scene.empty.empty .lesson-head { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 16px; padding-block: 8px; } .scene.empty.empty .words h1 { font-size: 1.5rem; } .scene.empty.empty .text { min-height: 0; margin-top: 4px; font-size: 1rem; }
+  #app[data-page="play"] .scene:not(.empty, .falls)::after { content: "Turn your phone upright. This needs more height."; position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--paper); font-size: 1.25rem; font-weight: 600; text-align: center; }
+  #app[data-page="play"] .scene { position: relative; }
+}

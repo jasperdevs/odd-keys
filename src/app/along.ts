@@ -5,6 +5,7 @@ import { easy, tuneKnown, whole, type Easy, type Few } from "./easy.ts";
 import { did } from "./goals.ts";
 import { input } from "./input.ts";
 import { beatMode, lay, listen, type Part } from "./practice.ts";
+import { midiOf } from "./score.ts";
 import { Stop, type Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
@@ -39,20 +40,24 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
   top.progress(0, 0);
   playedToday();
   await scope.until(sound.ready(song.notes.map(({ midi }) => midi)));
+  let lost = false;
   for (;;) {
     const life = scope.child();
     let left = false, again = false;
+    if (lost) life.atEnd(input.on("change", () => { if (input.cut) return; lost = false; message = "Your piano is back."; again = true; life.end(); }));
     stage.clear();
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };
     const mine = step < 3 ? parts.get(step)! : null;
     const about: Part & { speed: number } = mine
-      ? { score: mine.score, song: mine.song, hands: "r", fingers: true, names: true, help: "lit", band: settings.band, speed: mine.speed }
-      : { score: song, hands: "r", fingers: true, help: "lit", band: settings.band, speed: 0.6 };
-    const where = mine ? `Put your right thumb on ${mine.thumb[0]}, with one finger on each key. Keep your hand there.` : "Now you play the tune. It's slower, and OddKeys plays the left hand.";
-    stage.say(one.score.title, `${message} ${where}`.trim(), message || (mine ? `Thumb on ${mine.thumb[0]}.` : "Now the tune."));
+      ? { score: mine.score, song: mine.song, hands: "r", fingers: true, names: true, help: "lit", band: settings.band, noCount: true, speed: mine.speed }
+      : { score: song, hands: "r", fingers: true, help: "lit", band: settings.band, noCount: true, speed: 0.6 };
+    // Only a letter could be any of seven keys.
+    const thumb = mine ? midiOf(mine.thumb) : 60, there = thumb === 60 ? "middle C" : `the ${thumb > 71 ? "second " : ""}${mine!.thumb[0]} ${thumb > 60 ? "above" : "below"} middle C`;
+    const where = mine ? `Put your right thumb on ${there}, with one finger on each key. Keep your hand there.` : "Now you play the tune. It's slower, and OddKeys plays the left hand.";
+    stage.say(one.score.title, `${message} ${where}`.trim(), message || (mine ? `Right thumb on ${there}.` : "Now the tune."));
     lay(about);
-    if (mine) stage.light(mine.score.notes.slice(0, 1).map(({ midi, finger }) => ({ midi, finger, hand: "r" as const })));
+    if (mine) stage.light([{ midi: thumb, finger: 1, hand: "r" }]);
     try {
       const picked = redo ?? await stage.choose(life, [
         { label: stepNames[step], about: steps.length > 1 ? undefined : "More comes with your lessons", quiet: steps.length > 1 },
@@ -61,7 +66,7 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
         { label: ready ? "Play again" : "Play along", main: true },
         ...(tune ? [{ label: "The whole song", about: "Practice it" }] : []),
       ], { calm: !!message });
-      message = "";
+      message = ""; lost = false;
       redo = null;
       if (picked === 2 || picked === 3) stage.onAgain = () => { redo = picked; again = true; life.end(); };
       if (picked === 0) { step = steps[(steps.indexOf(step) + 1) % steps.length]; ready = false; }
@@ -75,10 +80,10 @@ export async function along(one: Song, scope: Scope, top: Top): Promise<"left" |
       if (picked < 2) continue;
       stage.clear();
       stage.menuKey(true);
-      if (picked === 2) { stage.say(one.score.title, "This is the whole song.", ""); await listen(life, { score: song, hands: "b", band: settings.band, speed: 1 }); continue; }
+      if (picked === 2) { stage.say(one.score.title, "This is the whole song.", ""); await listen(life, { score: song, hands: "b", band: settings.band, noCount: true, speed: 1 }); continue; }
       stage.say(one.score.title, "The song keeps playing. If you miss a note, join in at the next one.", "");
       const outcome = await beatMode(life, about);
-      if (outcome.empty) { message = input.waiting || input.cut ? "The connection to your piano was lost." : "No key was pressed. Join in whenever you like."; continue; }
+      if (outcome.empty) { lost = input.cut; message = lost ? "The connection to your piano was lost." : "No key was pressed. Join in whenever you like."; continue; }
       did("fun");
       ready = true;
       const good = outcome.right >= outcome.notes * 0.85;

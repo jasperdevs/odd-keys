@@ -1,7 +1,7 @@
 /** Opens sheet music from other programs (MusicXML), packed or not. The page is written in the text of score.ts,
     so that it works like every other song. What this text can't say falls as notes instead, like a MIDI file. */
-import type { Saved } from "./midifile.ts";
-import { midiOf, nameOf, read, type SongText } from "./score.ts";
+import { paceOf, type Saved } from "./midifile.ts";
+import { midiOf, nameOf, read, type Pace, type SongText } from "./score.ts";
 
 /* A small reader for XML: only elements, attributes, and text. Browsers have one, but the tests run without a browser. */
 interface Tag { name: string; about: Record<string, string>; inside: Tag[]; text: string }
@@ -76,7 +76,7 @@ const alters: Record<string, string> = { "0": "", "1": "#", "-1": "b" };
 
 /** One note, chord, or rest of a voice. */
 interface Piece { start: number; ticks: number; names: { name: string; tie: boolean; finger: string }[]; touch: Set<string> }
-interface Written { ticks: number; voices: Map<string, Piece[]>; chords: string[]; loud: string; marks: string[]; endings: number[]; opens: boolean; closes: number; ends: boolean }
+interface Written { ticks: number; voices: Map<string, Piece[]>; chords: string[]; loud: string; marks: string[]; endings: number[]; opens: boolean; closes: number; ends: boolean; pace: Pace }
 
 export async function openSheet(file: ArrayBuffer, title: string): Promise<Saved> {
   const data = new Uint8Array(file);
@@ -94,14 +94,14 @@ export function fromXml(text: string, fallback: string): Saved {
   const piano = parts.find((part) => all(part, "measure").some((one) => all(one, "attributes").some((about) => Number(say(about, "staves")) === 2)));
   const chosen = piano ? [piano] : parts.slice(0, 2);
 
-  let key = "C", time = null as [number, number] | null, bpm = 0;
+  let key = "C", time = null as [number, number] | null;
   /** Why it can't be written as a page. */
   let falls = false;
   const pages: Written[] = [];
   chosen.forEach((part, number) => {
     let division = 1;
     all(part, "measure").forEach((measure, bar) => {
-      const page = (pages[bar] ??= { ticks: 0, voices: new Map(), chords: [], loud: "", marks: [], endings: [], opens: false, closes: 0, ends: false });
+      const page = (pages[bar] ??= { ticks: 0, voices: new Map(), chords: [], loud: "", marks: [], endings: [], opens: false, closes: 0, ends: false, pace: [] });
       let at = 0, last = 0;
       const ticks = (tag: Tag) => Math.round((Number(say(tag, "duration")) / division) * 48 * 1000) / 1000;
       for (const tag of measure.inside) {
@@ -151,11 +151,13 @@ export function fromXml(text: string, fallback: string): Saved {
           if (ending?.type === "start") page.endings = (ending.number ?? "1").split(/[\s,]+/).map(Number).filter(Boolean);
           if (ending && ending.type !== "start") page.ends = true;
         }
-        for (const sound of tag.name === "sound" ? [tag] : tag.name === "direction" ? all(tag, "sound") : []) if (Number(sound.about.tempo) && !bpm) bpm = Math.round(Number(sound.about.tempo));
+        const told = (tag.name === "sound" ? [tag] : tag.name === "direction" ? all(tag, "sound") : []).map((sound) => Number(sound.about.tempo)).find((bpm) => bpm > 0);
+        if (told) page.pace.push([at, told]);
         if (tag.name === "direction") {
           const mark = deep(tag, "metronome")[0];
           const beat = ({ half: 2, quarter: 1, eighth: 0.5 } as Record<string, number>)[say(mark, "beat-unit")];
-          if (mark && beat && !bpm) bpm = Math.round((Number(say(mark, "per-minute").replace(/[^\d.]/g, "")) || 0) * beat * (get(mark, "beat-unit-dot") ? 1.5 : 1));
+          const written = mark && beat ? (Number(say(mark, "per-minute").replace(/[^\d.]/g, "")) || 0) * beat * (get(mark, "beat-unit-dot") ? 1.5 : 1) : 0;
+          if (written && !told) page.pace.push([at, written]);
           const loud = deep(tag, "dynamics")[0]?.inside[0]?.name;
           if (loud && !page.loud) page.loud = /^p{3,}$/.test(loud) ? "pp" : /^f{3,}$|^s?fz?$/.test(loud) ? (loud.length > 2 && !loud.includes("s") ? "ff" : "f") : /^(pp|p|mp|mf|f|ff)$/.test(loud) ? loud : "";
         }
@@ -170,7 +172,7 @@ export function fromXml(text: string, fallback: string): Saved {
   const name = (say(root, "work/work-title") || say(root, "movement-title") || say(root, "credit/credit-words") || fallback).replace(/\s+/g, " ").slice(0, 80);
   const order = playedOrder(pages);
 
-  const song: SongText = { id: `file-${name}`, title: name, by: all(get(root, "identification"), "creator").find((one) => one.about.type === "composer")?.text.trim().slice(0, 80) || "Your file", key, time: signature, bpm: Math.min(300, Math.max(20, bpm || 100)), pickup, loose: true };
+  const song: SongText = { id: `file-${name}`, title: name, by: all(get(root, "identification"), "creator").find((one) => one.about.type === "composer")?.text.trim().slice(0, 80) || "Your file", key, time: signature, bpm: 100, pickup, loose: true };
   for (const [hand, side] of [[0, "right"], [1, "left"]] as const) {
     const names = [...new Set(pages.flatMap((page) => [...page.voices.keys()]))].filter((voice) => voice.startsWith(`${hand} `)).sort((a, b) => Number(a.slice(2)) - Number(b.slice(2)));
     if (!names.length) continue;
@@ -196,7 +198,12 @@ export function fromXml(text: string, fallback: string): Saved {
   const notes: Saved["notes"] = [];
   const open = new Map<string, Saved["notes"][number]>();
   let from = pickup ? full - pages[0].ticks : 0;
+  // Whoever jumps back is as fast there as the first time. Before the first number, the first one counts.
+  const speeds: Pace = [];
+  let speed = pages.find((page) => page.pace.length)?.pace[0][1] ?? 100;
+  const enters = pages.map((page) => { const before = speed; speed = page.pace.at(-1)?.[1] ?? speed; return before; });
   for (const page of order) {
+    speeds.push([from, enters[page]], ...pages[page].pace.map(([at, bpm]): [number, number] => [from + at, bpm]));
     for (const [voice, line] of pages[page].voices) for (const piece of [...line].sort((a, b) => a.start - b.start)) for (const { name, tie } of piece.names) {
       const id = `${voice[0]} ${name}`, start = Math.round(from + piece.start), before = open.get(id);
       open.delete(id);
@@ -210,7 +217,9 @@ export function fromXml(text: string, fallback: string): Saved {
   }
   const seen = new Set<string>();
   const once = notes.sort((a, b) => a[0] - b[0] || a[2] - b[2]).filter(([start, , midi]) => !seen.has(`${start} ${midi}`) && !!seen.add(`${start} ${midi}`));
-  return { id: song.id, title: name, time: signature, bpm: song.bpm, notes: once, ...(falls ? {} : { page: song }) };
+  const pace = paceOf(speeds, from);
+  song.bpm = pace.bpm;
+  return { id: song.id, title: name, time: signature, ...pace, notes: once, ...(falls ? { undrawn: true } : { page: song }) };
 }
 
 /** A line of one bar in our text, with rests where nobody plays. Null if there is a rhythm that it can't say. */

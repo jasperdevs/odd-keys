@@ -152,6 +152,7 @@ export function acoustic({ cents }: { cents: number }) {
     if (!recordings.has(midi)) recordings.set(midi, fetch(new URL(`../assets/piano/${midi}.mp3`, location.href)).then((file) => file.arrayBuffer()).then((file) => context.decodeAudioData(file)));
     return recordings.get(midi)!;
   };
+  (window as any).loseMic = () => { for (const track of stream.getTracks()) { track.stop(); track.dispatchEvent(new Event("ended")); } };
   navigator.mediaDevices.getUserMedia = async () => { ready(); await Promise.all(Array.from({ length: 30 }, (_, i) => recording(21 + i * 3))); return stream; };
   const strike = async (midi: number, ms = 350, velocity = 0.6) => {
     ready();

@@ -1,4 +1,5 @@
 /** Turns the microphone on, and learns how this piano is tuned. */
+import { after } from "./clock.ts";
 import { HEARS, microphone } from "./mic.ts";
 import type { Scope } from "./scope.ts";
 import { stage } from "./stage.ts";
@@ -37,10 +38,12 @@ export async function tuneIn(mine: Scope): Promise<boolean> {
     const life = mine.child();
     life.atEnd(() => { microphone.onPitch = null; });
     const tuned = await Promise.race([life.promise<boolean>((done) => {
+      const quiet = after(15000, () => { if (!all.length) stage.tell("I don't hear your piano yet. Move this computer closer."); });
+      life.atEnd(() => clearTimeout(quiet));
       microphone.onPitch = (cents, like) => {
         if (like < 0.3 || Math.abs(cents) > 70) { stage.tell("That sounded like another key.", "wrong"); return; }
         all.push(cents);
-        stage.tell(all.length < 3 ? `Good, ${3 - all.length} more.` : "", "good");
+        stage.tell(all.length < 3 ? `Good, ${3 - all.length} more.` : "", "good", all.length < 3 ? `${3 - all.length} more.` : "");
         stage.mark(60, true);
         stage.count(all.length, 3);
         if (all.length === 3) done(true);

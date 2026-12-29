@@ -1,9 +1,9 @@
 /** How a run with the beat went: accuracy, rating, notes, timing, and every bar. */
 import { effort } from "./effort.ts";
 import { el } from "./dom.ts";
-import { barName, hardest, type Outcome } from "./practice.ts";
+import { hardest, type Outcome } from "./practice.ts";
 import { signed, type Result } from "./rating.ts";
-import type { Score } from "./score.ts";
+import { barName, type Score } from "./score.ts";
 import type { Scope } from "./scope.ts";
 import { stage } from "./stage.ts";
 import { sound } from "./sound.ts";

@@ -1,4 +1,5 @@
 /** The 88 keys at the bottom of the screen. */
+import { after } from "./clock.ts";
 import { glow } from "./glow.ts";
 import { input } from "./input.ts";
 import { isBlack, letterOf, nameOf, pretty, type Hand } from "./score.ts";
@@ -32,6 +33,8 @@ export class Keyboard {
   private lights: Light[] = [];
   private naming: "none" | "c" | "all" = "c";
   private flat = false;
+  /** How far the piano was moved before all of it was shown. */
+  private away = 0;
 
   constructor() {
     const bed = el("div", { class: "keys", role: "group", "aria-label": "Piano, 88 keys" });
@@ -48,6 +51,18 @@ export class Keyboard {
     this.names("c");
   }
 
+  /** What a chord is waiting for, or nothing. */
+  chord: () => { keys: number[] } | null = () => null;
+  private stays = new Map<number, number>();
+  private lift(midi: number) { clearTimeout(this.stays.get(midi)); this.stays.delete(midi); input.up(midi, "screen"); }
+  /** A mouse has only one finger. So a right key of a chord stays down until the others are there too. */
+  private leave(midi: number) {
+    const chord = this.chord();
+    if (!chord?.keys.some((key) => key % 12 === midi % 12)) { input.up(midi, "screen"); return; }
+    const look = () => { if (this.chord() !== chord || chord.keys.every((key) => input.held.has(key))) this.lift(midi); else this.stays.set(midi, after(100, look)); };
+    this.stays.set(midi, after(100, look));
+  }
+
   /** The mouse or fingers play the piano on the screen. Further down on a key is louder. */
   private listen(bed: HTMLElement) {
     const touching = new Map<number, number>();
@@ -60,15 +75,16 @@ export class Keyboard {
       const midi = key ? Number(key.dataset.midi) : -1;
       const before = touching.get(event.pointerId) ?? -1;
       if (midi === before) return;
-      if (before > 0) input.up(before, "screen");
+      if (before > 0) this.leave(before);
       touching.set(event.pointerId, midi);
       if (!key) return;
       const box = key.getBoundingClientRect();
+      if (this.stays.has(midi)) this.lift(midi);
       input.down(midi, Math.min(1, Math.max(0.2, 0.2 + 0.8 * ((event.clientY - box.top) / box.height))), "screen");
     };
     bed.addEventListener("pointerdown", (event) => { event.preventDefault(); bed.setPointerCapture(event.pointerId); press(event); });
     bed.addEventListener("pointermove", (event) => { if (touching.has(event.pointerId)) press(event); });
-    const end = (event: PointerEvent) => { const midi = touching.get(event.pointerId); touching.delete(event.pointerId); if (midi && midi > 0) input.up(midi, "screen"); };
+    const end = (event: PointerEvent) => { const midi = touching.get(event.pointerId); touching.delete(event.pointerId); if (midi && midi > 0) this.leave(midi); };
     bed.addEventListener("pointerup", end);
     bed.addEventListener("pointercancel", end);
   }
@@ -115,6 +131,13 @@ export class Keyboard {
     this.root.classList.toggle("choosing", zones.length > 0);
     this.zoneRow.replaceChildren(...zones.map((zone) => el("button", { type: "button", class: `zone ${zone.main ? "main" : zone.quiet ? "quiet" : ""}`, onclick: zone.run }, el("b", {}, zone.label), zone.about ? el("small", {}, zone.about) : null)));
     this.zoneRow.style.setProperty("--count", String(zones.length));
+    // On a phone you see only a part of the piano. While there are buttons all of it is there, or they would stand over other keys than their own.
+    const inner = this.root.parentElement, view = inner?.parentElement, fits = zones.length > 1;
+    if (inner && view && inner.classList.contains("whole") !== fits) {
+      if (fits) this.away = view.scrollLeft;
+      inner.classList.toggle("whole", fits);
+      if (!fits) view.scrollLeft = this.away;
+    }
     const { left, wide } = this.ends;
     // On a narrow screen the piano is wider than the screen, and the buttons need all of the room.
     this.zoneRow.style.paddingInline = wide > 0.99 || innerWidth < 1060 ? "" : `${left * 100}% ${(1 - left - wide) * 100}%`;

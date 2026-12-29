@@ -155,7 +155,7 @@ export const reading: Unit = {
       id: "first-rests", title: "Signs for silence", about: "How to read rests", minutes: 3,
       steps: [
         { do: "say", title: "One beat of silence", text: "The zigzag sign is a quarter rest. It means 1 beat of silence. Lift your finger and count that beat.", sheet: { right: "C4q r C4 r" } },
-        { do: "beat", anyKey: true, music: { right: "C4q r C4 r|C4q C4 C4 r|C4q r C4 C4|C4w", bpm: 70 }, speed: 1, view: "sheet", title: "Play and wait", text: "Press any one key with your left hand. Say the word rest each time you come to one." },
+        { do: "beat", anyKey: true, music: { right: "C4q r C4 r|C4q C4 C4 r|C4q r C4 C4|C4w", bpm: 70 }, speed: 1, view: "sheet", title: "Play and wait", heed: "Play and wait. Any one key, with your left hand.", text: "Press any one key with your left hand. Say the word rest each time you come to one." },
         { do: "say", title: "Longer rests", text: "The small block that sits on a line is 2 beats of rest. The one that hangs from a line is a whole bar of rest.", sheet: { right: "C4h rh|R" } },
         { do: "beat", music: { right: "C4q/1 D4/2 E4/3 r|E4/3 D4/2 C4/1 r|C4h/1 rh|C4w/1", bpm: 70 }, speed: 0.85, view: "sheet", title: "Notes and rests", text: "Play C, D, and E. Lift your finger for each rest." },
       ],

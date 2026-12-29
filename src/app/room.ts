@@ -1,13 +1,13 @@
 /** The room where you practice one song: which part, which hand, how fast. The keys choose, so your hands stay on the piano. */
 import { forget, place } from "./hands.ts";
-import { fixBars, named, pickBars } from "./fix.ts";
+import { fixBars, pickBars } from "./fix.ts";
 import { learningSong, learnSong } from "./guide.ts";
 import { beatMode, hearBoth, lay, listen, replay, review, waitMode } from "./practice.ts";
 import { firstOf, keepFirst } from "./firsts.ts";
 import { did } from "./goals.ts";
 import { asGood, nextStar, starsOf } from "./stars.ts";
 import { lefts, withLeft, type Left } from "./lefts.ts";
-import { pick, type Hands, type Score } from "./score.ts";
+import { named, pick, type Hands, type Score } from "./score.ts";
 import { Stop, type Scope } from "./scope.ts";
 import { count, levelOf } from "./rating.ts";
 import { hardest, showResult } from "./result.ts";
@@ -27,7 +27,7 @@ const partSpeed = (id: string, went?: number): number => {
   try { if (went) localStorage.setItem(`oddkeys.room.${id}`, String(went)); return Number(localStorage.getItem(`oddkeys.room.${id}`)) || 0.6; } catch { return 0.6; }
 };
 /** What you chose in a song, so that it is still chosen when you come back. */
-interface Chosen { part: [number, number] | null; hand: Hands; speed: number }
+interface Chosen { part: [number, number] | null; hand: Hands; speed: number; style?: Left }
 const chosenIn = (id: string): Partial<Chosen> => { try { return JSON.parse(localStorage.getItem(`oddkeys.chosen.${id}`) ?? "{}") ?? {}; } catch { return {}; } };
 export async function room(written: Score, scope: Scope, top: Top): Promise<void> {
   let score = written;
@@ -45,12 +45,17 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   let hand = 0;
   // Lessons have more speeds than this room.
   let speed = Math.max(0, speeds.findLastIndex((one) => one <= (progress.songs[score.id]?.speed ?? partSpeed(score.id)) + 0.001));
-  let main = learningSong(written) ? 9 : 4;
+  let main = 4;
   const before = chosenIn(score.id), bars = before.part;
   if (bars === null) part = null;
   else if (Array.isArray(bars) && bars.every(Number.isInteger) && bars[0] >= 0 && bars[0] <= bars[1] && bars[1] <= end) part = bars[0] === 0 && bars[1] === end ? null : bars;
   if (before.hand && hands.includes(before.hand)) hand = hands.indexOf(before.hand);
   if (speeds.includes(before.speed!)) speed = speeds.indexOf(before.speed!);
+  const same = styles.find((one) => one.id === before.style);
+  if (same) { style = same.id; score = same.score!; }
+  /** Another left hand is learned on its own. */
+  const toLearn = () => (style === "written" ? written : { ...score, id: `${written.id}.${style}` });
+  if (learningSong(toLearn())) main = 9;
   let message = "", lost = false;
   /** What was started over with the button. */
   let redo: number | null = null;
@@ -58,6 +63,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   top.progress(0, 0);
   playedToday();
 
+  const gone = () => (input.deaf || input.waiting ? input.why : "The connection to your piano was lost. Check the cable.");
   const fix = async (life: Scope, about: Parameters<typeof waitMode>[1], start: [number, number]) => {
     const bars = await pickBars(life, score, about.hands, start);
     if (!bars) return;
@@ -65,11 +71,12 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     const reached = await fixBars(life, { ...about, from: bars[0], to: bars[1], speed: Math.max(0.4, speeds[speed] - 0.1) });
     message = reached ? `${named(score, ...bars)} went well at ${Math.round(reached * 100)}%.` : `${named(score, ...bars)} needs more time. Try it again whenever you like.`;
     main = 6;
-    if (!reached) { lost = input.waiting; if (lost) message = "The connection to your piano was lost. OddKeys is looking for it."; }
+    lost = input.cut;
+    if (lost) message = gone();
   };
   for (;;) {
     const [from, to] = part ?? [0, end];
-    try { localStorage.setItem(`oddkeys.chosen.${score.id}`, JSON.stringify({ part, hand: hands[hand], speed: speeds[speed] } satisfies Chosen)); } catch { /* full */ }
+    try { localStorage.setItem(`oddkeys.chosen.${score.id}`, JSON.stringify({ part, hand: hands[hand], speed: speeds[speed], style } satisfies Chosen)); } catch { /* full */ }
     const life = scope.child();
     let left = false;
     /** Leaves only a question, not the room. */
@@ -77,7 +84,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     let again = false;
     const asking = () => { stage.onMenu = () => { back = true; life.end(); }; };
     stage.clear();
-    stage.say(score.title, message || (score.written ? "Press a key to choose. The lowest key takes you back." : "Your file has no sheet music, so you see falling notes. The numbers are suggested fingers. The lowest key takes you back."), message);
+    stage.say(score.title, message || (score.undrawn ? "OddKeys can't draw this sheet music, so you see falling notes. The numbers are suggested fingers. The lowest key takes you back." : score.written ? "Press a key to choose. The lowest key takes you back." : "Your file has no sheet music, so you see falling notes. The numbers are suggested fingers. The lowest key takes you back."), message);
     lay({ score, hands: hands[hand], from, to, fingers: true, view: "sheet", names: learning() && !readable(score) });
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };
@@ -100,9 +107,13 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
       // While you play, the lowest key only goes back to these choices.
       if (picked > 3 && picked !== 5) { stage.onAgain = () => { redo = picked; again = true; life.end(); }; asking(); }
       if (picked === 5) {
-        message = await learnSong(life, written, (at, all) => top.progress(at, all));
+        let finished = false;
+        message = await learnSong(life, toLearn(), (at, all) => { finished = at === all; top.progress(at, all); });
         top.progress(0, 0);
         main = 9;
+        lost = input.cut;
+        // Now all of it counts, as fast as you learned it.
+        if (finished && /for your stars/.test(message)) { part = null; hand = 0; speed = speeds.length - 1; main = 6; }
         continue;
       }
       if (picked === 3) {
@@ -176,7 +187,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
         }
         if (chosen === 6) {
           const outcome = await beatMode(life, { ...about, speed: speeds[speed] });
-          if (outcome.empty) { main = 6; lost = input.waiting; message = outcome.away ? "OddKeys stopped while you were in another window. Nothing was counted." : input.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : input.cut ? "The connection to your piano was lost. Check the cable." : "No key was pressed, so nothing was counted."; continue; }
+          if (outcome.empty) { main = 6; lost = input.cut; message = outcome.away ? "OddKeys stopped while you were in another window. Nothing was counted." : lost ? gone() : "No key was pressed, so nothing was counted."; continue; }
           did("song");
           const { title, text } = review(outcome, score);
           const before = starsOf(progress.songs[score.id]);

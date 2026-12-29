@@ -4,14 +4,16 @@ import { calm, el, svg } from "./dom.ts";
 import { drawHand, skin, wideOf, type Fingers, type Spot } from "./hand.ts";
 import { input } from "./input.ts";
 import { shift, write, type Light } from "./keyboard.ts";
-import { isBlack, letterOf, pretty, type Hand } from "./score.ts";
+import { isBlack, letterOf, pretty, type Hand, type Names } from "./score.ts";
 
 export class Closeup {
   readonly root = el("div", { class: "closeup", "aria-hidden": "true" });
   private keys = new Map<number, HTMLElement>();
-  private flat = false;
+  private flat: Names = false;
   /** Without letters, for what you do from memory. A lit key still shows its own. */
   bare = false;
+  /** For black keys that have no name yet. */
+  nameless = false;
   /** The hands on the keys, so that you see where yours go. */
   private readonly hands = new Map<Hand, { fingers: Fingers; active: number[]; tips: Spot[]; moving: number }>();
   private readonly picture = svg('<svg class="hand" aria-hidden="true"></svg>');
@@ -22,10 +24,10 @@ export class Closeup {
     input.on("up", ({ midi }) => this.keys.get(midi)?.classList.remove("down"));
   }
   /** Draws the part of the piano where these keys are. Returns false when they lie too far apart. */
-  draw(wanted: number[], flat = false, handed = false): boolean {
+  draw(wanted: number[], flat: Names = false, handed = false): boolean {
     this.keys.clear();
     this.hold(null);
-    this.bare = false;
+    this.bare = this.nameless = false;
     this.flat = flat;
     // From a C or an F to an E or a B, so that the groups of black keys stay whole.
     let from = Math.min(...wanted);
@@ -113,7 +115,7 @@ export class Closeup {
       key.classList.toggle("lit", !!light);
       key.classList.toggle("left-hand", light?.hand === "l");
       write(key.firstElementChild!, light ? (light.label ?? (light.finger ? String(light.finger) : "")) : "");
-      write(key.lastElementChild!, light || (!isBlack(midi) && !this.bare) ? pretty(letterOf(midi, this.flat)) : "");
+      write(key.lastElementChild!, light && !this.nameless || (!isBlack(midi) && !this.bare) ? pretty(letterOf(midi, this.flat)) : "");
     }
   }
   mark(midi: number, right: boolean, length = 0, long = false) { glow(this.keys.get(midi), midi, right, length, long); }

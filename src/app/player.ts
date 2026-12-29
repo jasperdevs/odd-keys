@@ -22,7 +22,7 @@ import { nextRound, recap, repair } from "./rounds.ts";
 import { ENOUGH, lastTime, newPart, sittings } from "./sittings.ts";
 import { learn } from "./learn.ts";
 import { helpFor } from "./lost.ts";
-import { forecast, run, setLevel, went, type Step } from "./steps.ts";
+import { goOn, forecast, run, setLevel, went, type Step } from "./steps.ts";
 import { weakest, due, playedToday, progress, save, today, settings } from "./store.ts";
 
 /** What this lesson was for, in one sentence. A song counts when its last lesson is done. */
@@ -44,34 +44,41 @@ export const stepsOf = (lesson: Lesson): Step[] => {
 };
 /** After this long a break does more than another round. */
 const LONG = 12 * 60_000;
+/** Since when you play without a break, also over several lessons. Five minutes without a key are a break. */
+let rested = Date.now(), pressed = 0;
+input.on("down", () => { if (Date.now() - pressed > 5 * 60_000) rested = Date.now(); pressed = Date.now(); });
 
 export type After = "home" | "again" | { lesson: string } | "left";
 export interface Top { progress(done: number, all: number): void; name(title: string, about: string): void }
 
 /** "speed" is how fast the music goes, if it has one. */
-export async function menu(scope: Scope, speed = 0): Promise<"go" | "again" | "back" | "skip" | "leave" | "lost" | "speed"> {
-  sound.quiet();
-  stage.clear();
-  stage.say("Paused", "Press any key under the button you want.");
-  const all = [
-    { label: "Leave", is: "leave" as const }, { label: "One step back", is: "back" as const }, { label: "This step again", is: "again" as const },
-    ...(speed ? [{ label: "Speed", about: `${Math.round(speed * 100)}%`, is: "speed" as const }] : []),
-    { label: "I'm lost", about: "Explain it", is: "lost" as const }, { label: "Skip this", is: "skip" as const }, { label: "Keep going", main: true, is: "go" as const },
-  ];
-  // Escape here goes on, like the lowest key, and doesn't leave the lesson.
+/** Asks, and Escape gives the main answer. It must not lead out of the lesson. */
+async function choose(scope: Scope, choices: Parameters<typeof stage.choose>[1], how: Parameters<typeof stage.choose>[2]): Promise<number> {
   const life = scope.child(), before = stage.onMenu;
   let on = false;
   stage.onMenu = () => { on = true; life.end(); };
-  try { return all[await stage.choose(life, all, { lowest: all.length - 1 })].is; }
-  catch (error) { if (!(error instanceof Stop) || scope.ended || !on) throw error; return "go"; }
+  try { return await stage.choose(life, choices, how); }
+  catch (error) { if (!(error instanceof Stop) || scope.ended || !on) throw error; return Math.max(0, choices.findIndex(({ main }) => main)); }
   finally { life.end(); stage.onMenu = before; }
+}
+export async function menu(scope: Scope, speed = 0, beat = false): Promise<"go" | "again" | "back" | "skip" | "leave" | "lost" | "speed"> {
+  sound.quiet();
+  stage.clear();
+  // The beat can't start in the middle of a tune that you were playing, so both would be the same.
+  stage.say("Paused", `Press any key under the button you want.${beat ? " The music starts again from the front." : ""}`, "Paused.");
+  const all = [
+    { label: "Leave", is: "leave" as const }, { label: "One step back", is: "back" as const }, ...(beat ? [] : [{ label: "This step again", is: "again" as const }]),
+    ...(speed ? [{ label: "Speed", about: `${Math.round(speed * 100)}%`, is: "speed" as const }] : []),
+    { label: "I'm lost", about: "Explain it", is: "lost" as const }, { label: "Skip this", is: "skip" as const }, { label: "Keep going", main: true, is: "go" as const },
+  ];
+  return all[await choose(scope, all, { lowest: all.length - 1 })].is;
 }
 const speeds = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
 async function pickSpeed(scope: Scope, speed: number): Promise<number> {
   stage.clear();
   stage.say("How fast?", "100% is the full speed of the song.", "How fast? Low keys are slow, high keys are fast.");
   const all = [...new Set([...speeds, speed])].sort((a, b) => a - b), near = all.indexOf(speed);
-  return all[await stage.choose(scope, all.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === near })), { calm: true, lowest: near })];
+  return all[await choose(scope, all.map((one, at) => ({ label: `${Math.round(one * 100)}%`, main: at === near })), { calm: true, lowest: near })];
 }
 
 /** Steps where you play until something is done. These end with a sound. Playing with the beat has its own. */
@@ -109,9 +116,11 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   const paused = progress.paused[lesson.id];
   const before = at > 0 && paused && new Date(paused).toLocaleDateString("sv") !== today() ? lastTime(steps, at) : null;
   if (before) { extra = [before]; at--; }
-  const keep = () => { progress.open[lesson.id] = at; if (!free) progress.shaky[lesson.id] = [...shaky]; progress.paused[lesson.id] = Date.now(); save(); };
+  /** Whole minutes count at once, so that stopping in the middle loses none. */
+  let since = Date.now();
+  const time = () => { const minutes = Math.floor((Date.now() - since) / 60_000); if (minutes > 0) { progress.minutes += Math.min(15, minutes); since = minutes > 15 ? Date.now() : since + minutes * 60_000; } };
+  const keep = () => { time(); progress.open[lesson.id] = at; if (!free) progress.shaky[lesson.id] = [...shaky]; progress.paused[lesson.id] = Date.now(); save(); };
   let resume: Step | null = null;
-  let rested = began;
   /** How often you were lost in each step. */
   const confused = new Map<number, number>();
   const tally = { all: 0, well: 0 };
@@ -133,8 +142,8 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       rested = Date.now();
       stage.onMenu = null;
       stage.clear();
-      stage.say("A good place to stop", "You remember more if you practice a little on several days. But keep going if you like.", "A good place to stop. Low keys: go on. High keys: stop for today.");
-      if (await stage.choose(scope, [{ label: "Keep going", main: true }, { label: "Stop for today" }], { calm: true }) === 1) { did("new"); return "left"; }
+      stage.say("A good place to stop", "You remember more if you practice a little on several days. But keep going if you like.", "A good place to stop. Press low to stop, or high to go on.");
+      if (await choose(scope, [{ label: "Stop for today" }, { label: "Keep going", main: true }], { calm: true }) === 0) { did("new"); return "left"; }
     }
     if (!extra.length && !resume && at > 0 && (Date.now() - rested > LONG || (fresh.tired && Date.now() - rested > LONG / 3))) {
       const tired = fresh.tired;
@@ -142,8 +151,8 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       fresh.rest();
       stage.onMenu = null;
       stage.clear();
-      stage.say(tired ? "Getting tired?" : "Time for a break?", tired ? "You're missing notes that you usually get right. A break helps more now than playing on." : "Let your arms hang for a moment. If anything hurts, stop for today. OddKeys remembers where you are.", `${tired ? "Getting tired?" : "Time for a break?"} Low keys: stop. High keys: go on.`);
-      if (await stage.choose(scope, [{ label: "Stop here" }, { label: "Keep going", main: true }], { calm: true }) === 0) { if (free) delete progress.open[lesson.id]; return "left"; }
+      stage.say(tired ? "Getting tired?" : "Time for a break?", tired ? "You're missing notes that you usually get right. A break helps more now than playing on." : `Let your arms hang for a moment. If anything hurts, stop for today.${free ? "" : " OddKeys remembers where you are."}`, `${tired ? "Getting tired?" : "Time for a break?"} Low keys: stop. High keys: go on.`);
+      if (await choose(scope, [{ label: "Stop here" }, { label: "Keep going", main: true }], { calm: true }) === 0) { if (free) delete progress.open[lesson.id]; return "left"; }
     }
     // After a pause only the rest is played, but the next round is the whole part again.
     const step: Step = extra[0] ?? steps[at];
@@ -189,7 +198,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
       stage.onMenu = stage.onLost = null;
       const bar = stage.bar;
       const paced = !over && rest.do === "beat" && !rest.anyKey;
-      const chosen = lost ? "lost" : await menu(scope, paced ? went.speed : 0);
+      const chosen = lost ? "lost" : await menu(scope, paced ? went.speed : 0, !over && rest.do === "beat");
       if (chosen === "speed" && rest.do === "beat") {
         const speed = await pickSpeed(scope, went.speed);
         // The next songs may start faster, too.
@@ -207,7 +216,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
         const often = (confused.get(at) ?? 0) + 1;
         confused.set(at, often);
         const root = often > 1 ? rootOf(step, lesson) : null;
-        const go = root ? await goBack(scope, root) : "help";
+        const go = root ? await goBack(scope, root, free) : "help";
         if (go === "there") { if (free) delete progress.open[lesson.id]; else keep(); return { lesson: root!.id }; }
         const help = helpFor(step, went.asked, bar, step.do === "beat" ? went.speed : 0);
         // Whoever has just seen the answer didn't remember it. So it doesn't count for this time, and comes back soon.
@@ -230,7 +239,10 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
         const [from, to]: [number, number] = rest.bars ?? [1, (rest.music as Score).bars.length];
         if (bar + 1 > from && bar + 1 <= to) resume = { ...rest, bars: [bar + 1, to] };
       }
-      if (!resume && !over && chosen === "go") resume = rest;
+      if (!resume && !over && chosen === "go") {
+        resume = rest.do === "ask" && rest.other ? { ...rest, ...(went.asked === "other" ? rest.other : {}), other: undefined } : rest;
+        goOn();
+      }
       keep();
     } finally { life.end(); stage.onLost = stage.onAgain = null; }
   }
@@ -250,7 +262,8 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   // Whoever plays it again and doesn't know it any more gets it back tomorrow, not later than before.
   progress.lessons[lesson.id] = { at: Date.now(), times: shaky.size ? 1 : again ? times : times + 1 };
   wentWell = !tally.all || tally.well / tally.all >= 0.5;
-  progress.minutes += Math.min(60, Math.max(1, Math.round((Date.now() - began) / 60000)));
+  time();
+  if (Date.now() - began < 60_000 || Date.now() - since >= 30_000) progress.minutes++;
   save();
   stage.onMenu = null;
   stage.pedalGoesOn = true;
@@ -268,6 +281,10 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
   if (lesson.id === "for-you" || lesson.id === "catch-up") {
     const more = lesson.id === "for-you";
     stage.say(more ? "You played something new" : "Caught up", more ? "The next one will be different, and it practices what went wrong in this one." : "You're ready for something new.");
+    if (!more && next) {
+      const which = await stage.choose(scope, [{ label: "Made for you" }, { label: "All lessons" }, { label: "Next lesson", about: next.title, main: true }], { calm: true });
+      return which === 1 ? "home" : { lesson: which ? next.id : "for-you" };
+    }
     const [here, there] = more ? [{ label: "All lessons" }, { label: "Another one", main: true }] : [{ label: "Made for you" }, { label: "All lessons", main: true }];
     const which = await stage.choose(scope, [here, there], { calm: true });
     return (which === 1) === more ? { lesson: "for-you" } : "home";
@@ -289,10 +306,10 @@ function rootOf(step: Step, lesson: Lesson): Lesson | null {
   return same ?? (last && last.id !== "on-your-own" ? last : null);
 }
 /** Lost twice in one place: maybe something from before is missing. */
-async function goBack(scope: Scope, { title }: Lesson): Promise<"there" | "help"> {
+async function goBack(scope: Scope, { title }: Lesson, free: boolean): Promise<"there" | "help"> {
   stage.clear();
-  stage.say("Something from before may help", `${title} comes before this. Play it again, then come back. OddKeys saves your place here.`, `${title} comes before this, and may help. Low keys: explain it again. High keys: play that lesson.`);
-  return await stage.choose(scope, [{ label: "Explain it again" }, { label: "Play that lesson", about: title, main: true }], { calm: true }) === 1 ? "there" : "help";
+  stage.say("Something from before may help", `${title} comes before this. Play it again, then come back.${free ? "" : " OddKeys saves your place here."}`, `${title} comes before this, and may help. Press low to hear this again, or high to play that lesson.`);
+  return await choose(scope, [{ label: "Explain it again" }, { label: "Play that lesson", about: title, main: true }], { calm: true }) === 1 ? "there" : "help";
 }
 
 /** The next lesson builds on this one, so it waits until this one is sure. You can repeat it as often as you like, and nobody sends you away. */

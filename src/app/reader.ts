@@ -38,7 +38,7 @@ export const drills: Record<Kind, Drill> = {
       const only = left(score) ? "l" : right(score) ? "r" : "b";
       stage.say(title, line ? `${where} Take your time.` : `${where} Look at it first, then press any key.`, brief ? (line ? "" : look) : undefined);
       stage.menuKey(true);
-      const part = { score, hands: only, view: "sheet", fingers: false } as const;
+      const part = { score, hands: only, view: "read", fingers: false } as const;
       if (line) { const outcome = await waitMode(life, { ...part, help: "stuck", plain: true }); return outcome.share >= 0.99 && !outcome.hints; }
       stage.show("sheet");
       stage.sheet.draw(score, { hands: only, fingers: false });
@@ -69,7 +69,7 @@ export const drills: Record<Kind, Drill> = {
       stage.sheet.still();
       await stage.choose(life, [{ label: "Start", main: true }], { hidden: true });
       stage.menuKey(true);
-      const outcome = await beatMode(life, { score, hands: "r", view: "sheet", fingers: false, anyKey: true, speed: 1 });
+      const outcome = await beatMode(life, { score, hands: "r", view: "read", fingers: false, anyKey: true, speed: 1 });
       return outcome.empty ? null : isGood(outcome);
     },
   },
@@ -96,7 +96,7 @@ export async function drill(scope: Scope, kind: Kind, again = false): Promise<vo
       try {
         stage.clear();
         const well = await one(life, level, `Level ${level}: ${levels[level - 1].about}`, i > 0 && level === before);
-        if (well === null) { stage.clear(); stage.say(input.cut ? "Your piano is disconnected" : "I didn't hear anything", input.cut ? "Check that it is on and connected. Then go on." : "Check that the piano is on. Then go on."); if (await stage.choose(life, [{ label: "Stop" }, { label: "Go on", main: true }], { calm: true }) === 0) return; i--; continue; }
+        if (well === null) { stage.clear(); stage.say(input.deaf ? "The microphone stopped" : input.cut ? "Your piano is disconnected" : "I didn't hear anything", input.deaf ? "Turn it on again at the top of the screen. Then go on." : input.cut ? "Check that it is on and connected. Then go on." : "Check that the piano is on. Then go on."); if (await stage.choose(life, [{ label: "Stop" }, { label: "Go on", main: true }], { calm: true }) === 0) return; i--; continue; }
         if (well) good++;
         progress[kind] = moveOn(progress[kind], well, open, levels[level - 1].sure);
         save();

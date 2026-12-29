@@ -3,13 +3,12 @@ import { place } from "./hands.ts";
 import { handAt, moveTo } from "./hand.ts";
 import { placeText, saw } from "./place.ts";
 import { untilRight } from "./steps.ts";
-import { named } from "./fix.ts";
 import { did } from "./goals.ts";
 import { input } from "./input.ts";
 import { climb, goals, kept, nextPart, partsOf, planOf, replan, sizes, starts, tasksOf, type Climb, type Kept, type Plan } from "./lead.ts";
 import { beatMode, waitMode } from "./practice.ts";
 import { isGood } from "./result.ts";
-import { letterOf, namesIn, pick, pretty, type Hand, type Score } from "./score.ts";
+import { letterOf, named, namesIn, pick, pretty, type Hand, type Score } from "./score.ts";
 import { Stop, type Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
@@ -48,7 +47,7 @@ async function showFingers(life: Scope, score: Score, side: Hand, from: number, 
   stage.menuKey(true);
   const first = way[0];
   stage.say(side === "r" ? "Suggested fingers, right hand" : "Suggested fingers, left hand", `${placeText([{ side, fingers: first.fingers, first: [first.finger], key: first.midi }], names)} This is only a suggestion. Use another finger if it feels better.`, side === "r" ? "Suggested fingers, right hand." : "Suggested fingers, left hand.");
-  stage.zoom([...new Set(way.flatMap(({ midi, fingers }) => [midi, ...fingers]))].filter((midi): midi is number => midi !== null && midi >= 21 && midi <= 108), flat, undefined, true);
+  stage.zoom([...new Set(way.flatMap(({ midi, fingers }) => [midi, ...fingers]))].filter((midi): midi is number => midi !== null && midi >= 21 && midi <= 108), names, undefined, true);
   for (const [i, one] of way.entries()) {
     const before = way[i - 1], moves = !!before && String(before.fingers) !== String(one.fingers);
     stage.count(i, way.length);
@@ -94,7 +93,7 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
   };
   const later = "OddKeys remembers where you are in this song.";
   /** Goes on with other bars. False when there are none left. */
-  const next = () => { const at = nextPart(state.known, state.at); if (at === null) return false; go(at); run = null; return true; };
+  const next = () => { const at = nextPart(state.known, state.at); if (at === null || at === state.at) return false; go(at); run = null; return true; };
 
   /** Everything about the way to learn is yours to choose. The main button just starts. Returns false for back to the song. */
   const setUp = async () => {
@@ -137,7 +136,7 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
         if (picked === 5) { begin = parts[(state.at + 1) % parts.length][0]; redraw(); continue; }
         plan = picked === 4 ? { ...plan, fingers: !plan.fingers } : planOf(picked === 0 ? { ...plan, size: after(sizes.filter((size) => size <= score.bars.length), plan.size) } : picked === 1 ? { ...plan, hands: sides.length < 2 ? plan.hands : after(["each", "b", "r", "l"] as const, plan.hands) } : picked === 2 ? { ...plan, start: after(starts.filter((one) => one <= plan.goal), plan.start) } : { ...plan, goal: after(goals, plan.goal) });
         redraw();
-      } catch (error) { if (!(error instanceof Stop) || outer.ended || !left) throw error; if (going) { ({ plan } = old); begin = null; redraw(); } else keep(); return false; }
+      } catch (error) { if (!(error instanceof Stop) || outer.ended || !left) throw error; ({ plan } = old); begin = null; redraw(); return false; }
       finally { life.end(); stage.onMenu = null; }
     }
   };
@@ -181,7 +180,7 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
       await life.wait(900);
       return well;
     });
-    if (good === "empty") return input.waiting ? "The connection to your piano was lost. OddKeys is looking for it." : `Nobody played, so it stopped. ${later}`;
+    if (good === "empty") return input.deaf || input.waiting ? input.why : input.cut ? "The connection to your piano was lost. Check the cable." : `Nobody played, so it stopped. ${later}`;
     if (good === null) {
       const ways = [[0, "Stop"], ...(state.at ? [[1, "Bars before"]] : []), ...(parts.length > 1 ? [[2, "Next bars"]] : []), [3, "Skip this step"], [4, "Change the plan"], [5, "Keep going"]] as [number, string][];
       const [label] = ways[await ask("Paused", later, ways.map(([, name]) => name), ways.length - 1)];
@@ -204,6 +203,12 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
       keep();
       if (run.tries >= ENOUGH) {
         run.tries = 0;
+        const other = nextPart(state.known, state.at);
+        if (other === null || other === state.at) {
+          if (await ask("Time for a break?", "These bars are hard. A break helps more now than another try.", ["Stop for today", "Keep going"], 0) === 0) return later;
+          run = null;
+          continue;
+        }
         const picked = await ask("A good place to change", `${name} can rest now. Your hands go on learning in between, and these bars come back.`, ["Stop for today", "Keep going", "Next bars"], 2);
         if (picked === 0) return later;
         if (picked === 2 && !next()) run = null;

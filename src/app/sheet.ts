@@ -184,7 +184,8 @@ export class Sheet {
         });
         const first = score.notes[sign.notes[0]];
         const begins = first.start === sign.start;
-        if ((look.names === "first" ? !named : look.names) && begins && (named = true)) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, sign.hand === "r" ? (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3 : (40 - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3) + (look.fingers && sign.hand === "l" && sign.voice !== 1 ? Math.max(0, sign.notes.filter((id) => score.notes[id].finger).length - 1) * 12 : 0), text: sign.names.map(pretty).join(" "), kind: "name" });
+        let letter: (typeof texts)[number] | undefined, below = 0;
+        if ((look.names === "first" ? !named : look.names) && begins && (named = true)) texts.push(letter = { x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, sign.hand === "r" ? (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3 : (40 - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3) + (look.fingers && sign.hand === "l" && sign.voice !== 1 ? Math.max(0, sign.notes.filter((id) => score.notes[id].finger).length - 1) * 12 : 0), text: sign.names.map(pretty).join(" "), kind: "name" });
         if (look.fingers && begins) {
           const place = (id: number) => { const { midi, finger } = score.notes[id]; return finger ? Math.round((Math.floor(midi / 12) * 7 + [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6][midi % 12] - (sign.hand === "r" ? finger : -finger)) * 2) / 2 : null; };
           const here = sign.notes.length === 1 ? place(sign.notes[0]) : null;
@@ -204,9 +205,12 @@ export class Sheet {
               const heads = note.getYs();
               const center = (Math.min(...heads) + Math.max(...heads)) / 2 + 4 + ((fingers.length - 1) * 11) / 2;
               fingers.forEach((finger, i) => texts.push({ x: note.getNoteHeadBeginX() - 9, y: center - i * 11, text: String(finger), kind: "finger" }));
-            } else [...fingers].reverse().forEach((finger, i) => texts.push({ x: middle, y: up ? y - (fingers.length - 1 - i) * 12 : y + i * 12, text: String(finger), kind: "finger" }));
+            } else if (!up) below = y + (fingers.length - 1) * 12;
+            if (!beside) [...fingers].reverse().forEach((finger, i) => texts.push({ x: middle, y: up ? y - (fingers.length - 1 - i) * 12 : y + i * 12, text: String(finger), kind: "finger" }));
           }
         }
+        // Never over a beam, a stem, or the number of a finger.
+        if (letter) letter.y = Math.max(letter.y, box.getY() + box.getH() + 16, below ? below + 16 : 0);
       }
       // A rest for the whole bar only says where to look when nothing else starts there.
       for (const rest of rests) if (!this.stops.some((stop) => stop.at === rest.at)) this.stops.push(rest);
