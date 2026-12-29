@@ -489,8 +489,17 @@ const checks: Record<string, () => Promise<void>> = {
     assert.equal(await page.evaluate(() => (window as any).oddkeys.settings.band), false);
   },
   async "learn mode goes from bar to bar until full speed, and remembers where it stopped"() {
-    const page = await start("#song/ode");
+    const page = await start("#song/ode", { welcomed: true, places: true });
     await page.locator(".zone", { hasText: "Learn" }).click();
+    // First comes which finger goes on which key.
+    await title(page, "Right hand fingers");
+    assert.equal(await page.locator(".big-key.lit").count(), 1);
+    assert.match(await page.locator(".big-key.lit").textContent() ?? "", /[1-5]/);
+    for (let i = 0; i < 20 && !/No beat/.test(await page.locator(".text").textContent() ?? ""); i++) {
+      const keys: number[] = await page.evaluate(() => (window as any).oddkeys.stage.wants.keys ?? []);
+      if (keys[0]) await press(page, keys[0]);
+      await page.waitForTimeout(250);
+    }
     await page.waitForFunction(() => /No beat/.test(document.querySelector(".text")?.textContent ?? ""));
     // The lowest key asks what to do, and doesn't lose the place.
     await press(page, 21);

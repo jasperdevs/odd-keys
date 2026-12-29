@@ -1,5 +1,6 @@
 /** Opens a MIDI file, so that any song can be practiced. It knows which keys and when, but not how to write it down, so there is no sheet music. */
 import { letterOf, midiOf, nameOf, read, type SongText, type Bar, type Hand, type Note, type Score } from "./score.ts";
+import { fingersFor } from "./fingering.ts";
 import { whichHand } from "./split.ts";
 
 export type Saved = { id: string; title: string; time: [number, number]; bpm: number; notes: [number, number, number, 0 | 1][]; /** The page, if the file had one. */ page?: SongText };
@@ -73,8 +74,14 @@ export function openMidi(data: ArrayBuffer, title: string): Saved {
   return { id: `file-${title}`, title, time: signature, bpm: Math.max(20, Math.min(300, bpm || 100)), notes: notes.map(([start, ticks, midi, hand]) => [start - skip, ticks, midi, hand]) };
 }
 
+/** A song without any fingers gets the ones that are easiest for the hand. */
+function withFingers(score: Score): Score {
+  if (score.notes.some(({ finger }) => finger)) return score;
+  for (const side of ["r", "l"] as const) { const own = score.notes.filter(({ hand }) => hand === side); fingersFor(own, side).forEach((finger, i) => { if (finger) own[i].finger = finger; }); }
+  return { ...score, guessed: true };
+}
 export function scoreOf(saved: Saved): Score {
-  if (saved.page) try { return read(saved.page); } catch { /* the notes are still there */ }
+  if (saved.page) try { return withFingers(read(saved.page)); } catch { /* the notes are still there */ }
   const full = (saved.time[0] * 192) / saved.time[1];
   const end = saved.notes.reduce((last, [start, ticks]) => Math.max(last, start + ticks), 0);
   const bars: Bar[] = Array.from({ length: Math.max(1, Math.ceil(end / full - 0.02)) }, (_, i) => ({ start: i * full, ticks: full, signs: [], chords: [] }));
@@ -82,6 +89,6 @@ export function scoreOf(saved: Saved): Score {
   let beat = -99;
   const together = [...saved.notes].sort((a, b) => a[0] - b[0]).map(([start, ...others]): Saved["notes"][number] => { if (start - beat > 5) beat = start; return [beat, ...others]; });
   const notes: Note[] = together.map(([start, ticks, midi, hand], id) => ({ id, midi, name: nameOf(midi), hand: (hand ? "l" : "r") as Hand, bar: Math.min(bars.length - 1, Math.floor(start / full)), start, ticks }));
-  return { id: saved.id, title: saved.title, by: "Your file", key: "C", time: saved.time, bpm: saved.bpm, pickup: false, pedal: false, bars, notes, ticks: bars.length * full, written: false };
+  return withFingers({ id: saved.id, title: saved.title, by: "Your file", key: "C", time: saved.time, bpm: saved.bpm, pickup: false, pedal: false, bars, notes, ticks: bars.length * full, written: false });
 }
 export { letterOf, midiOf };

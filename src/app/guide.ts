@@ -1,16 +1,19 @@
 /** Learn mode: takes you through a whole song, a few bars at a time, until you can play them at full speed. Your hands stay on the piano. */
 import { place } from "./hands.ts";
+import { handAt, moveTo } from "./hand.ts";
+import { placeText, saw } from "./place.ts";
+import { untilRight } from "./steps.ts";
 import { named } from "./fix.ts";
 import { did } from "./goals.ts";
 import { input } from "./input.ts";
 import { climb, kept, nextPart, partsOf, tasksOf, type Climb, type Kept } from "./lead.ts";
 import { beatMode, waitMode } from "./practice.ts";
 import { isGood } from "./result.ts";
-import type { Score } from "./score.ts";
+import { letterOf, pick, pretty, type Hand, type Score } from "./score.ts";
 import { Stop, type Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
-import { save } from "./store.ts";
+import { save, settings } from "./store.ts";
 import { voice } from "./voice.ts";
 import { party } from "./xp.ts";
 
@@ -22,6 +25,37 @@ const called = { r: "Right hand", l: "Left hand", b: "Both hands" };
 /** So often without getting faster, and other bars help more. */
 const ENOUGH = 8;
 
+/** More keys than this and the first ones are forgotten again. */
+const MOST = 14;
+/** The way of one hand through these bars: every key once for each place where the hand lies, with its finger. */
+export function wayOf(score: Score, side: Hand, from: number, to: number) {
+  const notes = pick(score, side, from, to).filter(({ finger }) => finger && finger < 6), hands = handAt(notes, side), seen = new Set<string>();
+  return notes.map(({ midi, finger }, i) => ({ midi, finger: finger!, hand: side, fingers: hands[i] }))
+    .filter(({ midi, finger, fingers }) => { const what = `${midi} ${finger} ${fingers}`; return !seen.has(what) && !!seen.add(what); }).slice(0, MOST);
+}
+/** Which finger goes on which key, one after the other and without a beat, before these bars are played. */
+async function showFingers(life: Scope, score: Score, side: Hand, from: number, to: number) {
+  const way = wayOf(score, side, from, to);
+  if (!settings.places || !way.length) return;
+  const flat = score.notes.some(({ name }) => /[A-G]b/.test(name)), name = (midi: number) => pretty(letterOf(midi, flat));
+  stage.clear();
+  stage.menuKey(true);
+  const first = way[0];
+  stage.say(side === "r" ? "Right hand fingers" : "Left hand fingers", `${placeText([{ side, fingers: first.fingers, first: [first.finger], key: first.midi }], flat)} ${score.guessed ? "These fingers are a suggestion. Another one is fine if it feels better." : "The number on the key is your finger."}`, side === "r" ? "Right hand fingers." : "Left hand fingers.");
+  stage.zoom([...new Set(way.flatMap(({ midi, fingers }) => [midi, ...fingers]))].filter((midi): midi is number => midi !== null && midi >= 21 && midi <= 108), flat, undefined, true);
+  for (const [i, one] of way.entries()) {
+    const before = way[i - 1], moves = !!before && String(before.fingers) !== String(one.fingers);
+    stage.count(i, way.length);
+    stage.closeup.hold(one.fingers, side, [one.finger]);
+    if (moves) stage.tell(moveTo(before, one, side, name(one.midi)));
+    await untilRight(life, { ok: (midi) => midi === one.midi, light: () => [one], robot: [one.midi], near: [one.midi], help: true, flat, aloud: `${name(one.midi)}, finger ${one.finger}` });
+    stage.tell("");
+  }
+  stage.count(way.length, way.length);
+  saw([{ side, fingers: way.at(-1)!.fingers, first: [], key: 0 }]);
+  await life.wait(350);
+}
+
 /** Returns what to say in the room afterwards. */
 export async function learnSong(outer: Scope, score: Score, progress: (at: number, all: number) => void): Promise<string> {
   const parts = partsOf(score);
@@ -31,6 +65,8 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
   const go = (at: number) => { Object.assign(state, { at, task: 0, speed: 0 }); keep(); };
   let run: Climb | null = null;
   let menu = false;
+  /** The hands that have seen their fingers for a part today. */
+  const shown = new Set<string>();
   /** One turn, that the lowest key can end. */
   const turn = async <T>(what: (life: Scope) => Promise<T>): Promise<T | null> => {
     const life = outer.child();
@@ -60,9 +96,18 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
     if (!calm) run ??= { speed: Math.min(task.goal, Math.max(task.start, state.speed)), row: 0, tries: 0 };
     const speed = run?.speed ?? 1, percent = `${Math.round(speed * 100)}%`;
     const good = await turn(async (life) => {
+      let fresh = false;
+      if (!task.join) for (const side of ["r", "l"] as const) {
+        const what = `${state.at} ${side}`;
+        if (task.hands !== "b" && task.hands !== side || shown.has(what)) continue;
+        await showFingers(life, score, side, task.from, task.to);
+        shown.add(what);
+        fresh = settings.places;
+      }
       stage.clear();
       stage.menuKey(true);
-      if (await place(life, score, task.hands, task.from, task.to)) { stage.clear(); stage.menuKey(true); }
+      // Right after the fingers nobody has to see the hand once more.
+      if (!fresh && await place(life, score, task.hands, task.from, task.to)) { stage.clear(); stage.menuKey(true); }
       const part = { score, hands: task.hands, from: task.from, to: task.to, fingers: true, noCount: true, view: "sheet" as const };
       const what = calm ? `${called[task.hands]}. No beat, OddKeys waits for you.` : `${called[task.hands]}, ${percent}. ${speed >= task.goal ? task.goal < 1 ? "Then comes the next step." : "Play it well twice." : "It gets faster when it goes well."}`;
       stage.say(name, task.join ? `Now with the bars before. ${what}` : what, `${task.join ? "With the bars before. " : ""}${called[task.hands]}${calm ? "." : `, ${percent}.`}`);

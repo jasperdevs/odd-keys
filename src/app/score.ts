@@ -96,6 +96,8 @@ export interface Bar { loud?: Loud; /** It grows or fades. */ swell?: "<" | ">";
 }
 
 export interface Score {
+  /** The song came without fingers, and OddKeys worked them out. */
+  guessed?: boolean;
   id: string;
   title: string;
   by: string;

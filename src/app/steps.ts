@@ -111,7 +111,7 @@ async function breathe(scope: Scope, well: boolean) {
 }
 
 /** Waits until exactly the right thing was pressed. The first mistake only sounds wrong, the second is told, and after the third the answer lights up. The same when nothing happens for a while. */
-async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean; light: () => (Light | number)[]; robot: number[]; near: number[]; help?: boolean; flat?: boolean; /** What to press, said out loud. Left out when finding it is the exercise. */ aloud?: string; /** For playing by ear: plays it again. Then a wrong key says which way to go. */ again?: () => void }): Promise<boolean> {
+export async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean; light: () => (Light | number)[]; robot: number[]; near: number[]; help?: boolean; flat?: boolean; /** What to press, said out loud. Left out when finding it is the exercise. */ aloud?: string; /** For playing by ear: plays it again. Then a wrong key says which way to go. */ again?: () => void }): Promise<boolean> {
   const life = scope.child();
   // The lowest key only opens the menu when it isn't asked for itself.
   stage.menuKey(!wanted.ok(settings.low));
