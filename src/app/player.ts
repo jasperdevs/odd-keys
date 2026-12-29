@@ -58,7 +58,13 @@ export async function menu(scope: Scope, speed = 0): Promise<"go" | "again" | "b
     ...(speed ? [{ label: "Speed", about: `${Math.round(speed * 100)}%`, is: "speed" as const }] : []),
     { label: "I'm lost", about: "Explain it", is: "lost" as const }, { label: "Skip this", is: "skip" as const }, { label: "Keep going", main: true, is: "go" as const },
   ];
-  return all[await stage.choose(scope, all, { lowest: all.length - 1 })].is;
+  // Escape here goes on, like the lowest key, and doesn't leave the lesson.
+  const life = scope.child(), before = stage.onMenu;
+  let on = false;
+  stage.onMenu = () => { on = true; life.end(); };
+  try { return all[await stage.choose(life, all, { lowest: all.length - 1 })].is; }
+  catch (error) { if (!(error instanceof Stop) || scope.ended || !on) throw error; return "go"; }
+  finally { life.end(); stage.onMenu = before; }
 }
 const speeds = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
 async function pickSpeed(scope: Scope, speed: number): Promise<number> {
@@ -266,7 +272,7 @@ export async function playLesson(lesson: Lesson, scope: Scope, top: Top): Promis
     const which = await stage.choose(scope, [here, there], { calm: true });
     return (which === 1) === more ? { lesson: "for-you" } : "home";
   }
-  const chosen = await stage.choose(scope, next && lesson.id !== "warm-up" ? [{ label: "Again" }, { label: "All lessons" }, { label: "Next lesson", about: next.title, main: true }] : [{ label: "Again" }, { label: "All lessons", main: true }], { calm: true });
+  const chosen = await stage.choose(scope, next ? [{ label: "Again" }, { label: "All lessons" }, { label: "Next lesson", about: next.title, main: true }] : [{ label: "Again" }, { label: "All lessons", main: true }], { calm: true });
   return chosen === 0 ? "again" : chosen === 2 && next ? { lesson: next.id } : "home";
 }
 
@@ -296,7 +302,7 @@ async function notYet(scope: Scope, lesson: Lesson, piece: boolean, steps: Step[
   // A song starts again where everything comes together, an exercise right before its check. Nobody has to do all of it again.
   const check = steps.findIndex((step) => "check" in step && step.check);
   const beat = steps.findLastIndex((step) => step.do === "beat");
-  const from = piece ? Math.max(0, steps.slice(0, beat < 0 ? steps.length : beat).findLastIndex((step) => step.do === "play")) : Math.max(0, check - 1);
+  const from = piece ? Math.max(0, steps.slice(0, beat < 0 ? steps.length : beat).findLastIndex((step) => step.do === "play")) : Math.max(0, steps.slice(0, check).findLastIndex((step) => !["say", "listen", "jam", "ask"].includes(step.do)));
   progress.open[lesson.id] = from;
   delete progress.shaky[lesson.id];
   progress.paused[lesson.id] = Date.now();
@@ -342,8 +348,8 @@ export function warmUp(): Lesson | null {
   // After a long break there are more than fit in one day. Then the newest ones come first, because they fade fastest.
   const back = varied(old.filter((lesson) => !lesson.song).sort((a, b) => progress.lessons[a.id].times - progress.lessons[b.id].times || progress.lessons[b.id].at - progress.lessons[a.id].at)
     .map((lesson) => ({ lesson, check: checkOf(stepsOf(lesson)) })).filter(({ check }) => check), effort().back - unsure.length);
-  for (const lesson of unsure) steps.push({ ...checkOf(stepsOf(lesson)), from: lesson.id, title: "Do you know this?", text: `You started after ${lesson.title}. This is a quick check, without help.` } as Step);
-  for (const { lesson, check } of back) steps.push({ ...check, from: lesson.id, title: "Still know it?", text: `From ${lesson.title}. Try it without help first.` } as Step);
+  for (const lesson of unsure) { const check = checkOf(stepsOf(lesson)); steps.push({ ...check, from: lesson.id, title: "Do you know this?", text: check?.do === "press" ? check.text : `You started after ${lesson.title}. This is a quick check, without help.` } as Step); }
+  for (const { lesson, check } of back) steps.push({ ...check, from: lesson.id, title: "Still know it?", text: check!.do === "press" ? check!.text : `You learned this in the lesson ${lesson.title}. Try it without help first.` } as Step);
   const weak = weakSkill();
   if (weak === "timing" && has("beat")) steps.push({ do: "beat", anyKey: true, speed: 1, view: has("whole-notes") ? "sheet" : "falling", music: { right: progress.lessons.eighths ? "C4q C4e C4 C4q C4|C4e C4 C4 C4 C4h|C4q C4 C4e C4 C4q|C4w" : "C4q C4 C4h|C4h C4q C4|C4q C4 C4 C4|C4w", bpm: 70 }, title: "First, only the beat", text: "Lately your notes were often early or late. Any key will do." });
   steps.push(...tailored(2));

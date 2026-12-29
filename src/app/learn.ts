@@ -18,22 +18,24 @@ export function learn(music: Score, { parts, speeds = [0.6, 0.8], intro }: { par
   const plays = (hand: Hand, [from, to]: [number, number]) => pick(music, hand, from - 1, to - 1).length > 0;
   const steps: Step[] = [{ do: "listen", title: music.title, text: intro ?? "Listen first, and watch where the notes are.", music, bars: [whole[0], Math.min(whole[1], whole[0] + 15)] }];
   // Many songs repeat a part. What the hands know already isn't taught again, only put together.
-  const known = new Set<string>();
-  const print = (hand: Hand, [from, to]: [number, number]) => hand + pick(music, hand, from - 1, to - 1).map((note) => `${note.midi}.${note.start - music.bars[from - 1].start}.${note.ticks}`).join();
+  const known: Record<Hands, string[][]> = { r: [], l: [], b: [] };
+  // A last bar that only stops earlier is known as well.
+  const prints = (hand: Hands, [from, to]: [number, number]) => Array.from({ length: to - from + 1 }, (_, i) => pick(music, hand, from + i - 1, from + i - 1).map((note) => `${note.hand}${note.midi}.${note.start - music.bars[from + i - 1].start}`));
+  const knows = (hand: Hands, bars: [number, number]) => prints(hand, bars).every((one) => known[hand].some((before) => one.every((note) => before.includes(note)) && !(before.length && !one.length)));
   for (const [i, bars] of sections.entries()) {
-    const old = { r: known.has(print("r", bars)), l: known.has(print("l", bars)) };
-    known.add(print("r", bars)).add(print("l", bars));
+    const old = { r: knows("r", bars), l: knows("l", bars), b: knows("b", bars) };
+    for (const hand of ["r", "l", "b"] as const) known[hand].push(...prints(hand, bars));
     const named = sections.length > 1 ? `Part ${i + 1} of ${sections.length}` : "Slowly";
     if (all === "b") {
       steps.push(
         ...(plays("r", bars) && !old.r ? [{ do: "play", once: sections.length > 1, title: `${named}: right hand`, text: "Take your time. OddKeys waits for each note.", music, hands: "r", bars, view: "sheet" } as Step] : []),
         ...(plays("l", bars) && !old.l ? [{ do: "play", once: sections.length > 1, title: `${named}: left hand`, text: plays("r", bars) ? "The same bars, now with your left hand." : "Only the left hand plays here.", music, hands: "l", bars, view: "sheet" } as Step] : []),
-        ...(plays("r", bars) && plays("l", bars) ? [{ do: "play", title: `${named}: both hands`, once: old.r && old.l, text: old.r && old.l ? "You've already learned these bars." : "When notes are right above each other, press them together.", music, bars, view: "sheet" } as Step] : []),
+        ...(plays("r", bars) && plays("l", bars) ? [{ do: "play", title: `${named}: both hands`, once: old.b, text: old.b ? "You've already learned these bars." : "When notes are right above each other, press them together.", music, bars, view: "sheet" } as Step] : []),
         // The beat comes in small pieces: first one hand while OddKeys plays the other, then both.
-        ...(speeds.length && !(old.r && old.l) && plays("r", bars) && plays("l", bars) ? [
+        ...(speeds.length && !old.b && plays("r", bars) && plays("l", bars) ? [
           { do: "beat", title: `${named}: right hand with the beat`, text: "OddKeys plays the left hand for you.", music, hands: "r", bars, view: "sheet", speed: speeds[0], once: true },
           { do: "beat", title: `${named}: left hand with the beat`, text: "Now OddKeys plays the right hand.", music, hands: "l", bars, view: "sheet", speed: speeds[0], once: true },
-          ...(sections.length > 1 ? [          { do: "beat", title: `${named}: both with the beat`, text: "Play only these bars, slowly.", music, bars, view: "sheet", speed: speeds[0] }] : [])] as Step[] : []),
+          ...(sections.length > 1 ? [          { do: "beat", title: `${named}: both with the beat`, text: "Play only these bars.", music, bars, view: "sheet", speed: speeds[0] }] : [])] as Step[] : []),
       );
     } else steps.push({ do: "play", title: named, text: "Take your time. OddKeys waits for each note.", music, bars, view: "sheet" });
   }

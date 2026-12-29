@@ -31,7 +31,7 @@ export function helpFor(step: Step, asked: string | null = null, bar = 0, speed 
       const keys = (step.light ?? []).map((one) => (typeof one === "string" ? midiOf(one.split("/")[0]) : typeof one === "number" ? one : one.midi)).slice(0, 5);
       const flat = (step.light ?? []).some((one) => typeof one === "string" && /^[A-G]b/.test(one));
       if (keys.length) return [{ do: "press", ...small, keys: keys.map((midi) => nameOf(midi, flat)).join(" "), title: "Touch them first", text: "Press the keys that light up, one after the other." }, step];
-      return [{ do: "say", title: "There's nothing to play here", text: "Read it again as slowly as you like, then press any key." }, step];
+      return [{ do: "say", title: "There's nothing to play here", text: "The same text comes again now. Take your time." }, step];
     }
     case "press": {
       const all = words(step.keys), flat = /[A-G]b/.test(step.keys);

@@ -1,6 +1,6 @@
 /** The kinds of things a lesson is made of, and how each one runs. A step ends when it is done right, never by a mistake. */
-import { place } from "./hands.ts";
-import { saw } from "./place.ts";
+import { place, placeAt } from "./hands.ts";
+import { readingPlaces, saw } from "./place.ts";
 import { handAt, moveTo, type Fingers } from "./hand.ts";
 import { effort } from "./effort.ts";
 import { chordOf } from "./chords.ts";
@@ -18,7 +18,7 @@ import { count, levelOf } from "./rating.ts";
 import { fixBars } from "./fix.ts";
 import { pictureOf, type Picture } from "./pictures.ts";
 import { hardest, isGood, showResult } from "./result.ts";
-import { isBlack, letterOf, midiOf, nameOf, pick, pretty, read, type Hand, type Hands, type Score } from "./score.ts";
+import { isBlack, letterOf, midiOf, nameOf, namesIn, type Names, pick, pretty, read, type Hand, type Hands, type Score } from "./score.ts";
 import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { choicesAloud, stage } from "./stage.ts";
@@ -31,7 +31,10 @@ import { isNew, knew, progress, save, saveSettings, settings } from "./store.ts"
 export type Music = Score | { right?: string | string[]; left?: string | string[]; time?: [number, number]; key?: string; bpm?: number; chords?: string; pedal?: boolean; dynamics?: string; phrases?: string; marks?: Record<number, string[]>; order?: string };
 
 /** Low keys are always the first answer. Whoever knows that only hears the answers. */
-const answersAloud = (answers: string[]) => { const all = choicesAloud(answers); return !all || isNew() ? all : `${answers.slice(0, -1).join(", ")}, or ${answers.at(-1)}?`; };
+const answersAloud = (answers: string[]) => {
+  // Three rows of letters would run into each other.
+  if (answers.some((one) => one.includes(","))) return answers.map((one, i) => `${["First", "Second", "Third", "Fourth"][i]}: ${one}.`).join(" ");
+  const all = choicesAloud(answers); return !all || isNew() ? all : `${answers.slice(0, -1).join(", ")}, or ${answers.at(-1)}?`; };
 interface Said { title: string; text?: string; /** What the hands should do, said out loud the first time. */ heed?: string; /** Which time this is. */ round?: Round; /** Only a last look, so once is enough. */ once?: boolean; /** The question at the end of a lesson: do you know it now? The number says which try this is. */ check?: number; /** The lesson that this check is about, when it comes back on a later day. */ from?: string }
 /** Whether the step that just ended went well, without help. "instead" is the first wrong key. */
 export const went: { well: boolean; instead: number | null; /** Cards that were wrong or needed help. */ missed: string[]; /** What is asked right now: a note, a letter, a chord, or a key. */ asked: string | null; /** How fast the last piece with the beat really was. */ speed: number } = { well: true, instead: null, missed: [], asked: null, speed: 0 };
@@ -46,7 +49,7 @@ function deckOf(kind: string, pool: string[], step: { once?: boolean; check?: nu
   const sure = (item: string) => chance(mind, [kind], name(item));
   return new Deck(neediest(mind, pool.map(name), () => [kind]).map((item) => item.slice(kind.length + 1)).slice(0, step.once && !step.check ? Math.max(3, step.count) : undefined),
     // What is new has to go well as often as the lesson says. What you know for sure needs less.
-    (item) => { const needed = timesNeeded(mind, name(item), [kind]); return step.check ? 2 : step.once ? 1 : step.times && needed > 1 ? Math.max(step.times, needed) : step.times ? 2 : needed; },
+    (item) => { const needed = timesNeeded(mind, name(item), [kind]); return step.check ? (pool.length > 8 ? 1 : 2) : step.once ? 1 : step.times && needed > 1 ? Math.max(step.times, needed) : step.times ? 2 : needed; },
     step.check ? pool.length * 3 : step.once ? step.count + 2 : most, sure,
     (item) => twin(mind, name(item))?.slice(kind.length + 1) ?? null);
 }
@@ -100,7 +103,8 @@ export function musicOf(music: Music): Score {
   return read({ id: "lesson", title: "", by: "", bpm: music.bpm ?? 80, ...music });
 }
 
-const praise = ["Yes.", "Right.", "That's it.", "Got it."];
+// Not "Right.", because right is also a side of the piano.
+const praise = ["Yes.", "Correct.", "That's it.", "Got it."];
 let praised = 0;
 const yes = () => praise[praised++ % praise.length];
 
@@ -111,7 +115,7 @@ async function breathe(scope: Scope, well: boolean) {
 }
 
 /** Waits until exactly the right thing was pressed. The first mistake only sounds wrong, the second is told, and after the third the answer lights up. The same when nothing happens for a while. */
-export async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean; light: () => (Light | number)[]; robot: number[]; near: number[]; help?: boolean; flat?: boolean; /** What to press, said out loud. Left out when finding it is the exercise. */ aloud?: string; /** For playing by ear: plays it again. Then a wrong key says which way to go. */ again?: () => void }): Promise<boolean> {
+export async function untilRight(scope: Scope, wanted: { ok: (midi: number) => boolean; light: () => (Light | number)[]; robot: number[]; near: number[]; help?: boolean; flat?: Names; /** What to press, said out loud. Left out when finding it is the exercise. */ aloud?: string; /** For playing by ear: plays it again. Then a wrong key says which way to go. */ again?: () => void }): Promise<boolean> {
   const life = scope.child();
   // The lowest key only opens the menu when it isn't asked for itself.
   stage.menuKey(!wanted.ok(settings.low));
@@ -170,13 +174,21 @@ export type More = Step[] | void;
 
 /** The hand that played last. Who looks at the keys has to hear when it changes. */
 let lastHand: Hands | null = null;
+/** Which hand a step is for. Only steps where the hand is clear. */
+const handOf = (step: Step): Hands | null => (step.do === "lines" ? step.hand ?? "r" : step.do === "play" || step.do === "fix" || step.do === "beat" && !step.anyKey ? step.hands ?? handsOf(musicOf(step.music)) : null);
+/** Another hand than before is named first, unless the words say it already. */
+function handFirst(step: Exclude<Step, { do: "learn" }>, said: string): string {
+  const hand = handOf(step), name = hand === "l" ? "Left hand" : hand === "r" ? "Right hand" : "Both hands";
+  return !said || !hand || !lastHand || hand === lastHand || new RegExp(name, "i").test(`${said} ${step.title}`) ? said : `${name}. ${said}`;
+}
+const measured = () => !!touchOf && Date.now() - touchOf.at <= 600_000;
 /** What the teacher says at the start of a step. Explanations are read out, but during an exercise you look at your hands and only need the next key. */
 function aloud(step: Exclude<Step, { do: "learn" }>): string {
   const full = [step.title, step.text].filter(Boolean).map((one) => (/[.?!]$/.test(one!) ? one : `${one}.`)).join(" ");
   // From memory means from memory: the letters are said once at the start, and then only if you are stuck.
   const left = step.do !== "press" ? "" : step.hand === "l" && !/left hand/i.test(step.ask ?? "") ? "Left hand. " : step.hand === "r" && lastHand && lastHand !== "r" && !/right hand/i.test(step.ask ?? "") ? "Right hand. " : "";
   if (step.do === "press" && step.ask && (step.check || fromMemory(step))) return `${left}${step.ask}`;
-  if (step.do === "press" && fromMemory(step)) { const all = lettersOf(step.keys); return `${left}${step.title === "Before you go" ? "Before you go, from memory" : "From memory"}${all.length < 6 ? `: ${all.join(", ")}` : ""}.`; }
+  if (step.do === "press" && fromMemory(step)) { const all = lettersOf(step.keys); return `${left}${step.title === "Before you go" ? "Before you go, from memory" : "From memory"}${all.length < 9 ? `: ${all.join(", ")}` : ""}.`; }
   if (step.check) return step.check > 1 ? "Now the check again." : full;
   if (step.round) return step.do === "press" || step.do === "play" || step.do === "echo" ? "Again." : step.do === "find" && step.text?.includes("lights") ? "Again, without lights." : "Once more.";
   // The result before it already said what comes now, and then come the clicks.
@@ -186,18 +198,24 @@ function aloud(step: Exclude<Step, { do: "learn" }>): string {
     case "letters": return "";
     case "find": return step.group ? `Groups of ${step.group}.` : `Find ${step.count} ${step.letter}s.`;
     // Low keys are the first answer, high keys the last one.
-    case "ask": return `${full} ${answersAloud(step.answers)}`;
-    case "say": case "ends": case "listen": case "jam": case "touch": case "force": case "pedal": case "echo": case "lines": return full;
-    case "sort": return `${full} ${answersAloud(step.answers)}`;
-    default: return `${step.title}.`;
+    case "ask": return step.heed ?? `${full} ${answersAloud(step.answers)}`;
+    case "echo": return step.heed ?? full;
+    // First comes how you normally press, and only then what to do.
+    case "force": return measured() ? full : "";
+    case "say": return step.heed ?? full;
+    case "ends": case "listen": case "jam": case "touch": case "pedal": case "lines": return full;
+    case "sort": return /low key/.test(full) ? full : `${full} ${answersAloud(step.answers)}`;
+    default: return step.heed ?? `${step.title}.`;
   }
 }
 
 /** Every key that a finger lies on. */
 const onKeys = (hands: Fingers[]) => [...new Set(hands)].flat().filter((midi): midi is number => midi !== null && midi >= FIRST && midi <= LAST);
-const lettersOf = (keys: string) => words(keys).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), /[A-G]b/.test(keys))));
+const lettersOf = (keys: string) => words(keys).map((key) => pretty(key.split("/")[0]));
+/** The names that are written there, also C flat or E sharp for a white key. */
+const namesOf = (keys: string): Names => namesIn(words(keys).map((key) => { const [name] = key.split("/"); return { name, midi: midiOf(name) }; }), /[A-G]b/.test(keys));
 /** The letters stay for the second round and go for the third. */
-const fromMemory = (step: Extract<Step, { do: "press" }>) => !!step.dark && (!!step.once || (step.round?.at ?? 0) > 1);
+const fromMemory = (step: Extract<Step, { do: "press" }>) => !!step.dark && (!!step.once || (step.round?.at ?? 0) > 1 || !!step.ask && (!step.round || !!step.round.dark));
 
 /** How likely a step goes well without help, as far as the keys in it tell. */
 export function forecast(step: Step): number {
@@ -223,16 +241,18 @@ export async function run(given: Step, scope: Scope): Promise<More> {
   // A break before the first note must not go on from a bar of the step before.
   stage.bar = bars ? bars[0] - 1 : 0;
   // Reading at sight is about finding the place yourself.
+  let placed = false;
   if ((step.do === "play" || step.do === "beat" && !step.anyKey || step.do === "fix") && music && !step.check && !/yourself/i.test(step.text ?? "")) {
     const score = musicOf(music);
-    if (await place(scope, score, step.hands ?? handsOf(score), bars ? bars[0] - 1 : 0, bars ? bars[1] - 1 : score.bars.length - 1)) stage.clear();
+    if (await place(scope, score, step.hands ?? handsOf(score), bars ? bars[0] - 1 : 0, bars ? bars[1] - 1 : score.bars.length - 1)) { stage.clear(); placed = true; }
   }
+  if ((step.do === "lines" || step.do === "notes") && !step.check && await placeAt(scope, readingPlaces(words(step.pool), step.do === "lines" ? step.hand ?? "r" : undefined))) { stage.clear(); placed = true; }
   went.well = true;
   went.speed = 0;
   went.missed = [];
   went.asked = null;
   if (step.do === "learn") return learn(step.music, step);
-  stage.say(step.title, step.text, aloud(step));
+  stage.say(step.title, step.text, placed ? aloud(step) : handFirst(step, aloud(step)));
   if (step.do === "press") lastHand = step.split ? "b" : step.hand ?? lastHand;
   else if (step.do === "touch" || step.do === "lines") lastHand = step.hand ?? "r";
   else if (step.do === "play" || step.do === "fix" || step.do === "beat" && !step.anyKey) lastHand = step.hands ?? handsOf(musicOf(step.music));
@@ -274,20 +294,20 @@ export async function run(given: Step, scope: Scope): Promise<More> {
       if (!alone) two.forEach((fingers, i) => stage.closeup.hold(fingers, i ? "r" : "l"));
       if (alone) stage.bare();
       if (hands.length) for (const at of step.split ? [0, step.split] : [0]) { const side = lights[at].hand!; stage.closeup.hold(hands[at], side); saw([{ side, fingers: hands[lights.findLastIndex(({ hand }) => hand === side)], first: [], key: 0 }]); }
-      if (step.together) { await holdAll(scope, lights, step.dark); return; }
+      if (step.together) { await holdAll(scope, lights, step.dark, namesOf(step.keys)); return; }
       let missed = 0;
       for (const [i, light] of lights.entries()) {
         stage.count(i, lights.length);
         went.asked = parts[i].join("/");
         const moves = i > 0 && light.hand === lights[i - 1].hand && hands[i] !== hands[i - 1];
         if (hands.length) stage.closeup.hold(hands[i], light.hand);
-        if (moves && !step.dark) stage.tell(moveTo(lights[i - 1], light, light.hand!, pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))));
-        if (!await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: /[A-G]b/.test(step.keys), aloud: alone ? undefined : `${pretty(letterOf(light.midi, /[A-G]b/.test(step.keys)))}${(i === 0 || moves) && light.finger ? `, finger ${light.finger}` : ""}` })) missed++;
+        if (moves && !step.dark) stage.tell(moveTo(lights[i - 1], light, light.hand!, pretty(parts[i][0]), /under|over/.test(`${step.heed} ${step.text}`) || lights.length > 7 ? 5 : 2));
+        if (!await untilRight(scope, { ok: (midi) => midi === light.midi, light: () => [light], robot: [light.midi], near: [light.midi], help: !step.dark, flat: namesOf(step.keys), aloud: alone ? undefined : `${pretty(parts[i][0])}${(i === 0 || moves) && light.finger ? `, finger ${light.finger}` : ""}` })) missed++;
         // The next one must not stand beside the answer to the last one.
         stage.tell("");
       }
       // One slip in a long row is not a reason to do all of it again.
-      went.well = missed <= (lights.length >= 8 ? 1 : 0);
+      went.well = missed <= (lights.length >= 7 ? 1 : 0);
       stage.count(lights.length, lights.length);
       await scope.wait(350);
       return;
@@ -441,7 +461,7 @@ export async function run(given: Step, scope: Scope): Promise<More> {
         stage.keyboard.names("all", name.includes("b"));
         stage.zoom(keys, name.includes("b"), big);
         voice.next(name.replace("#", " sharp").replace(/^([A-G])b/, "$1 flat").replace(/maj7$/, " major 7").replace(/m(7?)$/, " minor $1").replace(/sus(\d)$/, " sus $1").trim());
-        const well = await holdChord(scope, pitches, lights, step.help && !shown.has(name));
+        const well = await holdChord(scope, pitches, lights, step.help && !shown.has(name), /b/.test(name));
         if (!step.help || shown.has(name)) notice(["chord", ["chord:l", 0.5], ["chord:r", 0.5]], well, { item: `chord:${name}` });
         shown.add(name);
         deck.answer(name, well);
@@ -572,14 +592,14 @@ export async function run(given: Step, scope: Scope): Promise<More> {
 }
 
 /** All of these keys at the same time. */
-async function holdAll(scope: Scope, lights: Light[], dark = false) {
+async function holdAll(scope: Scope, lights: Light[], dark = false, names: Names = false) {
   const keys = lights.map((light) => light.midi);
   const life = scope.child();
   let slips = settings.sounds ? 0 : 1;
   let whole = false;
   stage.menuKey(!keys.includes(settings.low));
   if (!dark) stage.light(lights);
-  voice.next(`${keys.map((key) => pretty(letterOf(key))).join(", ")}, together`);
+  voice.next(`${keys.map((key) => pretty(letterOf(key, names))).join(", ")}, together`);
   const timer = after(8000, () => { if (dark) went.well = false; stage.light(lights); });
   life.atEnd(() => clearTimeout(timer));
   stage.wants = { kind: "keys", keys, together: true };
@@ -587,7 +607,7 @@ async function holdAll(scope: Scope, lights: Light[], dark = false) {
     await life.promise<void>((done) => life.onDown(({ midi }) => {
       if (whole) return;
       if (keys.includes(midi)) stage.mark(midi, true);
-      else { went.well = false; stage.mark(midi, false); stage.tell(explain(midi, keys.filter((key) => !input.held.has(key))), "wrong", slips++ ? brief(midi, keys.filter((key) => !input.held.has(key)), true) : ""); if (slips > 2) stage.light(lights); }
+      else { went.well = false; stage.mark(midi, false); stage.tell(explain(midi, keys.filter((key) => !input.held.has(key)), names), "wrong", slips++ ? brief(midi, keys.filter((key) => !input.held.has(key)), true, names) : ""); if (slips > 2) stage.light(lights); }
       if (keys.every((key) => input.held.has(key))) { whole = true; done(); }
     }));
   } finally { life.end(); stage.wants = { kind: "nothing" }; }
@@ -596,7 +616,7 @@ async function holdAll(scope: Scope, lights: Light[], dark = false) {
 }
 
 /** A chord counts wherever it is played, in any order of its keys. */
-async function holdChord(scope: Scope, pitches: number[], lights: Light[], help = false): Promise<boolean> {
+async function holdChord(scope: Scope, pitches: number[], lights: Light[], help = false, flat = false): Promise<boolean> {
   const life = scope.child();
   const keys = lights.map(({ midi }) => midi);
   const light = () => stage.light(lights);
@@ -616,7 +636,7 @@ async function holdChord(scope: Scope, pitches: number[], lights: Light[], help 
   stage.wants = { kind: "keys", keys, together: true };
   try {
     await life.promise<void>((done) => { life.onDown(({ midi }) => {
-      if (!pitches.includes(midi % 12)) { stage.mark(midi, false); stage.tell(`${pretty(letterOf(midi))} isn't in this chord.`, "wrong", `Not ${pretty(letterOf(midi))}.`); if (++slips > 1) light(); }
+      if (!pitches.includes(midi % 12)) { stage.mark(midi, false); stage.tell(`${pretty(letterOf(midi, flat))} isn't in this chord.`, "wrong", `Not ${pretty(letterOf(midi, flat))}.`); if (++slips > 1) light(); }
       look(done);
     }); life.onUp(() => look(done)); });
   } finally { life.end(); stage.wants = { kind: "nothing" }; }
@@ -760,11 +780,12 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
       const problem = slips++ < 6 ? check(velocity) : "";
       // Two words are enough, except when it keeps happening.
       if (problem) { stage.tell(problem, "wrong", slips === 3 ? problem : `${problem.split(".")[0]}.`); return; }
+      voice.quiet();
       stage.mark(midi, true);
       done(velocity);
     })).finally(() => life.end());
   };
-  if (!touchOf || Date.now() - touchOf.at > 600_000) {
+  if (!measured()) {
   word.textContent = "Normal";
   voice.next("Press any key 5 times, as you normally do.");
   stage.tell("First, press any key 5 times, as you normally do.");
@@ -774,8 +795,10 @@ async function force(step: Extract<Step, { do: "force" }>, scope: Scope) {
   // Some keyboards send the same strength for every key. Then there is nothing to measure.
   const flat = input.held.size > 0 && input.velocities.size < 2 && usual.every((one) => one === middle);
   touchOf = { middle, flat, at: Date.now() };
+  stage.tell("");
+  voice.next(`${step.title}. ${step.text ?? ""}`);
   }
-  const { middle, flat } = touchOf;
+  const { middle, flat } = touchOf!;
   const soft = Math.max(0.12, middle * 0.72);
   const loud = Math.min(0.88, middle * 1.28);
   const names = { p: "Soft", f: "Loud", m: "In between" } as const;
@@ -853,7 +876,7 @@ async function pedal(step: Extract<Step, { do: "pedal" }>, scope: Scope) {
     const life = scope.child();
     return life.promise<void>((done) => { const look = () => { if (ok()) done(); }; life.onDown(look); life.onUp(look); life.onPedal(look); }).finally(() => life.end());
   };
-  let lifted = 0;
+  let lifted = 0, earlies = 0;
   scope.onPedal((down) => { if (!down) lifted = now(); });
   for (const [i, chord] of step.chords.entries()) {
     stage.count(i, step.chords.length);
@@ -864,9 +887,9 @@ async function pedal(step: Extract<Step, { do: "pedal" }>, scope: Scope) {
     await until(() => lights.every((key) => input.held.has(key)));
     // Up long before the new chord leaves a gap, and that is what most people do at first.
     const early = i > 0 && !input.pedalDown && now() - lifted > 300;
-    if (early) { went.well = false; stage.tell("The pedal came up too early. Play the new chord first, then lift your foot.", "wrong", ""); }
+    if (early) { earlies++; went.well = false; stage.tell("The pedal came up too early. Play the new chord first, then lift your foot.", "wrong", ""); }
     if (input.pedalDown) { cue("Pedal up"); await until(() => !input.pedalDown); }
-    cue("Pedal down", early ? "Too early. Play the chord first. Pedal down now." : undefined);
+    cue("Pedal down", early ? (earlies > 1 ? "Too early. Pedal down." : "Too early. Play the chord first. Pedal down now.") : undefined);
     await until(() => input.pedalDown);
     cue("Let go of the keys", "Let go.");
     stage.light([]);

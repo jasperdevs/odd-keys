@@ -41,7 +41,10 @@ export async function pickBars(outer: Scope, score: Score, hands: Hands, start: 
     for (let first = true; ; first = false) {
       stage.clear();
       draw(first && !any ? `${named(score, ...bars)}. The highest keys start.` : undefined);
-      const chosen = await stage.choose(life, [...(any ? [{ label: "All of it" }] : []), { label: "Earlier" }, { label: "Later" }, { label: "Shorter" }, { label: "Longer" }, { label: any ? "OK" : "Start", main: true }]) - (any ? 1 : 0);
+      const picked = await stage.choose(life, [...(any ? [{ label: "All of it" }] : []), { label: "Earlier" }, { label: "Later" }, { label: "Shorter" }, { label: "Longer" }, { label: any ? "OK" : "Start", main: true }]) - (any ? 1 : 0), typedNow = [from.value, to.value];
+      // What was typed counts, also when a piano key says OK and not the computer.
+      if (picked >= 0) for (const end of [0, 1] as const) if (Number(typedNow[end]) !== barName(score, bars[end])) { (end ? to : from).value = typedNow[end]; typed(end); }
+      const chosen = picked;
       if (chosen < 0) return [0, last];
       if (chosen === 4) return bars;
       const how = (["earlier", "later", "shorter", "longer"] as const)[chosen];
@@ -89,7 +92,9 @@ export async function fixBars(outer: Scope, { goal = 1, runs = 16, inLesson = fa
       if (outcome.empty) return null;
       const well = isGood(outcome);
       if (well) sound.done(); else sound.over();
-      stage.tell(well ? "Good." : outcome.hit < 0.8 ? "Again." : outcome.late > outcome.early ? "A bit late." : outcome.early > outcome.late ? "A bit early." : "Again.", well ? "good" : "");
+      const why = outcome.hit < 0.8 ? "Again." : outcome.late > outcome.early ? "A bit late." : outcome.early > outcome.late ? "A bit early." : "Again.";
+      stage.tell(well ? "Good." : why, well ? "good" : "");
+      if (!well) voice.next(why);
       await voice.ready();
       await life.wait(700);
       return well;

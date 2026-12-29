@@ -95,6 +95,27 @@ function paintPiano() {
 }
 input.on("change", paintPiano);
 paintPiano();
+/** While OddKeys waits for a key, a lost piano has to be heard, or nothing seems to happen. */
+let cut = input.cut;
+input.on("change", () => {
+  if (cut === input.cut) return;
+  cut = input.cut;
+  if (app.dataset.page !== "play" || !["keys", "choose"].includes(stage.wants.kind)) return;
+  if (cut) stage.tell("Your piano is disconnected. Check that it is on and connected.", "wrong", "Your piano is disconnected.");
+  else { stage.tell("Your piano is back."); voice.say("Your piano is back."); }
+});
+/** Whether to leave. The key for the menu is easy to hit by accident. */
+async function leaves(mine: Scope, goOn: string): Promise<boolean> {
+  const life = mine.child();
+  let on = false;
+  sound.quiet();
+  stage.clear();
+  stage.say("Paused", "Press any key under the button you want.", "Paused.");
+  stage.onMenu = () => { on = true; life.end(); };
+  try { return await stage.choose(life, [{ label: "Leave" }, { label: goOn, main: true }], { calm: true, lowest: 1 }) === 0; }
+  catch (error) { if (!(error instanceof Stop) || mine.ended || !on) throw error; return false; }
+  finally { life.end(); stage.onMenu = null; }
+}
 follow();
 window.addEventListener("storage", () => { follow(); paintVoice(); });
 
@@ -193,8 +214,8 @@ async function noteRush(mine: Scope) {
   let leave = false;
   while (!leave) {
     const life = mine.child();
-    stage.onMenu = () => { leave = true; life.end(); };
-    try { if (await rush(life) === "home") leave = true; } catch (error) { if (!(error instanceof Stop) || mine.ended) throw error; } finally { life.end(); }
+    stage.onMenu = () => life.end();
+    try { if (await rush(life) === "home") leave = true; } catch (error) { if (!(error instanceof Stop) || mine.ended) throw error; leave = await leaves(mine, "Play again"); } finally { life.end(); }
   }
   go("#course");
 }
@@ -203,8 +224,11 @@ async function endless(kind: Kind, mine: Scope) {
   if (!openIn(kind)) return go("#course");
   layout("play");
   top.name(drills[kind].title, "");
-  stage.onMenu = () => go("#course");
-  await drill(mine, kind);
+  for (let again = false; ; again = true) {
+    const life = mine.child();
+    stage.onMenu = () => life.end();
+    try { await drill(life, kind, again); break; } catch (error) { if (!(error instanceof Stop) || mine.ended) throw error; if (await leaves(mine, "Keep going")) break; } finally { life.end(); }
+  }
   go("#course");
 }
 
@@ -257,6 +281,7 @@ async function practice(id: string, mine: Scope) {
   const score = songs.find((song) => song.id === id)?.score ?? opened(id);
   if (!score) return go("#songs");
   layout("play");
+  try { localStorage.setItem("oddkeys.last", id); } catch { /* full */ }
   await room(score as Score, mine, top);
   go("#songs");
 }
@@ -366,7 +391,7 @@ async function course(mine: Scope) {
       openIn("reader") ? extra("#read", "Read new music", progress.reader.lines ? `You read at level ${progress.reader.level}. Every line is new.` : "Short lines that you've never seen before.", art.note()) : "",
       openIn("ear") ? extra("#ear", "Train your ear", progress.ear.lines ? `Level ${progress.ear.level}. Something new each time.` : "Hear a tune or a chord, and find it.", art.ear()) : "",
       openIn("rhythm") ? extra("#rhythm", "Train your rhythm", progress.rhythm.lines ? `Level ${progress.rhythm.level}. A new one each time.` : "New rhythms to read, on any one key.", art.beat()) : "",
-      ...(has("read-cg") || !learning() ? [extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note())] : []),
+      ...(has("read-cg") ? [extra("#rush", "Note Rush", progress.rush ? `Your best is ${progress.rush} notes in 90 seconds.` : "Read as many notes as you can in 90 seconds.", art.note())] : []),
       extra("#hands", "Watch your hands", "Film 15 seconds, and see what your wrists and fingers do.", art.camera()),
       extra("#signs", "Look up a sign", "Every mark on the page, with a picture.", art.sharp())),
     el("p", { class: "foot" }, "OddKeys is free and open source. ", el("a", { href: "https://github.com/jasperdevs/odd-keys" }, "GitHub")),
@@ -410,13 +435,15 @@ async function songList(mine: Scope) {
     el("div", { class: "head" }, el("h1", {}, "Songs"), el("p", {}, able ? `You can play ${able} ${able === 1 ? "song" : "songs"}, with ${stars} ${stars === 1 ? "star" : "stars"} so far. The first star is for ${nextStar(0)}.` : "Practice any of them: one hand or both, part by part, as slowly as you like."),
       el("button", { type: "button", class: "button", onclick: () => chooser.click() }, icons.open(), "Open a song file"), chooser, problem, art.note()),
     el("div", { class: "extras" }, canJoin() ? add(card("#along", "Play along", "Join in on a real song now, with a few notes that you know.", art.note())) : "", add(card("#free", "Free play", "Play anything. It names your chords, plays along, and lets you hear it back.", art.beat()))),
-    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files show falling notes. MusicXML files also show sheet music. Your files stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", "aria-label": `Remove ${one.title}`, onclick: () => { keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
+    own.length ? el("section", {}, el("div", { class: "unit" }, el("h2", {}, "Your files"), el("p", {}, "MIDI files show falling notes. MusicXML files also show sheet music. Your files stay in this browser.")), el("div", { class: "rows" }, ...own.map((one) => el("div", { class: "with-remove" }, add(row(`#song/${encodeURIComponent(one.id)}`, one.title, `${one.notes.length} notes`, best(one.id))), el("button", { type: "button", class: "remove", "aria-label": `Remove ${one.title}`, onclick: (event: Event) => { const button = event.currentTarget as HTMLElement; if (button.textContent === "Remove") { button.textContent = "Remove it?"; button.setAttribute("aria-label", `Remove ${one.title}? Press again to remove it.`); return; } keep(files().filter((other) => other.id !== one.id)); progress.own[one.id] = -Date.now(); forgetFirst(one.id); save(); void open(); } }, "Remove"))))) : "",
     ...levels.map((title, at) => el("section", {}, el("div", { class: "unit" }, el("h2", {}, title), learning() && !lessons.some((one) => has(one.id) && songs.some((song) => song.id === one.song && song.level === at + 1)) ? el("p", {}, "These need lessons that you haven't done yet. You can still try them.") : !at && !able ? el("p", {}, "Start with any of these. They are short, and need only one hand.") : ""), el("div", { class: "rows" }, ...songs.filter((one) => one.level === at + 1).map((one) => add(row(`#song/${one.id}`, one.title, `${one.by}. ${one.about}`, best(one.id), starsOf(progress.songs[one.id]) ? "done" : "")))))),
   );
   stage.page.ondragover = (event) => event.preventDefault();
   stage.page.ondrop = (event) => { event.preventDefault(); void take(event.dataTransfer?.files[0]); };
-  const recent = songs.filter((one) => progress.songs[one.id]).sort((a, b) => progress.songs[b.id].at - progress.songs[a.id].at)[0];
-  await browse(mine, rows, Math.max(0, rows.findIndex((one) => recent && one.getAttribute("href") === `#song/${recent.id}`)), "Practice", [{ label: "Course", to: "#course" }]);
+  let last: string | null = null;
+  try { last = localStorage.getItem("oddkeys.last"); } catch { /* not allowed */ }
+  const recent = [...songs, ...own].find((one) => one.id === last) ?? songs.filter((one) => progress.songs[one.id]).sort((a, b) => progress.songs[b.id].at - progress.songs[a.id].at)[0];
+  await browse(mine, rows, Math.max(0, rows.findIndex((one) => recent && one.getAttribute("href") === `#song/${encodeURIComponent(recent.id)}`)), "Practice", [{ label: "Course", to: "#course" }]);
 }
 
 /** Nothing to choose here, so the piano only scrolls and goes back. */
@@ -441,7 +468,7 @@ async function connect(mine: Scope) {
     const first = !progress.welcomed && !progress.lessons.hello;
     if (first) {
       stage.clear();
-      stage.say("Have you played before?", "Your answer decides where you start. You can change your mind later, because every lesson is open.");
+      stage.say("Have you played before?", `${input.piano ? "Press any key under your answer. It" : "Your answer"} decides where you start. You can change your mind later, because every lesson is open.`);
       const answer = await stage.choose(mine, [{ label: "Never", main: true }, { label: "A little", about: "I know the keys" }, { label: "Yes", about: "I read notes" }, { label: "A lot", about: "Both hands, and chords" }]);
       progress.from = [0, 1, 3, 7][answer];
       progress.rating = [400, 500, 700, 900][answer];
@@ -539,7 +566,7 @@ async function who(mine: Scope) {
   await mine.wait(1300);
   [60, 64, 67].forEach((midi, i) => { setTimeout(() => input.send([0x90, midi, 80]), i * 400); setTimeout(() => input.send([0x80, midi, 0]), i * 400 + 380); });
   await mine.wait(1300);
-  stage.say("Did three notes come out of the piano?", "We mean the piano, not the computer. If your headphones are plugged into the piano, listen there.");
+  stage.say("Did three notes come out of the piano?", "Press any key under your answer. We mean the piano, not the computer. If your headphones are plugged into the piano, listen there.");
   const byItself = await stage.choose(mine, [{ label: "No, nothing" }, { label: "Yes, I heard them" }]) === 1;
   if (byItself) { settings.mine = "piano"; settings.examples = "piano"; }
   else {
@@ -644,6 +671,7 @@ async function loadCopy(file: File | undefined, note: HTMLElement) {
       el("button", { type: "button", class: "button main", onclick: () => {
         if (!take(copy)) note.textContent = "There is not enough room for the songs in this browser.";
       } }, "Replace"));
+    note.scrollIntoView({ block: "nearest" });
   } catch (error) { note.textContent = (error as Error).message; }
 }
 
@@ -665,7 +693,7 @@ function openSettings() {
   };
   void paintOwn();
   const chooser = el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (event: Event) => { const from = event.target as HTMLInputElement; void loadCopy(from.files?.[0], note); from.value = ""; } });
-  const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Forget my progress"; return; } void unlink(); forget(); forgetFirsts(); forgetLook(); dialog.close(); go("#course"); } }, "Start over");
+  const reset = el("button", { type: "button", class: "button", onclick: () => { if (!sure) { sure = true; reset.textContent = "Yes, delete it"; return; } void unlink(); forget(); forgetFirsts(); forgetLook(); dialog.close(); go("#course"); } }, "Delete my progress");
   dialog.append(
     el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
     el("div", { class: "scroll" },
@@ -694,7 +722,7 @@ function openSettings() {
     el("div", { class: "line" }, el("span", {}, el("b", {}, "A copy"), el("small", {}, "Everything is saved in this browser. A copy keeps it safe, or takes it to another browser.")), el("span", { class: "pair" }, el("button", { type: "button", class: "button", onclick: saveCopy }, "Save a copy"), el("button", { type: "button", class: "button", onclick: () => chooser.click() }, "Load a copy"), chooser)),
     canKeep() ? own : "",
     note,
-    el("div", { class: "line" }, el("span", {}, el("b", {}, "Start over"), el("small", {}, "Deletes your progress here. Save a copy first if you want it back.")), reset),
+    el("div", { class: "line" }, el("span", {}, el("b", {}, "Start from zero"), el("small", {}, "Deletes your progress here. Save a copy first if you want it back.")), reset),
     ),
     el("div", { class: "end" }, el("button", { type: "button", class: "button main", onclick: () => dialog.close() }, "Done")),
   );

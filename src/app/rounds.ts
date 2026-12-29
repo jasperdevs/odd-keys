@@ -3,7 +3,7 @@
     without help, and again on later days, but it doesn't name a number. */
 import { effort } from "./effort.ts";
 import { onBass } from "./cards.ts";
-import { letterOf, midiOf, pretty } from "./score.ts";
+import { midiOf, pretty } from "./score.ts";
 import type { Step } from "./steps.ts";
 
 /** Which time this is, and how often in a row it went well. */
@@ -33,15 +33,14 @@ export function nextRound(step: Step, clean: boolean, after?: Step, chance = 0.7
   switch (step.do) {
     case "press": {
       if (round.dark ? until(2 + Math.max(0, more), 1 + Math.max(0, more), 3 + Math.max(0, more)) : until(Math.max(2, (sure ? 2 : 3) + more), Math.max(1, (sure ? 1 : 2) + more), 5 + hard + more)) return null;
-      const flat = /[A-G]b/.test(step.keys);
       const keys = step.keys.trim().split(/\s+/).map((key) => key.split("/"));
       // Where another finger takes over the same key, that is the exercise. So the fingers stay written there.
       const takes = keys.map(([name, finger], i) => [keys[i - 1], keys[i + 1]].some((one) => one && one[0] === name && one[1] !== finger));
-      const letters = keys.map(([name, finger], i) => `${pretty(letterOf(midiOf(name), flat))}${takes[i] && finger ? ` ${finger}` : ""}`);
+      const letters = keys.map(([name, finger], i) => `${pretty(name)}${takes[i] && finger ? ` ${finger}` : ""}`);
       const hint = takes.includes(true) && step.heed ? `${step.heed} ` : "";
       const left = step.hand === "l" && !/left hand/i.test(step.ask ?? "") ? "Left hand. " : "";
       const what = step.ask ? `${left}${step.ask} ` : letters.length > 1 ? `${left}${letters.join(", ")}. ` : left;
-      return { ...step, round, dark: true, text: `${what}${hint}${round.at === 1 ? "Play it again. This time the lights wait a little." : "One more time, from memory."}` };
+      return { ...step, round, dark: true, text: `${what}${hint}${round.at === 1 ? (round.dark ? "Play it again." : "Play it again. This time the lights wait a little.") : "One more time, from memory."}` };
     }
     case "find":
       if (same(step, after) && clean) return null;
@@ -73,7 +72,7 @@ export function recap(steps: Step[], known: string[]): Step[] {
   const look = { once: true, check: 1, title: "Do you know it?" };
   const last = <K extends Step["do"]>(...kinds: K[]) => [...steps].reverse().find((step): step is Extract<Step, { do: K }> => (kinds as string[]).includes(step.do));
   const keys = [...steps].reverse().find((step): step is Extract<Step, { do: "press" }> => step.do === "press" && !step.together && new Set(step.keys.trim().split(/\s+/)).size >= 3);
-  if (keys) out.push({ ...keys, dark: true, ...look, text: keys.ask ?? `${keys.hand === "l" ? "Left hand. " : ""}${keys.keys.trim().split(/\s+/).map((key) => pretty(letterOf(midiOf(key.split("/")[0]), /[A-G]b/.test(keys.keys)))).join(", ")}. From memory.` });
+  if (keys) out.push({ ...keys, dark: true, ...look, text: keys.ask ?? `${keys.hand === "l" ? "Left hand. " : ""}${keys.keys.trim().split(/\s+/).map((key) => pretty(key.split("/")[0])).join(", ")}. From memory.` });
   const cards = last("notes", "letters", "chords");
   if (cards) {
     const pool = cards.pool.trim().split(/\s+/);
@@ -96,6 +95,8 @@ export function repair(step: Step, missed: string[]): Step[] {
   if (!("check" in step) || !step.check || step.check >= tries) return [];
   const again = { ...step, check: step.check + 1, text: step.do === "press" && step.ask ? step.ask : "Now try the check again." } as Step;
   const gaps = [...new Set(missed)].slice(0, 3);
+  // What went well doesn't have to be shown again. What was missed comes back, mixed with two others.
+  const mixed = (pool: string[]) => { const few = pool.length > 5 && gaps.length ? [...gaps, ...pool.filter((name) => !gaps.includes(name)).slice(0, 2)] : pool; return { ...again, pool: few.join(" "), count: few.length * 2 } as Step; };
   const look = { once: true, title: "First, what was hard", text: "You get help this time." };
   switch (step.do) {
     case "notes": {
@@ -104,10 +105,10 @@ export function repair(step: Step, missed: string[]): Step[] {
       const bars = gaps.map((name) => { const at = pool.indexOf(name); const other = pool[at ? at - 1 : 1] ?? name; return `${name}q ${other} ${name} ${name}`; });
       const left = onBass(gaps[0] ?? "C4", step);
       // Notes on two staffs don't fit in one line.
-      const mixed = gaps.some((name) => onBass(name, step) !== left);
-      return [...(bars.length && !mixed ? [{ do: "play", music: { [left ? "left" : "right"]: bars.join("|") }, help: "lit", names: true, view: "sheet", ...look, text: "You see the letters, and the keys light up." } as Step] : []), again];
+      const both = gaps.some((name) => onBass(name, step) !== left);
+      return [...(bars.length && !both ? [{ do: "play", music: { [left ? "left" : "right"]: bars.join("|") }, help: "lit", names: true, view: "sheet", ...look, text: "You see the letters, and the keys light up." } as Step] : []), mixed(pool)];
     }
-    case "letters": case "chords": return [...(gaps.length ? [{ ...step, check: undefined, pool: gaps.join(" "), count: gaps.length * 2, help: true, ...look } as Step] : []), again];
+    case "letters": case "chords": return [...(gaps.length ? [{ ...step, check: undefined, pool: gaps.join(" "), count: gaps.length * 2, help: true, ...look } as Step] : []), mixed(step.pool.trim().split(/\s+/))];
     case "press": return [{ ...step, check: undefined, dark: false, ...look, text: "The keys light up this time." }, again];
     case "lines": return [{ ...step, check: undefined, names: "first", count: 2, ...look, text: "You see the letter of the first note." }, again];
     default: return [again];

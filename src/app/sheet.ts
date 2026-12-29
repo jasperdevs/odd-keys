@@ -184,7 +184,7 @@ export class Sheet {
         });
         const first = score.notes[sign.notes[0]];
         const begins = first.start === sign.start;
-        if ((look.names === "first" ? !named : look.names) && begins && (named = true)) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, sign.hand === "r" ? (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3 : (40 - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3), text: sign.names.map(pretty).join(" "), kind: "name" });
+        if ((look.names === "first" ? !named : look.names) && begins && (named = true)) texts.push({ x: middle, y: stavesHere[row].getYForLine(4) + 34 + Math.max(0, sign.hand === "r" ? (low - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3 : (40 - Math.min(...sign.notes.map((id) => score.notes[id].midi))) * 3) + (look.fingers && sign.hand === "l" && sign.voice !== 1 ? Math.max(0, sign.notes.filter((id) => score.notes[id].finger).length - 1) * 12 : 0), text: sign.names.map(pretty).join(" "), kind: "name" });
         if (look.fingers && begins) {
           const place = (id: number) => { const { midi, finger } = score.notes[id]; return finger ? Math.round((Math.floor(midi / 12) * 7 + [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6][midi % 12] - (sign.hand === "r" ? finger : -finger)) * 2) / 2 : null; };
           const here = sign.notes.length === 1 ? place(sign.notes[0]) : null;

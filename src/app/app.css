@@ -136,7 +136,7 @@ main { min-height: 0; overflow: hidden; }
 .count strong { font: 400 clamp(6rem, 24vh, 13rem)/1 var(--font-heading); }
 .rush-line { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .rush-line b { font-weight: 400; } .rush-line small { margin-left: 0.4em; font: 400 1.0625rem var(--font-text); }
-.lives { display: flex; gap: 8px; } .lives i { width: 22px; height: 22px; border-radius: 50%; background: #fff; } .lives .lost { background: none; box-shadow: inset 0 0 0 3px #8b939c; }
+.lives { display: flex; gap: 8px; } .lives i { width: 22px; height: 22px; border-radius: 50%; background: #fff; } .lives .gone { background: none; box-shadow: inset 0 0 0 3px #8b939c; }
 .silent { position: fixed; z-index: 20; inset: 12px auto auto 50%; transform: translateX(-50%); min-height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: var(--ink); color: var(--paper); font-weight: 600; }
 .page .unseen { position: absolute; left: 0; width: 1px; min-width: 0; margin: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -418,3 +418,6 @@ main { min-height: 0; overflow: hidden; }
 /* On black the black keys need a color of their own, or they look like holes. */
 .fall .big-key.black:not(.lit, .good, .wrong) { background: #2f363e; }
 .fall .big-key.good { background: linear-gradient(#8ff0b0, var(--right) 40%); }
+
+/* On a phone the answers to the first question need their explanation, because they decide where you start. */
+@media (max-width: 640px) { #app[data-page="connect"] .zones .zone small { display: block; line-height: 1.15; text-align: center; white-space: normal; } }

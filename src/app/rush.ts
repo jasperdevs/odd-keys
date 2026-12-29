@@ -36,7 +36,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
   stage.title.replaceChildren(el("span", { class: "rush-line" }, el("span", {}, points, el("small", {}, "notes")), lives, el("span", {}, clock, el("small", {}, "seconds"))));
   let score = 0;
   let left = LIVES;
-  const paint = () => { points.textContent = String(score); lives.replaceChildren(...Array.from({ length: LIVES }, (_, i) => el("i", { class: i < left ? "" : "lost" }))); };
+  const paint = () => { points.textContent = String(score); lives.replaceChildren(...Array.from({ length: LIVES }, (_, i) => el("i", { class: i < left ? "" : "gone" }))); };
   paint();
   await scope.wait(500);
   const end = now() + TIME;
@@ -44,7 +44,7 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
   let last = "";
   // Only notes that a lesson has shown you, unless you came without lessons.
   const taught = notesTaught(), open = steps.map(([from, notes]) => [from, notes.split(" ").filter((one) => !learning() || !taught.size || taught.has(one))] as const);
-  let missed = "";
+  let missed = "", best = false;
   await life.promise<void>((done) => {
     let wanted = 0;
     let before = -1;
@@ -82,11 +82,10 @@ export async function rush(scope: Scope): Promise<"home" | "again"> {
       if (!left) done(); else next();
     });
     next();
-  }).finally(() => life.end());
+    // Also when you stop in the middle.
+  }).finally(() => { life.end(); best = score > progress.rush; if (best) progress.rush = score; save(); });
   stage.wants = { kind: "nothing" };
   voice.quiet();
-  const best = score > progress.rush;
-  if (best) progress.rush = score;
   if (score > 5) did("train");
   save();
   stage.clear();

@@ -17,7 +17,7 @@ const every = ["C", "D", "E", "F", "G", "A", "B", "C#", "D#", "F#", "G#", "A#", 
 export const lettersNow = () => (learning() ? lettersTaught() : new Set(every));
 
 /** From the first song on, with the beat and a hand that stays in its place. */
-export const canJoin = () => !learning() || has("hot-cross-buns");
+export const canJoin = () => has("hot-cross-buns");
 /** 1 and 2 are a few notes and more of them, 3 is the tune. */
 export type Step = 1 | 2 | 3;
 export const stepNames: Record<Step, string> = { 1: "A few notes", 2: "More notes", 3: "The tune" };

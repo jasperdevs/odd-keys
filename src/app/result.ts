@@ -34,7 +34,7 @@ export async function showResult(scope: Scope, { outcome, score, from, to, speed
   const accuracy = Math.round(outcome.share * 100);
   // For the ear only what matters now: how well, one thing to change, and what comes next.
   const change = outcome.why ? outcome.why.text : outcome.held !== null && outcome.held < 0.6 && outcome.hit >= 0.9 && outcome.rhythm >= 0.7 ? "Hold each key longer." : outcome.hit < 0.8 ? "" : outcome.late > outcome.early * 2 && outcome.rhythm < 0.85 ? "A bit late." : outcome.early > outcome.late * 2 && outcome.rhythm < 0.85 ? "A bit early." : "";
-  stage.say(title, text, seen ? "Did you hear the difference?" : `${accuracy} percent. ${change} ${done ? "Good." : push ? "Good. A bit faster." : good && !enough ? "Good. Once more." : enough ? "Again, or go on." : tooFast ? "Slower." : "Again."}`);
+  stage.say(title, text, seen ? "Did you hear the difference?" : `${accuracy} percent. ${change} ${done ? "Good." : push ? "A bit faster." : good && !enough ? "Good. Once more." : enough ? "Again, or go on." : tooFast ? "Slower." : "Again."}`);
   stage.teacher.mood(good ? "proud" : "");
   const onTime = outcome.offs.filter((off) => Math.abs(off) <= outcome.close).length;
   const worst = onlyBar ? hardest(outcome) : null;

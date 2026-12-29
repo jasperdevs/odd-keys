@@ -31,7 +31,7 @@ const keep = (one: Look | undefined) => { try { if (one) localStorage.setItem(KE
 
 const trouble = (error: unknown): [string, string] => {
   const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError") return ["The camera is blocked", "Your browser didn't allow it. Click the camera or the lock next to the address, allow it, and try again."];
+  if (name === "NotAllowedError") return ["The camera is blocked", "Your browser didn't allow it. Click the icon to the left of the address, allow it, and try again."];
   if (name === "NotFoundError" || name === "OverconstrainedError") return ["No camera here", "Open OddKeys on your phone and choose Watch your hands there. You don't need to connect the piano for it."];
   if (name === "NotReadableError") return ["The camera is busy", "Another program is using it. Close that one, and try again."];
   return ["The camera didn't start", "This browser can't film here. Try another browser, or your phone."];

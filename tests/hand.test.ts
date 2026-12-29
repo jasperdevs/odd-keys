@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { handAt, moveTo } from "../src/app/hand.ts";
-import { midiOf, pick } from "../src/app/score.ts";
-import { forget, known, placesOf, saw } from "../src/app/place.ts";
+import { letterOf, midiOf, namesIn, pick, read } from "../src/app/score.ts";
+import { forget, known, placesOf, placeText, readingPlaces, saw } from "../src/app/place.ts";
 import { songs } from "../src/content/songs.ts";
 import { lessons } from "../src/content/course.ts";
 
@@ -69,4 +69,23 @@ test("the screen with the hands doesn't come again only because another finger i
   assert.ok(known(at(60, 62, 64, null, 67)));
   assert.ok(!known(at(67, 69, 71, 72, 74)) && !known(at(60, 62, 64, 66, 67)));
   forget();
+});
+const placed = (music: object, hands: "r" | "l" | "b" = "b") => { const score = read({ id: "x", title: "", by: "", bpm: 80, ...music } as never); return placeText(placesOf(pick(score, hands), score.notes), namesIn(score.notes)); };
+test("where the hands go is clear without the screen", () => {
+  assert.equal(placed({ right: "E4q/3 D4/2 C4/1 r" }), "Right hand: thumb on C, little finger on G. Middle finger on E plays first.");
+  assert.equal(placed({ right: "C4q/1 D4/2 E4/3 F4/4", left: "rh C3/5" }), "Left hand: little finger on C, thumb on G. Right hand: thumb on C, little finger on G. Thumb plays first.", "only the hand that starts");
+  assert.equal(placed({ left: "A2h/5 A3/1" }), "Left hand: little finger on the second A below middle C, thumb on the next A. Little finger plays first.");
+  assert.equal(placed({ right: "F4q/1 G4/2 A4/3 Bb4/4" }), "Right hand: thumb on F, finger 4 on B♭. Thumb plays first.", "a finger that only rests isn't named");
+});
+test("every chord without printed fingers gets all of its fingers from before", () => {
+  const score = read({ id: "x", title: "", by: "", bpm: 80, left: "A2+D3+F#3w/521|G2w/5|A2+D3+F#3w" } as never), [place] = placesOf(pick(score, "l", 2, 2), score.notes);
+  assert.equal(place?.fingers[0], midiOf("F#3"));
+});
+test("a black or odd key has the name from the page", () => {
+  const names = namesIn([{ midi: 63, name: "Eb4" }, { midi: 71, name: "Cb5" }]);
+  assert.equal(letterOf(63, names), "Eb"); assert.equal(letterOf(75, names), "Eb"); assert.equal(letterOf(71, names), "Cb"); assert.equal(letterOf(60, names), "C");
+});
+test("notes to read have a place for the hand when five keys are enough", () => {
+  assert.equal(placeText(readingPlaces(["C4", "D4"])), "Right hand: thumb on C, little finger on G.");
+  assert.equal(readingPlaces(["C3", "G4"]).length, 2); assert.equal(readingPlaces(["B2", "C3"]).length, 0); assert.equal(readingPlaces(["A4"])[0].key, midiOf("G4"));
 });

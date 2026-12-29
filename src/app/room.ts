@@ -26,6 +26,9 @@ const speeds = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const partSpeed = (id: string, went?: number): number => {
   try { if (went) localStorage.setItem(`oddkeys.room.${id}`, String(went)); return Number(localStorage.getItem(`oddkeys.room.${id}`)) || 0.6; } catch { return 0.6; }
 };
+/** What you chose in a song, so that it is still chosen when you come back. */
+interface Chosen { part: [number, number] | null; hand: Hands; speed: number }
+const chosenIn = (id: string): Partial<Chosen> => { try { return JSON.parse(localStorage.getItem(`oddkeys.chosen.${id}`) ?? "{}") ?? {}; } catch { return {}; } };
 export async function room(written: Score, scope: Scope, top: Top): Promise<void> {
   let score = written;
   forget();
@@ -43,6 +46,11 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
   // Lessons have more speeds than this room.
   let speed = Math.max(0, speeds.findLastIndex((one) => one <= (progress.songs[score.id]?.speed ?? partSpeed(score.id)) + 0.001));
   let main = learningSong(written) ? 9 : 4;
+  const before = chosenIn(score.id), bars = before.part;
+  if (bars === null) part = null;
+  else if (Array.isArray(bars) && bars.every(Number.isInteger) && bars[0] >= 0 && bars[0] <= bars[1] && bars[1] <= end) part = bars[0] === 0 && bars[1] === end ? null : bars;
+  if (before.hand && hands.includes(before.hand)) hand = hands.indexOf(before.hand);
+  if (speeds.includes(before.speed!)) speed = speeds.indexOf(before.speed!);
   let message = "", lost = false;
   /** What was started over with the button. */
   let redo: number | null = null;
@@ -57,10 +65,11 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     const reached = await fixBars(life, { ...about, from: bars[0], to: bars[1], speed: Math.max(0.4, speeds[speed] - 0.1) });
     message = reached ? `${named(score, ...bars)} went well at ${Math.round(reached * 100)}%.` : `${named(score, ...bars)} needs more time. Try it again whenever you like.`;
     main = 6;
-    if (!reached) { lost = input.waiting; message = lost ? "The connection to your piano was lost. OddKeys is looking for it." : "The loop has stopped. Start it again whenever you like."; }
+    if (!reached) { lost = input.waiting; if (lost) message = "The connection to your piano was lost. OddKeys is looking for it."; }
   };
   for (;;) {
     const [from, to] = part ?? [0, end];
+    try { localStorage.setItem(`oddkeys.chosen.${score.id}`, JSON.stringify({ part, hand: hands[hand], speed: speeds[speed] } satisfies Chosen)); } catch { /* full */ }
     const life = scope.child();
     let left = false;
     /** Leaves only a question, not the room. */

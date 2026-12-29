@@ -7,7 +7,7 @@ import { lookAt } from "./mind.ts";
 import { after, now, real } from "./clock.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
-import { isBlack, letterOf, moments, nameOf, pick, pretty, QUARTER, beatTicks, strength, type Hand, type Hands, type Note, type Score } from "./score.ts";
+import { flatKey, isBlack, letterOf, moments, nameOf, namesIn, type Names, pick, pretty, QUARTER, beatTicks, strength, type Hand, type Hands, type Note, type Score } from "./score.ts";
 import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
@@ -39,7 +39,7 @@ export interface Taken { keys: { midi: number; velocity: number; from: number; t
 const listOf = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
 
 /** What a wrong key was, and where the right one is. */
-export function explain(played: number, wanted: number[], flat = false): string {
+export function explain(played: number, wanted: number[], flat: Names = false): string {
   const target = [...wanted].sort((a, b) => Math.abs(a - played) - Math.abs(b - played))[0];
   // The names of the black keys come in a lesson of their own.
   const named = past("by-touch");
@@ -56,7 +56,7 @@ export function explain(played: number, wanted: number[], flat = false): string 
 }
 
 /** The same for the ear: short, because the hands go on. The first time only the direction, so that you find it yourself. */
-export function brief(played: number, wanted: number[], known: boolean, flat = false): string {
+export function brief(played: number, wanted: number[], known: boolean, flat: Names = false): string {
   const target = [...wanted].sort((a, b) => Math.abs(a - played) - Math.abs(b - played))[0];
   const way = target > played ? "Higher" : "Lower";
   if (!known) return `${way}.`;
@@ -78,7 +78,7 @@ const viewOf = ({ score, view }: Part) => (!score.written ? "falling" : view ?? 
 /** Puts the piece on the screen. */
 export function lay(part: Part, quiet: Note[] = []) {
   const { score, hands } = part;
-  const flat = /b|^F$|^Dm$/.test(score.key);
+  const flat = flatKey(score.key);
   const from = part.from ?? 0;
   const to = part.to ?? score.bars.length - 1;
   const view = viewOf(part);
@@ -104,7 +104,7 @@ const onPiano = ({ midi }: Note) => input.listening || (midi >= settings.low && 
 
 /** Goes on only when the right keys are down. There is no hurry. */
 export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
-  const { from, to, flat } = lay(part);
+  const { from, to, flat } = lay(part), written = namesIn(part.score.notes, flat);
   const every = pick(part.score, part.hands, from, to), there = every.filter(onPiano);
   const all = moments(there);
   if (there.length < every.length) stage.tell("Your piano doesn't have all of these keys. Leave those notes out.");
@@ -139,7 +139,8 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
     const light = () => stage.light(lightsFor(moment.notes));
     if (help === "lit") light(); else stage.light([]);
     clearTimeout(timer);
-    const letters = () => listOf(wanted.filter((key) => !struck.has(key)).map((key) => pretty(letterOf(key, flat))));
+    const names = namesIn(moment.notes, written);
+    const letters = () => listOf(wanted.filter((key) => !struck.has(key)).map((key) => pretty(letterOf(key, names))));
     // Whoever is stuck and looks at the keys hears the letter, too.
     if (help !== "lit") timer = after((help === "stuck" ? patience() : 9000) + (voice.talking ? 2500 : 0) + held, () => { outcome.hints++; light(); voice.next(letters()); });
     const shown = now() + held;
@@ -199,7 +200,7 @@ export async function waitMode(scope: Scope, part: Part): Promise<Outcome> {
           bars.set(moment.bar, (bars.get(moment.bar) ?? 0) + 1);
           stage.mark(key, false);
           const open = wanted.filter((key) => !struck.has(key));
-          stage.tell(explain(midi, open, flat), "wrong", slips === 2 || !settings.sounds ? brief(midi, open, true, flat) : "");
+          stage.tell(explain(midi, open, names), "wrong", slips === 2 || !settings.sounds ? brief(midi, open, true, names) : "");
           if (slips > (help === "stuck" ? 1 : 2)) light();
         });
       });

@@ -37,11 +37,11 @@ export function handAt(notes: Pressed[], side: Hand): Fingers[] {
 }
 
 /** What the hand does before this note, in words. Under the thumb and over it is another movement than lifting the hand. */
-export function moveTo(before: Pressed, now: Pressed, side: Hand, name: string): string {
+export function moveTo(before: Pressed, now: Pressed, side: Hand, name: string, reach = 2): string {
   const way = (now.midi - before.midi) * (side === "r" ? 1 : -1);
   if (!way) return `${now.finger === 1 ? "The thumb" : `Finger ${now.finger}`} takes over ${name}.`;
-  if (Math.abs(way) <= 2 && way > 0 && now.finger === 1) return `The thumb goes under, to ${name}.`;
-  if (Math.abs(way) <= 2 && way < 0 && before.finger === 1) return `Finger ${now.finger} climbs over the thumb, to ${name}.`;
+  if (Math.abs(way) <= reach && way > 0 && before.finger !== 5 && now.finger === 1) return `The thumb goes under, to ${name}.`;
+  if (Math.abs(way) <= reach && way < 0 && now.finger !== 5 && before.finger === 1) return `Finger ${now.finger} climbs over the thumb, to ${name}.`;
   return `Move your hand. ${now.finger === 1 ? "The thumb" : `Finger ${now.finger}`} goes on ${name}.`;
 }
 

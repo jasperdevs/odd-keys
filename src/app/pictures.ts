@@ -1,10 +1,12 @@
 /** Drawings of the body and the hands. Flat shapes in the color of the text, so they work on light and dark. */
 import { svg } from "./dom.ts";
 
-export type Picture = "sit" | "curve" | "fingers";
+export type Picture = "sit" | "curve" | "fingers" | "jumps" | "pedals";
 const names: Record<Picture, string> = {
   sit: "Somebody at the piano, from the side. The back is upright, the elbow is level with the keys, and the feet are flat on the floor.",
   curve: "Two hands from the side. On the left the fingers are curved and the wrist is level. On the right the wrist hangs down and the fingers are flat.",
+  jumps: "On the left the D.S. sign, an S with a line through it and two dots. On the right the Coda sign, a circle with a cross.",
+  pedals: "The word Ped. and a star. Below them a line with a small peak in the middle.",
   fingers: "Both hands from above. The thumbs are 1, the little fingers are 5.",
 };
 const line = (d: string, width: number, color = "currentColor", more = "") => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
@@ -30,6 +32,8 @@ function hand(left: boolean): string {
 /** Two white keys from the side, with their front edge. */
 const keys = `<path d="M118 190h196v30H118z" fill="var(--quiet-over)"/><path d="M118 220h196v8H118z" fill="var(--quiet)"/>`;
 const drawings: Record<Picture, () => string> = {
+  jumps: () => `<svg viewBox="0 0 420 190">${line("M128 42C112 18 74 26 78 52C82 80 128 72 130 102C132 130 90 136 76 112", 9)}${line("M132 26L74 130", 5)}<circle cx="72" cy="84" r="6" fill="currentColor"/><circle cx="136" cy="70" r="6" fill="currentColor"/>${word(104, 176, "D.S. goes here")}<ellipse cx="316" cy="78" rx="27" ry="36" fill="none" stroke="currentColor" stroke-width="8"/>${line("M316 26V130M270 78H362", 5)}${word(316, 176, "Coda")}</svg>`,
+  pedals: () => `<svg viewBox="0 0 420 170"><text x="60" y="62" font-family="Georgia, serif" font-style="italic" font-size="42" fill="currentColor">Ped.</text>${line("M330 30V66M314 39L346 57M346 39L314 57", 6)}${line("M60 104V132H190L206 108L222 132H346V104", 5)}</svg>`,
   fingers: () => `<svg viewBox="0 0 580 316">${melt}${hand(true)}${hand(false)}</svg>`,
   curve: () => `<svg viewBox="0 0 660 290">
     ${keys}

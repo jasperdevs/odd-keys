@@ -65,7 +65,7 @@ export const leftHand: Unit = {
         { do: "play", music: song("aunt-rhody"), bars: [1, 4], view: "sheet", title: "The first half", text: "Start on E with finger 3." },
         { do: "beat", music: song("aunt-rhody"), bars: [1, 4], view: "sheet", speed: 0.6, once: true, title: "The first half with the beat", text: "Play these bars at 60% of full speed." },
         { do: "play", music: song("aunt-rhody"), bars: [5, 8], view: "sheet", title: "The second half", text: "Start on G, the highest note, with your thumb." },
-        { do: "beat", music: song("aunt-rhody"), bars: [5, 8], view: "sheet", speed: 0.6, once: true, title: "The second half with the beat", text: "These bars are at 60% of full speed, too." },
+        { do: "beat", music: song("aunt-rhody"), bars: [5, 8], view: "sheet", speed: 0.6, once: true, title: "The second half with the beat", text: "Play these bars at 60% of full speed." },
         { do: "beat", music: song("aunt-rhody"), view: "sheet", speed: 0.7, title: "All of it", text: "Play the whole song at 70% of full speed." },
         { do: "listen", music: rhodyShaped, view: "sheet", title: "Now hear it soft and loud", text: "It starts soft, gets louder at the high G, and ends soft." },
         { do: "beat", music: rhodyShaped, speed: 0.7, once: true, view: "sheet", title: "Play it soft and loud", text: "Play softly at the p and louder at the f. To play louder, press the keys faster, but keep your hand loose." },
@@ -118,8 +118,8 @@ export const bothHands: Unit = {
     {
       id: "together", title: "Both hands at once", about: "Two keys at the same moment", minutes: 5,
       steps: [
-        { do: "press", keys: "C3/5 C4/1", together: true, title: "Two keys at the same time", text: "Put your left little finger on the next C to the left of middle C. Your right thumb goes on middle C. Touch both keys first, then press them at the same moment." },
-        { do: "press", keys: "G3/1 G4/5", together: true, title: "Two more keys", text: "Now your left thumb and your right little finger each play a G." },
+        { do: "press", keys: "C3/5 C4/1", together: true, title: "Two keys at the same time", heed: "Left little finger on the next C to the left of middle C. Right thumb on middle C.", text: "Put your left little finger on the next C to the left of middle C. Your right thumb goes on middle C. Touch both keys first, then press them at the same moment." },
+        { do: "press", keys: "G3/1 G4/5", together: true, title: "Two more keys", heed: "Left thumb and right little finger, each on a G.", text: "Now your left thumb and your right little finger each play a G." },
         { do: "play", music: { right: "C4w/1|G4/5|C4/1|G4/5", left: "C3w/5|G3/1|C3/5|G3/1" }, view: "sheet", title: "From one pair to the other", text: "When two notes are right above each other on the page, press them together." },
         { do: "play", music: { right: "C4h/1 D4/2|C4w/1|G4h/5 F4/4|G4w/5", left: "C3w/5|C3|G3/1|G3" }, view: "sheet", title: "The right hand moves once", text: "Hold the left key down while the right hand plays its second note. OddKeys doesn't check that here, so listen for it." },
       ],

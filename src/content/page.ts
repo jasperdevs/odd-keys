@@ -35,7 +35,7 @@ export const signsOnPage: Unit = {
       steps: [
         { do: "say", title: "D.C. al Fine", text: "D.C. tells you to go back to the first bar. Fine, said fee-nay, is Italian for the end. So you go back to the start and play until the word Fine.", sheet: { right: fromTheTop.right, marks: fromTheTop.marks } },
         { do: "ask", title: "Where does this piece end?", answers: ["In bar 4", "In bar 8"], right: 0, why: "After bar 8 you go back to the start. Then you stop at the word Fine, in bar 4.", sheet: { right: fromTheTop.right, marks: fromTheTop.marks } },
-        { do: "say", title: "D.S. and Coda", text: "D.S. sends you back to a special sign, an S with a line through it and two dots. A Coda is an extra ending, marked with a circle and a cross. The page tells you when to jump to it." },
+        { do: "say", title: "D.S. and Coda", picture: "jumps", text: "D.S. sends you back to a special sign, an S with a line through it and two dots. A Coda is an extra ending, marked with a circle and a cross. The page tells you when to jump to it." },
         { do: "listen", music: fromTheTop, view: "sheet", title: "Follow it with your eyes", text: "Twinkle, Twinkle works like this. You hear bars 1 to 8, then bars 1 to 4 again." },
         { do: "play", music: fromTheTop, view: "sheet", title: "Play it from the page", text: "After bar 8, go back to bar 1. Stop at the end of bar 4." },
         { do: "beat", music: fromTheTop, view: "sheet", speed: 0.7, title: "With the beat", text: "Go from bar 8 to bar 1 without waiting. The beat goes on." },
@@ -51,13 +51,13 @@ export const signsOnPage: Unit = {
         { do: "say", title: "The fermata", text: "A dot under a small arch is a fermata. Hold the note longer than it's written. You decide how long.", sheet: { right: "E4q D4 C4h^" } },
         { do: "play", music: lively, view: "sheet", title: "All three in one tune", text: "Play the notes with dots short, and the notes with arrow heads louder. Hold the last note as long as you like." },
         { do: "beat", music: lively, view: "sheet", speed: 0.75, title: "With the beat", text: "Let go of each short note as soon as you hear it." },
-        { do: "say", title: "Ped. and a star", text: "Printed music shows the pedal under the staff. Ped. means press it, and a star means let it up. A line with a small peak means let it up and press it again there." },
+        { do: "say", title: "Ped. and a star", picture: "pedals", text: "Printed music shows the pedal under the staff. Ped. means press it, and a star means let it up. A line with a small peak means let it up and press it again there." },
       ],
     },
     {
       id: "tempo-words", title: "Words for speed", about: "Andante, Allegro, and rit.", minutes: 5,
       steps: [
-        { do: "say", title: "The word at the start", text: "The word at the start tells you the speed, and it's usually Italian. Adagio is slow. Andante is walking speed. Moderato is medium. Allegro is quick, and Presto is very quick.", sheet: { right: "C4q E4 G4 E4|C4w", marks: { 1: ["Andante"] } } },
+        { do: "say", title: "The word at the start", text: "It tells you the speed, and it's usually Italian. Adagio is slow. Andante is walking speed. Moderato is medium. Allegro is quick, and Presto is very quick.", sheet: { right: "C4q E4 G4 E4|C4w", marks: { 1: ["Andante"] } } },
         { do: "ask", title: "Which one is this?", text: "Listen, then choose.", answers: ["Adagio", "Allegro"], right: 1, why: "It's quick and lively, so it's Allegro.", play: { right: "C4e E4 G4 E4 C4 E4 G4 E4|C4q r r r", bpm: 132 } },
         { do: "ask", title: "And this one?", answers: ["Adagio", "Allegro"], right: 0, why: "It's slow and calm, so it's Adagio.", play: { right: "C4q E4 G4 E4|C4h r", bpm: 60 } },
         { do: "say", title: "Slower at the end", text: "The letters rit. are short for ritardando. It means get slower bit by bit. The words a tempo mean go back to the speed you had before.", sheet: { right: "G4q F4 E4 D4|C4w", marks: { 1: ["rit."] } } },
@@ -69,7 +69,7 @@ export const signsOnPage: Unit = {
     {
       id: "octave-sign", title: "Higher than it looks", about: "8va and 8vb", minutes: 3,
       steps: [
-        { do: "say", title: "Very high notes need many lines", text: "A very high note needs a lot of short lines. So the page often shows it one octave lower and puts 8va above it. You play it one octave higher than it's written. 8vb under a low note means play it one octave lower.", sheet: { right: "C5q D5 E5 C5", marks: { 1: ["8va"] } } },
+        { do: "say", title: "Very high notes need many lines", text: "They're hard to read. So the page often shows them one octave lower, with 8va above. You play them one octave higher than they're written. 8vb under a low note means play it one octave lower.", sheet: { right: "C5q D5 E5 C5", marks: { 1: ["8va"] } } },
         { do: "press", keys: "C5 C6", hand: "r", title: "From the page to the keys", text: "Press the first C. If the page shows this C with 8va above it, you play the next C to the right. Press that one, too.", once: true },
         { do: "ask", title: "8vb stands under a low note. Where do you play it?", answers: ["One octave lower", "One octave higher"], right: 0, why: "8va means one octave higher, and 8vb means one octave lower." },
         { do: "press", keys: "E6/1 G6/2 C7/5", hand: "r", once: true, ask: "Find the C two octaves above middle C. From there, play E, G, and the next C.", title: "E, G, C with 8va", text: "The page would show these notes one octave lower, with 8va above them. You play them up here." },

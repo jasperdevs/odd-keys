@@ -20,10 +20,10 @@ export function firstOf(id: string): First | null {
   return { at: one.at, speed: one.speed, take: { missed: [], keys: one.keys.map(([midi, velocity, from, to]) => ({ midi, velocity: velocity / 100, from, to, ids: [] })) } };
 }
 export function forgetFirst(id: string): void {
-  try { localStorage.removeItem(`oddkeys.learn.${id}`); localStorage.removeItem(`oddkeys.room.${id}`); } catch { /* nothing there */ }
+  try { localStorage.removeItem(`oddkeys.learn.${id}`); localStorage.removeItem(`oddkeys.room.${id}`); localStorage.removeItem(`oddkeys.chosen.${id}`); } catch { /* nothing there */ }
   const have = all();
   if (!have[id]) return;
   delete have[id];
   try { localStorage.setItem(NAME, JSON.stringify(have)); } catch { /* nothing to do */ }
 }
-export const forgetFirsts = () => { try { localStorage.removeItem(NAME); for (const one of Object.keys(localStorage)) if (/^oddkeys\.(learn|room)\./.test(one)) localStorage.removeItem(one); } catch { /* nothing there */ } };
+export const forgetFirsts = () => { try { localStorage.removeItem(NAME); for (const one of Object.keys(localStorage)) if (/^oddkeys\.(learn|room|chosen)\./.test(one)) localStorage.removeItem(one); } catch { /* nothing there */ } };

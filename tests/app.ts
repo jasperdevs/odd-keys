@@ -50,6 +50,38 @@ const checks: Record<string, () => Promise<void>> = {
     await page.goto(address + "#course");
     assert.match(await page.locator(".hero").textContent() ?? "", /The bass clef/);
   },
+  async "a lost piano is told while a lesson waits, and also when it is back"() {
+    const page = await start("#lesson/cde");
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    const lose = (gone: boolean) => page.evaluate((gone) => { const { input } = (window as any).oddkeys; if (gone) { input.waiting = true; } else input.waiting = false; input.tell("change", undefined); }, gone);
+    await lose(true);
+    assert.match(await page.locator(".note").innerText(), /Your piano is disconnected/);
+    await lose(false);
+    assert.match(await page.locator(".note").innerText(), /Your piano is back/);
+  },
+  async "Escape in the menu of a lesson goes on, and the menu key in an exercise asks first"() {
+    const page = await start("#lesson/cde");
+    await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
+    await page.keyboard.press("Escape"); await title(page, "Paused");
+    await page.keyboard.press("Escape"); await title(page, "Three white keys");
+    const reading = await start("#read", { welcomed: true, lessons: Object.fromEntries(lessons.slice(0, 40).map(({ id }) => [id, { at: Date.now(), times: 1 }])) });
+    await reading.locator(".zone", { hasText: "Start" }).click();
+    await reading.waitForFunction(() => ["keys", "beat"].includes((window as any).oddkeys.stage.wants.kind) || document.querySelector(".hidden-zones"));
+    await press(reading, 21); await title(reading, "Paused");
+    await reading.locator(".zone", { hasText: "Keep going" }).click();
+    await title(reading, "Level");
+  },
+  async "the warm-up says what to play from memory"() {
+    const page = await start("#lesson/warm-up", { welcomed: true, lessons: Object.fromEntries(lessons.slice(0, 11).map(({ id }) => [id, { at: Date.now() - 3 * 86_400_000, times: 1 }])) });
+    await page.evaluate(robot, { rate: 6, slips: 0 });
+    let seen = false;
+    for (let i = 0; i < 300 && !seen; i++) {
+      const [name, text, kind] = await page.evaluate(() => [document.querySelector("h1")!.textContent!, document.querySelector(".text")!.textContent!, (window as any).oddkeys.stage.wants.kind]);
+      if (/Still know it/.test(name) && kind === "keys") { assert.doesNotMatch(text, /^From [A-Z]/); if (/memory/.test(text)) { assert.match(text, /[A-G], /); seen = true; } }
+      await page.waitForTimeout(60);
+    }
+    assert.ok(seen, "a row from memory came");
+  },
   async "the voice stops when you go on, and the next question comes right away"() {
     const page = await open(browser, { welcomed: true }, (problem) => problems.push(problem));
     await page.addInitScript(() => {
@@ -548,6 +580,8 @@ const checks: Record<string, () => Promise<void>> = {
     for (const [from, to] of [["Auto bars", "1 bar"], ["1 bar", "2 bars"], ["Each hand", "Both hands"], ["From 60%", "From 70%"], ["To 100%", "To 60%"], ["Fingers on", "Fingers off"], ["Bars 1 to 2", "Bars 3 to 4"]] as const) { await zone(from).first().click(); await zone(to).first().waitFor(); }
     // The first speed is never above the goal.
     assert.equal(await zone(/^From 60%First speed$/).count(), 1);
+    await zone("Start").click();
+    await title(page, "Bars 3 to 4");
     await page.reload();
     await page.waitForFunction(() => (window as any).oddkeys?.input.piano);
     await zone("Learn").click();
@@ -559,8 +593,49 @@ const checks: Record<string, () => Promise<void>> = {
     await title(page, "Paused");
     await zone("Change the plan").click();
     await title(page, "How do you want to learn it?");
+    // Looking is not choosing: the lowest key goes back to learning, as it was.
+    await zone("Both hands").click();
+    await zone("Right hand").waitFor();
     await press(page, 21);
-    await title(page, "Ode to Joy");
+    await title(page, "Bars 3 to 4");
+    assert.match(await page.locator(".text").textContent() ?? "", /^Both hands\. No beat/);
+    await press(page, 21);
+    await title(page, "Paused");
+    await page.keyboard.press("Escape");
+    await title(page, "Bars 3 to 4");
+  },
+  async "looking through the choices of learn mode doesn't forget what you know"() {
+    const page = await start("#song/minuet");
+    const zone = (text: string | RegExp) => page.locator(".zone", { hasText: text }), saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("oddkeys.learn.minuet")!));
+    await zone("Learn").click();
+    await zone("Start").click();
+    await page.waitForFunction(() => localStorage.getItem("oddkeys.learn.minuet"));
+    await page.evaluate(() => { const one = JSON.parse(localStorage.getItem("oddkeys.learn.minuet")!); one.known[0] = true; one.at = 1; one.task = 3; one.speed = 0.8; localStorage.setItem("oddkeys.learn.minuet", JSON.stringify(one)); });
+    await page.reload();
+    await page.waitForFunction(() => (window as any).oddkeys?.input.piano);
+    await zone("Learn").click();
+    for (const goal of ["To 100%", "To 60%", "To 70%", "To 80%", "To 90%"]) { const one = zone(goal); if (await one.count()) await one.click(); }
+    while (!await zone("To 100%").count()) await zone(/^To \d/).click();
+    await zone("Go on").click();
+    await page.waitForTimeout(300);
+    const { known, at, task, speed } = await saved();
+    assert.deepEqual([known[0], at, task, speed], [true, 1, 3, 0.8]);
+  },
+  async "a song keeps the bars, the hand, and the speed that you chose"() {
+    const page = await start("#song/minuet");
+    const zone = (text: string | RegExp) => page.locator(".zone", { hasText: text }).first();
+    await page.locator(".zone").first().click();
+    await page.getByLabel("First bar").fill("3");
+    await page.getByLabel("First bar").press("Tab");
+    // The last number is only typed, and then a piano key says OK.
+    await page.getByLabel("Last bar").fill("12");
+    await page.waitForTimeout(600); await press(page, 107);
+    await zone("Bars 3 to 12").waitFor();
+    await zone("Both hands").click(); await page.waitForTimeout(500);
+    await zone("Right hand").waitFor();
+    await zone("Speed").click(); await zone("80%").click(); await zone("Speed 80%").waitFor();
+    await page.reload();
+    await zone("Speed 80%").waitFor(); await zone("Bars 3 to 12").waitFor(); await zone("Right hand").waitFor();
   },
   async "any bars of a song can be practiced, with the piano or typed"() {
     const page = await start("#song/minuet");
@@ -690,7 +765,7 @@ const checks: Record<string, () => Promise<void>> = {
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.count > 5);
     await page.getByRole("button", { name: "At my pace" }).click();
     await title(page, "Put your hands here");
-    assert.match(await page.locator(".text").innerText(), /Left hand: little finger on C, thumb on G\..*Right hand: thumb on C, little finger on G\. Middle finger plays first\./);
+    assert.match(await page.locator(".text").innerText(), /Left hand: little finger on C, thumb on G\..*Right hand: thumb on C, little finger on G\. Middle finger on E plays first\./);
     assert.equal(await page.locator(".hand text").count(), 10);
     await page.waitForTimeout(500); await press(page, 60);
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.kind === "keys");
@@ -897,7 +972,7 @@ const checks: Record<string, () => Promise<void>> = {
     // Starting over leaves the file alone.
     await page.locator('[aria-label="Settings"]').click();
     await page.getByText("OddKeys.json gets your progress").waitFor();
-    await page.getByRole("button", { name: "Start over" }).click(); await page.getByRole("button", { name: "Forget my progress" }).click();
+    await page.getByRole("button", { name: "Delete my progress" }).click(); await page.getByRole("button", { name: "Yes, delete it" }).click();
     await page.waitForTimeout(600);
     assert.equal(await lessonsHere(), 0);
     assert.equal(await inFile(), 7);

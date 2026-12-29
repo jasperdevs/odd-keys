@@ -51,9 +51,11 @@ export const drills: Record<Kind, Drill> = {
   },
   ear: {
     title: "Train your ear", what: "ear", intro: "Listen, then play it back or name it. Press the highest key to hear a tune again.", levels: earLevels, good: "You heard that well.",
-    async one(life, level) {
+    async one(life, level, _title, brief) {
       const step = fresh(() => earLevels[level - 1].make(Math.random));
-      await run(step.do === "ask" ? { ...step, quick: true } : step, life);
+      // After the first one everybody knows what to do, and only what is new is said.
+      const short = brief && "title" in step ? { heed: step.do === "ask" ? "" : step.text } : {};
+      await run((step.do === "ask" ? { ...step, ...short, quick: true } : { ...step, ...short }) as typeof step, life);
       return went.well;
     },
   },
@@ -75,15 +77,16 @@ export const drills: Record<Kind, Drill> = {
 /** How many levels your lessons have opened. */
 export const openIn = (kind: Kind) => openLevels(undefined, drills[kind].levels);
 
-export async function drill(scope: Scope, kind: Kind): Promise<void> {
+/** "again" goes on after a pause, without the first screen. */
+export async function drill(scope: Scope, kind: Kind, again = false): Promise<void> {
   const { title, what, intro, levels, good: praise, one } = drills[kind];
   playedToday();
   const open = openIn(kind);
   progress[kind].level = Math.min(open, Math.max(1, progress[kind].level));
   stage.clear();
-  stage.say(title, intro);
+  if (!again) stage.say(title, intro);
   stage.show("own", el("div", { class: "count" }, el("strong", {}, String(progress[kind].level)), el("span", {}, `your ${what} level. ${levels[progress[kind].level - 1].about}`)));
-  if (await stage.choose(scope, [{ label: "Back" }, { label: "Start", main: true }]) === 0) return;
+  if (!again && await stage.choose(scope, [{ label: "Back" }, { label: "Start", main: true }]) === 0) return;
   for (;;) {
     const before = progress[kind].level;
     let good = 0;

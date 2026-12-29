@@ -121,8 +121,18 @@ export function midiOf(name: string): number {
 
 const sharps = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const flats = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-export const letterOf = (midi: number, flat = false) => (flat ? flats : sharps)[midi % 12];
-export const nameOf = (midi: number, flat = false) => letterOf(midi, flat) + (Math.floor(midi / 12) - 1);
+/** How black keys are called: all sharps, all flats, or as the page writes each one. */
+export type Names = boolean | ((midi: number) => string);
+export const letterOf = (midi: number, flat: Names = false): string => (typeof flat === "function" ? flat(midi) : (flat ? flats : sharps)[midi % 12]);
+/** The names that these notes have on the page, so that E flat isn't called D sharp. */
+export function namesIn(notes: { midi: number; name: string }[], other: Names = false): Names {
+  const names = new Map<number, string>(), letters = new Map<number, string>();
+  for (const { midi, name } of notes) { const letter = name.replace(/\d/, ""); if (!names.has(midi)) names.set(midi, letter); if (!letters.has(midi % 12)) letters.set(midi % 12, letter); }
+  return (midi) => names.get(midi) ?? (isBlack(midi) ? letters.get(midi % 12) : undefined) ?? letterOf(midi, other);
+}
+/** Keys with b in their name: F, and minor keys up from D minor. */
+export const flatKey = (key = "") => /b|^(F|Dm|Gm|Cm|Fm)$/.test(key);
+export const nameOf = (midi: number, flat: Names = false) => letterOf(midi, flat) + (Math.floor(midi / 12) - 1);
 export const isBlack = (midi: number) => [1, 3, 6, 8, 10].includes(midi % 12);
 /** F♯ instead of F#, for people. */
 export const pretty = (name: string) => name.replace("#", "♯").replace(/([A-G])b/, "$1♭").replace(/\d/, "");
