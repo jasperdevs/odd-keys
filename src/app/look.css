@@ -381,3 +381,6 @@ html:root { --column: 1044px; --party-0: #34d06a; --party-1: #ffffff; --party-2:
 .bars { display: flex; align-items: center; gap: 12px; margin-top: 20px; color: var(--quiet); }
 .bars input { width: 88px; min-height: 48px; padding: 4px 8px 4px 16px; border: 0; border-radius: 12px; background: var(--quiet-ground); color: var(--ink); font-variant-numeric: tabular-nums; }
 .bars input:hover { background: var(--quiet-over); }
+
+/* In a song the numbers count in and then leave. Their place stays, so nothing jumps. */
+.dots.beats.over { visibility: hidden; }

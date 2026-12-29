@@ -538,6 +538,21 @@ const checks: Record<string, () => Promise<void>> = {
     await page.locator(".zone", { hasText: "All of it" }).click();
     await page.waitForFunction(() => /^All of it/.test(document.querySelector(".zone")?.textContent ?? ""));
   },
+  async "a song with two beats counts to four, and then the numbers leave"() {
+    const count = async (hash: string) => {
+      const page = await start(hash);
+      await page.locator(".zone", { hasText: "With the beat" }).click();
+      await page.waitForSelector(".dots.beats");
+      const many = await page.locator(".dots.beats i").count();
+      assert.equal(await page.locator(".dots.beats").isVisible(), true);
+      await page.waitForSelector(".dots.beats.over", { state: "attached", timeout: 15000 });
+      assert.equal(await page.locator(".dots.beats").isVisible(), false);
+      return many;
+    };
+    assert.equal(await count("#song/arabesque"), 4);
+    assert.equal(await count("#song/hot-cross-buns"), 4);
+    assert.equal(await count("#song/minuet"), 3);
+  },
   async "in a song, faster plays right away, and the lowest key goes back to its choices"() {
     const page = await start("#song/hot-cross-buns");
     await page.evaluate(() => (window as any).oddkeys.setRate(4));

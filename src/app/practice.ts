@@ -17,7 +17,7 @@ import { knew, progress, saveSettings, settings } from "./store.ts";
 
 /** When the keys light up: always, only when you are stuck, or only when you are lost. */
 export type Help = "lit" | "stuck" | "lost";
-export interface Part { /** Drums and a bass play along. */ band?: boolean; /** The whole song, if your part is only an addition to it. */ song?: Score; score: Score; hands: Hands; from?: number; to?: number; help?: Help; view?: "sheet" | "falling" | "both"; names?: boolean | "first"; /** Chord letters above the notes. */ chords?: boolean; /** Only a few notes to read, without the numbers that say how to count. */ plain?: boolean; fingers?: boolean; /** Only the tune and the letters stand there. The chords count in any order of their keys. */ lead?: boolean }
+export interface Part { /** The numbers of the beats only count in. In a song they would only distract. */ noCount?: boolean; /** Drums and a bass play along. */ band?: boolean; /** The whole song, if your part is only an addition to it. */ song?: Score; score: Score; hands: Hands; from?: number; to?: number; help?: Help; view?: "sheet" | "falling" | "both"; names?: boolean | "first"; /** Chord letters above the notes. */ chords?: boolean; /** Only a few notes to read, without the numbers that say how to count. */ plain?: boolean; fingers?: boolean; /** Only the tune and the letters stand there. The chords count in any order of their keys. */ lead?: boolean }
 export interface Outcome { notes: number; right: number; wrong: number; late: number; early: number; loose: number; bars: Map<number, number>; share: number;
   /** Notes in each bar, and how early or late each hit was: -1 to 1, on time within "close". */
   total: Map<number, number>; offs: number[]; close: number;
@@ -235,11 +235,11 @@ const bandFor = (part: Part, from: number, to: number) => {
   return band(part.song ?? part.score, from, to);
 };
 
-interface Beats { from: number; to: number; speed: number; clicks: boolean; countIn: boolean; /** Plays instead of the clicks. */ band?: Hit[]; onFrame: (ticks: number, ms: number) => void; yours?: boolean }
+interface Beats { noCount?: boolean; from: number; to: number; speed: number; clicks: boolean; countIn: boolean; /** Plays instead of the clicks. */ band?: Hit[]; onFrame: (ticks: number, ms: number) => void; yours?: boolean }
 /** A steady beat: counts in, moves everything along, and ends after the last bar.
     While another tab is in front, or the computer sleeps, no pictures are drawn. Everything missed would then sound at once.
     So a run that you play ends with "away", and one that only sounds goes on where it was. */
-async function beats(scope: Scope, score: Score, { from, to, speed, clicks, countIn, band: hits, onFrame, yours = false }: Beats): Promise<void | "away"> {
+async function beats(scope: Scope, score: Score, { from, to, speed, clicks, countIn, band: hits, onFrame, yours = false, noCount = false }: Beats): Promise<void | "away"> {
   const tick = 60000 / (score.bpm * speed) / QUARTER;
   const beat = beatTicks(score);
   const full = (score.time[0] * 192) / score.time[1];
@@ -247,12 +247,14 @@ async function beats(scope: Scope, score: Score, { from, to, speed, clicks, coun
   const end = score.bars[to].start + score.bars[to].ticks;
   // With an upbeat the count goes on until the note that comes before the first full bar.
   const missing = from === 0 && score.pickup ? full - score.bars[0].ticks : 0;
-  const lead = countIn ? full + missing : 0;
+  // Two beats are over before the hands are ready. Then two bars count as one, up to 4.
+  const bars = Math.round(full / beat) < 3 ? Math.ceil(4 / Math.round(full / beat)) : 1, round = full * bars;
+  const lead = countIn ? round + missing : 0;
   let zero = now() + 500 + lead * tick;
   let drawn = performance.now();
   const lamps = stage.dots;
-  const perBar = Math.round(full / beat);
-  lamps.replaceChildren(...Array.from({ length: perBar }, (_, i) => el("i", {}, i + 1)));
+  const perRound = Math.round(round / beat), perBar = Math.round(full / beat);
+  lamps.replaceChildren(...Array.from({ length: perRound }, (_, i) => el("i", {}, i + 1)));
   lamps.classList.add("beats");
   let next = -lead;
   let played = 0;
@@ -266,19 +268,19 @@ async function beats(scope: Scope, score: Score, { from, to, speed, clicks, coun
       if (gap > 1500) { if (yours) { done("away"); return; } zero += gap / real(1); }
       const at = (time - zero) / tick;
       while (next * tick + zero - time < LOOK_AHEAD && next < end - start) {
-        const inBar = Math.round(((next + missing + full * 4) % full) / beat) % perBar;
+        const inRound = Math.round(((next + missing + round * 4) % round) / beat) % perRound, inBar = inRound % perBar;
         const wait = Math.max(0, next * tick + zero - time);
         if ((clicks && !hits) || next < 0) sound.click(inBar === 0, wait);
-        const counted = next < 0 ? String(inBar + 1) : "";
-        after(wait, () => { [...lamps.children].forEach((lamp, i) => lamp.classList.toggle("now", i === inBar)); big.textContent = counted; });
+        const counted = next < 0 ? String(inRound + 1) : "";
+        after(wait, () => { [...lamps.children].forEach((lamp, i) => lamp.classList.toggle("now", i === inRound)); big.textContent = counted; });
         next += beat;
       }
       while (hits && played < hits.length && (hits[played].start - start) * tick + zero - time < LOOK_AHEAD) { const one = hits[played++]; sound.hit(one, one.what === "bass" ? one.ticks * tick : 0, Math.max(0, (one.start - start) * tick + zero - time) + ("late" in one ? one.late ?? 0 : 0)); }
-      if (at >= -beat / 2 && shown !== "gone") { shown = "gone"; after(200, () => big.remove()); }
+      if (at >= -beat / 2 && shown !== "gone") { shown = "gone"; after(200, () => { big.remove(); if (noCount) lamps.classList.add("over"); }); }
       onFrame(start + at, time);
       if (at > end - start) done();
     });
-  }).finally(() => { lamps.classList.remove("beats"); lamps.replaceChildren(); big.remove(); });
+  }).finally(() => { lamps.classList.remove("beats", "over"); lamps.replaceChildren(); big.remove(); });
 }
 
 /** OddKeys accompanies, you play what you like. Nothing is right or wrong. Returns whether you played. */
@@ -329,7 +331,7 @@ export async function listen(scope: Scope, part: Part & { speed?: number }): Pro
   try {
     await Promise.race([
       Promise.all([voice.ready(), sound.ready(notes.map((note) => note.midi))]).then(() => beats(life, score, {
-        from, to, speed, clicks: false, countIn: false, band: bandFor(part, from, to),
+        from, to, speed, noCount: part.noCount, clicks: false, countIn: false, band: bandFor(part, from, to),
         onFrame(at) {
           while (next < notes.length && (notes[next].start - at) * tick < LOOK_AHEAD) {
             const note = notes[next++];
@@ -482,7 +484,7 @@ export async function beatMode(outer: Scope, part: Part & { speed: number; anyKe
   await scope.until(voice.ready());
   const lost = scope.promise<"lost">((done) => { if (input.waiting) done("lost"); scope.atEnd(input.on("change", () => { if (input.waiting || (device && !input.piano)) done("lost"); })); });
   const ended = await Promise.race([lost, beats(scope, score, {
-    from, to, speed, clicks: settings.click, countIn: true, band: bandFor(part, from, to), yours: true,
+    from, to, speed, noCount: part.noCount, clicks: settings.click, countIn: true, band: bandFor(part, from, to), yours: true,
     onFrame(at, time) {
       if (!begun) {
         begun = true;

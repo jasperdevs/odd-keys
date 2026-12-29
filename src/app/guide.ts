@@ -63,7 +63,7 @@ export async function learnSong(outer: Scope, score: Score, progress: (at: numbe
       stage.clear();
       stage.menuKey(true);
       if (await place(life, score, task.hands, task.from, task.to)) { stage.clear(); stage.menuKey(true); }
-      const part = { score, hands: task.hands, from: task.from, to: task.to, fingers: true, view: "sheet" as const };
+      const part = { score, hands: task.hands, from: task.from, to: task.to, fingers: true, noCount: true, view: "sheet" as const };
       const what = calm ? `${called[task.hands]}. No beat, OddKeys waits for you.` : `${called[task.hands]}, ${percent}. ${speed >= task.goal ? task.goal < 1 ? "Then comes the next step." : "Play it well twice." : "It gets faster when it goes well."}`;
       stage.say(name, task.join ? `Now with the bars before. ${what}` : what, `${task.join ? "With the bars before. " : ""}${called[task.hands]}${calm ? "." : `, ${percent}.`}`);
       const outcome = calm ? await waitMode(life, { ...part, help: score.written ? "stuck" : "lit" }) : await beatMode(life, { ...part, speed });

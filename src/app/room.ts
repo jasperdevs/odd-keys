@@ -73,7 +73,7 @@ export async function room(written: Score, scope: Scope, top: Top): Promise<void
     stage.menuKey(true);
     stage.onMenu = () => { left = true; life.end(); };
     if (lost) life.atEnd(input.on("change", () => { if (input.piano && !input.waiting) { lost = false; message = "Your piano is back."; back = true; life.end(); } }));
-    const about = { score, hands: hands[hand], from, to, fingers: true, band: settings.band };
+    const about = { score, hands: hands[hand], from, to, fingers: true, noCount: true, band: settings.band };
     try {
       const picked = redo ?? await stage.choose(life, [
         { label: part ? named(score, from, to) : "All of it", quiet: true },
