@@ -6,10 +6,15 @@ import { input } from "./input.ts";
 import { shift, write, type Light } from "./keyboard.ts";
 import { isBlack, letterOf, pretty, type Hand, type Names } from "./score.ts";
 
+/** How wide the gap between two hands far apart is, in white keys. */
+const gap = 1;
+
 export class Closeup {
   readonly root = el("div", { class: "closeup", "aria-hidden": "true" });
   private keys = new Map<number, HTMLElement>();
   private flat: Names = false;
+  /** The first key after the gap, when the hands are too far apart to show all keys between them. */
+  private second = Infinity;
   /** Without letters, for what you do from memory. A lit key still shows its own. */
   bare = false;
   /** For black keys that have no name yet. */
@@ -29,21 +34,31 @@ export class Closeup {
     this.hold(null);
     this.bare = this.nameless = false;
     this.flat = flat;
+    this.second = Infinity;
     // From a C or an F to an E or a B, so that the groups of black keys stay whole.
-    let from = Math.min(...wanted);
-    let to = Math.max(...wanted);
-    while (![0, 5].includes(from % 12) && from > 21) from--;
-    while (![4, 11].includes(to % 12) && to < 108) to++;
+    const around = (keys: number[]) => {
+      let from = Math.min(...keys), to = Math.max(...keys);
+      while (![0, 5].includes(from % 12) && from > 21) from--;
+      while (![4, 11].includes(to % 12) && to < 108) to++;
+      return [from, to];
+    };
+    let [from, to] = around(wanted);
     if (to - from < 11) { if (from % 12 === 0) to = from + 11; else from -= 5; }
     // With a hand on them the keys are as narrow as real ones, so more of the piano fits, and you see where you are.
     const count = () => { let whites = 0; for (let midi = from; midi <= to; midi++) if (!isBlack(midi)) whites++; return whites; };
     if (handed && innerWidth > 700) for (let up = true; count() < 12; up = !up) { if (up) to += to % 12 === 4 ? 7 : 5; else from -= from % 12 === 0 ? 7 : 5; }
-    const all = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    let all = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    // Two hands far apart: the keys under each of them, with a gap where the others would be.
+    if (handed && count() > 18) {
+      const sorted = [...wanted].sort((a, b) => a - b), wide = sorted.map((midi, i) => midi - (sorted[i - 1] ?? midi)), at = wide.indexOf(Math.max(...wide));
+      const [low, high] = [around(sorted.slice(0, at)), around(sorted.slice(at))];
+      if (at && high[0] - low[1] > 1) { all = all.filter((midi) => midi <= low[1] && midi >= low[0] || midi >= high[0]); this.second = high[0]; }
+    }
     const whites = all.filter((midi) => !isBlack(midi));
-    if (whites.length > 18) return false;
-    this.root.style.setProperty("--whites", String(whites.length));
+    if (whites.length > (handed ? 22 : 18)) return false;
+    this.root.style.setProperty("--whites", String(whites.length + (this.second < Infinity ? gap : 0)));
     this.root.replaceChildren(...all.map((midi) => {
-      const before = whites.filter((white) => white < midi).length;
+      const before = whites.filter((white) => white < midi).length + (midi >= this.second ? gap : 0);
       const key = el("div", { class: `big-key ${isBlack(midi) ? "black" : "white"}`, style: isBlack(midi) ? `left:calc(${before} * var(--big) - var(--big) * ${(0.29 - shift[midi % 12]).toFixed(2)})` : `left:calc(${before} * var(--big))` }, el("span", { class: "tag" }), el("span", { class: "letter" }));
       this.keys.set(midi, key);
       return key;
@@ -55,10 +70,13 @@ export class Closeup {
   place = (midi: number) => {
     const all = [...this.keys.keys()];
     const whites = all.filter((one) => !isBlack(one));
-    const before = whites.filter((one) => one < midi).length;
-    return isBlack(midi) ? { left: (before - 0.29 + shift[midi % 12]) / whites.length, width: 0.58 / whites.length } : { left: before / whites.length, width: 1 / whites.length };
+    // A finger that rests beyond the last key of the piano still lies beside the others.
+    const beyond = (from: number, to: number) => { let count = 0; for (let one = from; one < to; one++) if (!isBlack(one)) count++; return count; };
+    const before = whites.filter((one) => one < midi).length + (midi >= this.second ? gap : 0) - beyond(midi, all[0]) + beyond(all[all.length - 1] + 1, midi);
+    return isBlack(midi) ? { left: (before - 0.29 + shift[midi % 12]) / this.whites, width: 0.58 / this.whites } : { left: before / this.whites, width: 1 / this.whites };
   };
-  get whites() { return [...this.keys.keys()].filter((one) => !isBlack(one)).length; }
+  /** How many white keys fit in the width, with the gap. */
+  get whites() { return [...this.keys.keys()].filter((one) => !isBlack(one)).length + (this.second < Infinity ? gap : 0); }
   clear() { this.hold(null); this.keys.clear(); this.root.replaceChildren(); }
   /** Lays a hand on the keys. When it has to go somewhere else, you see it lift and move. */
   hold(fingers: Fingers | null, side: Hand = "r", active: number[] = []) {

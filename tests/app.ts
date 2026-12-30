@@ -823,6 +823,21 @@ const checks: Record<string, () => Promise<void>> = {
     assert.equal(await tip(1), "1G"); assert.equal(await tip(3), "B"); assert.equal(await tip(5), "D");
     assert.match(await page.locator(".note").innerText(), /Move your hand. The thumb goes on G/);
   },
+  async "hands that start far apart are both in the picture, each finger on its key"() {
+    for (const song of ["canon", "greensleeves", "mary-both"]) {
+      const page = await start(`#song/${song}`, { welcomed: true, places: true });
+      await page.waitForFunction(() => (window as any).oddkeys.stage.wants.count > 5);
+      await page.getByRole("button", { name: "At my pace" }).click();
+      await title(page, "Put your hands here");
+      await page.waitForFunction(() => document.querySelectorAll(".hand text").length === 10);
+      const [lit, off] = await page.evaluate(() => {
+        const keys = [...document.querySelectorAll(".big-key")].map((key) => key.getBoundingClientRect()), tips = [...document.querySelectorAll(".hand text")].map((tip) => { const box = tip.getBoundingClientRect(); return box.left + box.width / 2; });
+        const marks = [...document.querySelectorAll(".big-key.lit")].map((key) => { const box = key.getBoundingClientRect(); return box.left + box.width / 2; });
+        return [marks.length, [...tips.filter((x) => !keys.some((key) => x >= key.left && x <= key.right)), ...marks.filter((x) => !tips.some((tip) => Math.abs(tip - x) < 25))].length + (new Set(tips.map(Math.round)).size === 10 ? 0 : 100)];
+      });
+      assert.ok(lit > 0, song); assert.equal(off, 0, song);
+    }
+  },
   async "before a song you see where both hands go, once, and only when it changes"() {
     const page = await start("#song/mary-both", { welcomed: true, places: true });
     await page.waitForFunction(() => (window as any).oddkeys.stage.wants.count > 5);
