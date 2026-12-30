@@ -15,7 +15,8 @@
     "test:course": "node tests/robot.ts",
     "test:app": "node tests/app.ts",
     "test:weeks": "node tests/weeks.ts",
-    "pictures": "node scripts/pictures.ts"
+    "pictures": "node scripts/pictures.ts",
+    "pictures:readme": "node scripts/readme.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
