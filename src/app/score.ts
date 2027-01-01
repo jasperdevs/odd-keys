@@ -264,6 +264,15 @@ export function strength(score: Score, { bar, start, hand, strong }: Note): numb
   return Math.min(1, Math.max(0.12, level * (hand === "l" ? 0.7 : 1) + (strong ? 0.16 : 0)));
 }
 
+/** How hard somebody who plays it well would press. The top of a chord sings, a tune gets louder where it climbs, and the first beat leans a little. */
+export function shaped(score: Score, note: Note, together: Note[]): number {
+  const own = together.filter(({ hand, start }) => hand === note.hand && start === note.start);
+  const inner = note.hand === "r" && own.some(({ midi }) => midi > note.midi);
+  const climb = note.hand === "r" ? Math.max(-0.07, Math.min(0.07, (note.midi - 72) * 0.006)) : 0;
+  const lean = note.start === score.bars[note.bar].start ? 0.03 : note.start % QUARTER ? -0.04 : 0;
+  return Math.min(1, Math.max(0.12, (strength(score, note) + climb + lean) * (inner ? 0.75 : 1)));
+}
+
 /** The keys that are pressed at the same time. */
 export interface Moment { start: number; bar: number; notes: Note[] }
 

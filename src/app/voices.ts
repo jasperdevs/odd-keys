@@ -1,10 +1,9 @@
 /** The sounds to choose from. All are recordings of real instruments. What is calculated here only stands in when a file doesn't arrive. */
-export type SoundName = "grand" | "warm" | "hall" | "electric" | "organ" | "harp" | "box";
-interface Kind { title: string; /** How long a note goes on after the key comes up, in seconds. */ release: number; /** Not the grand piano: it has files of its own in assets/sounds. */ own?: boolean; /** Recorded a second time, played hard. */ loud?: boolean; loops?: boolean; /** The darkest and quietest recordings, below this frequency. */ dark?: number; echo?: number }
+export type SoundName = "grand" | "warm" | "electric" | "organ" | "harp" | "box";
+interface Kind { title: string; /** How long a note goes on after the key comes up, in seconds. */ release: number; /** Not the grand piano: it has files of its own in assets/sounds. */ own?: boolean; /** Recorded a second time, played hard. */ loud?: boolean; loops?: boolean; /** The darkest and quietest recordings, below this frequency. */ dark?: number }
 export const kinds: Record<SoundName, Kind> = {
-  grand: { title: "Classical grand piano", release: 0.22, /* The room around it. Without one it sounds like it stands in a box. */ echo: 0.07 },
+  grand: { title: "Classical grand piano", release: 0.22 },
   warm: { title: "Soft, warm piano", release: 0.3, dark: 1500 },
-  hall: { title: "Piano in a concert hall", release: 0.26, echo: 0.32 },
   electric: { title: "Electric piano", release: 0.2, own: true, loud: true },
   organ: { title: "Church organ", release: 0.2, own: true, loops: true },
   harp: { title: "Harp", release: 1, own: true },
@@ -63,7 +62,20 @@ export function clean(channels: Float32Array[], midi: number, rate: number): voi
   if (channels.length < 2) return;
   const power = channels.map((channel) => { let sum = 1e-9; for (let i = 0, end = Math.min(channel.length, rate); i < end; i++) sum += channel[i] ** 2; return sum; });
   const wish = 10 ** ((2 - ((midi - 21) / 87) * 4) / 10);
-  const all = power[0] + power[1];
-  const gain = [Math.sqrt((all * wish) / (1 + wish) / power[0]), Math.sqrt(all / (1 + wish) / power[1])];
-  channels.forEach((channel, i) => { for (let k = 0; k < channel.length; k++) channel[k] *= gain[i]; });
+  const [left, right] = channels;
+  const even = Math.sqrt(power[0] / power[1]);
+  // In some recordings one ear gets the opposite of the other. That sounds hollow, as if the piano was behind you. So one of them is turned around.
+  let same = 0;
+  for (let i = 0, end = Math.min(left.length, rate); i < end; i++) same += left[i] * right[i];
+  const turned = same < 0 ? -even : even;
+  let middle = 1e-9, sides = 1e-9;
+  for (let i = 0, end = Math.min(left.length, rate); i < end; i++) { const r = right[i] * turned; middle += (left[i] + r) ** 2; sides += (left[i] - r) ** 2; }
+  // Then each key is equally wide. Without this a tune changes from narrow to wide and back.
+  const wide = Math.min(2, Math.sqrt((middle / sides) * 10 ** -0.5));
+  const gain = [Math.sqrt((2 * wish) / (1 + wish)), Math.sqrt(2 / (1 + wish))];
+  for (let k = 0; k < left.length; k++) {
+    const r = right[k] * turned, m = (left[k] + r) / 2, s = ((left[k] - r) / 2) * wide;
+    left[k] = (m + s) * gain[0];
+    right[k] = (m - s) * gain[1];
+  }
 }

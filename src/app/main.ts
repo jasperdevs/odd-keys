@@ -39,6 +39,7 @@ import { newPart, sittings } from "./sittings.ts";
 import { Scope, Stop } from "./scope.ts";
 import { free } from "./free.ts";
 import { recorded, sound } from "./sound.ts";
+import { type RoomName, rooms } from "./rooms.ts";
 import { kinds, type SoundName } from "./voices.ts";
 import { stage } from "./stage.ts";
 import { away, canMake, catchUp, madeForYou } from "./made.ts";
@@ -135,6 +136,8 @@ input.on("down", ({ midi, velocity, source }) => { sound.wake(); if (source !== 
 input.on("down", playing);
 input.on("up", ({ midi }) => sound.playedUp(midi));
 input.on("pedal", (down) => sound.pedal(down));
+// The microphone and a room don't go together through speakers.
+input.on("change", () => sound.choose());
 for (const kind of ["pointerdown", "keydown"]) window.addEventListener(kind, () => sound.wake(), { capture: true });
 input.listenToLetters();
 // A browser keeps a new page silent until the first click.
@@ -710,6 +713,7 @@ function openSettings() {
   // Always on this computer, because that is what these change.
   let tasted = 0;
   const taste = async () => { const mine = ++tasted; await sound.tuned(); if (mine === tasted && dialog.isConnected) [48, 60, 64, 67, 72].forEach((midi, i) => sound.note(midi, 900, 0.55, 120 + i * 230, true)); };
+  const much = el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.around, disabled: settings.room === "none", oninput: () => { settings.around = Number(much.value); sound.choose(); saveSettings(); }, onchange: () => void taste() }) as HTMLInputElement;
   const before = settings.effort;
   let sure = false;
   const note = el("div", { class: "copy-note", role: "status" });
@@ -727,11 +731,13 @@ function openSettings() {
     el("h2", { id: "settings-title", tabindex: -1, autofocus: true }, "Settings"),
     el("div", { class: "scroll" },
     el("h3", {}, "Sound"),
-    ...(input.listening ? [line("Where you hear this computer", "With speakers, OddKeys doesn't listen while it plays or talks.", el("select", { onchange: (event: Event) => { settings.speakers = (event.target as HTMLSelectElement).value === "speakers"; saveSettings(); } }, el("option", { value: "headphones", selected: !settings.speakers }, "Headphones"), el("option", { value: "speakers", selected: settings.speakers }, "Speakers")))] : [
+    ...(input.listening ? [line("Where you hear this computer", "With speakers, OddKeys doesn't listen while it plays or talks.", el("select", { onchange: (event: Event) => { settings.speakers = (event.target as HTMLSelectElement).value === "speakers"; saveSettings(); sound.choose(); } }, el("option", { value: "headphones", selected: !settings.speakers }, "Headphones"), el("option", { value: "speakers", selected: settings.speakers }, "Speakers")))] : [
     line("Your own keys", "What makes the sound when you play. If it is this computer, turn the piano's own volume to 0. If you hear nothing from your keys, change this.", choice("mine", [["piano", "My piano"], ["computer", "This computer"]])),
     line("Examples", "Where you hear OddKeys play. If you choose My piano and hear nothing, your piano can't do this.", choice("examples", [["computer", "This computer"], ["piano", "My piano"]])),
     ]),
     line("Which sound", "For everything that this computer plays.", el("select", { class: "voices", onchange: (event: Event) => { settings.sound = (event.target as HTMLSelectElement).value as SoundName; saveSettings(); sound.wake(); sound.quiet(); sound.choose(); taste(); } }, ...Object.entries(kinds).map(([value, { title }]) => el("option", { value, selected: settings.sound === value }, title)))),
+    line("Room", "Where the piano stands. A large room rings longer.", el("select", { class: "rooms", onchange: (event: Event) => { settings.room = (event.target as HTMLSelectElement).value as RoomName; saveSettings(); sound.wake(); sound.quiet(); sound.choose(); much.disabled = settings.room === "none"; void taste(); } }, ...Object.entries(rooms).map(([value, { title }]) => el("option", { value, selected: settings.room === value }, title)))),
+    line("How much room", "Left is close to the piano, right is far away.", much),
     line("Tone", "Left is darker, right is brighter.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: (settings.tone + 1) / 2, oninput: (event: Event) => { settings.tone = Number((event.target as HTMLInputElement).value) * 2 - 1; sound.choose(); saveSettings(); }, onchange: taste })),
     line("Piano volume", "How loud the piano sound of this computer is.", el("input", { type: "range", min: 0, max: 1, step: 0.05, value: settings.volume, oninput: (event: Event) => { settings.volume = Number((event.target as HTMLInputElement).value); sound.volume(); saveSettings(); }, onchange: () => sound.note(60, 500) })),
     line("Sounds", "You hear high notes when something is done, and a low one for a wrong key.", toggle("sounds")),

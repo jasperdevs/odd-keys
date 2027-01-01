@@ -3,7 +3,8 @@ import type { Hit } from "./band.ts";
 import { after, real } from "./clock.ts";
 import { input } from "./input.ts";
 import { loops } from "./loops.ts";
-import { gainFor, measure } from "./loud.ts";
+import { brightness, gainFor, measure, shineFor } from "./loud.ts";
+import { echoOf, type RoomName, wetness } from "./rooms.ts";
 import { settings } from "./store.ts";
 import { calculate, clean, kinds, type SoundName } from "./voices.ts";
 
@@ -29,10 +30,9 @@ interface Voice { source: AudioScheduledSourceNode; gain: GainNode }
 class Sound {
   private context: AudioContext | null = null;
   private out!: GainNode;
-  /** Every note goes through here first: tone, then the hall. */
+  /** Every note goes through here first: tone, then the room. */
   private notes!: BiquadFilterNode;
-  private wet!: GainNode;
-  private hall: ConvolverNode | null = null;
+  private around: { name: RoomName; echo: ConvolverNode; wet: GainNode } | null = null;
   /** The other instruments, each one from the moment when it is chosen. */
   private own = new Map<SoundName, Record<"middle" | "loud", Map<number, AudioBuffer>>>();
   private repeats = new WeakMap<AudioBuffer, [from: number, length: number]>();
@@ -49,7 +49,6 @@ class Sound {
       this.out = this.context.createGain();
       void this.limit(this.context, this.out);
       this.notes = new BiquadFilterNode(this.context, { type: "highshelf", frequency: 1800 });
-      this.wet = new GainNode(this.context, { gain: 0 });
       this.notes.connect(this.out);
       this.volume();
       this.choose();
@@ -74,22 +73,32 @@ class Sound {
     if (!this.context) return;
     const kind = kinds[settings.sound];
     this.notes.gain.value = settings.tone * 9;
-    this.wet.gain.value = kind.echo ?? 0;
-    if (kind.echo && !this.hall) {
-      const { sampleRate } = this.context;
-      const echo = this.context.createBuffer(2, Math.round(sampleRate * 2.4), sampleRate);
-      for (let channel = 0; channel < 2; channel++) {
-        const data = echo.getChannelData(channel);
-        // High sounds fade first in a big room.
-        let dull = 0;
-        for (let i = Math.round(sampleRate * 0.012); i < data.length; i++) { const t = i / sampleRate; dull += (Math.random() * 2 - 1 - dull) * (0.12 + 0.5 * Math.exp(-3 * t)); data[i] = dull * Math.exp(-2.9 * t); }
-      }
-      this.hall = new ConvolverNode(this.context, { buffer: echo });
-      this.notes.connect(this.hall).connect(this.wet).connect(this.out);
-    }
+    this.enter();
     // Every sound takes a lot of memory. Only the grand piano and the one you chose stay.
     for (const name of this.own.keys()) if (name !== settings.sound) this.own.delete(name);
     if (kind.own) void this.fetchOwn(settings.sound);
+  }
+  /** Puts the piano in the room from the settings. */
+  private enter() {
+    const context = this.context!;
+    // Through speakers the microphone would hear a room long after the key.
+    const name = input.listening && settings.speakers ? "none" : settings.room, loud = wetness(name, settings.around);
+    if (this.around && this.around.name !== name) {
+      const { echo, wet } = this.around;
+      this.around = null;
+      // It fades, or you would hear a click.
+      this.notes.disconnect(echo);
+      wet.gain.setTargetAtTime(0, context.currentTime, 0.05);
+      setTimeout(() => wet.disconnect(), 400);
+    }
+    if (!this.around && loud > 0) {
+      const sides = echoOf(name, context.sampleRate), buffer = context.createBuffer(2, sides[0].length, context.sampleRate);
+      sides.forEach((side, i) => buffer.copyToChannel(side, i));
+      const echo = new ConvolverNode(context, { buffer, disableNormalization: true }), wet = new GainNode(context, { gain: loud });
+      this.notes.connect(echo).connect(wet).connect(this.out);
+      this.around = { name, echo, wet };
+    }
+    if (this.around) this.around.wet.gain.setTargetAtTime(loud, context.currentTime, 0.02);
   }
   /** When the middle keys of the sound you chose are there, or after a few seconds. */
   async tuned() { for (let i = 0; i < 60 && this.context && kinds[settings.sound].own && (this.own.get(settings.sound)?.middle.size ?? 0) < 12; i++) await new Promise((done) => setTimeout(done, 100)); }
@@ -159,6 +168,7 @@ class Sound {
     const length = Math.min(whole.length - start, whole.sampleRate * seconds);
     const short = new AudioBuffer({ numberOfChannels: whole.numberOfChannels, length, sampleRate: whole.sampleRate });
     this.levels.set(short, level);
+    this.bright.set(short, brightness(channels[0].subarray(start), whole.sampleRate));
     const fade = Math.min(length, whole.sampleRate * 2);
     for (let channel = 0; channel < whole.numberOfChannels; channel++) {
       const part = whole.getChannelData(channel).slice(start, start + length);
@@ -169,6 +179,7 @@ class Sound {
   }
 
   private levels = new WeakMap<AudioBuffer, number>();
+  private bright = new WeakMap<AudioBuffer, number>();
 
   /** Called when something should sound but the browser still wants a click. */
   onSilent: (() => void) | null = null;
@@ -192,10 +203,10 @@ class Sound {
     source.playbackRate.value = found.bend;
     const gain = this.context.createGain();
     gain.gain.value = gainFor(midi, velocity, this.levels.get(found.buffer) ?? -21);
-    // Harder is also brighter, without steps between the three recordings. A warm piano has felt between hammer and string.
-    const center = kind.loud ? (hard ? 0.78 : 0.45) : kind.own || kind.dark ? 0.5 : touch === "soft" ? 0.3 : touch === "loud" ? 0.78 : 0.52;
+    // Harder is also brighter. A warm piano has felt between hammer and string.
+    const center = kind.loud && hard ? 0.78 : kind.loud ? 0.45 : 0.5;
     const color = kind.dark ? new BiquadFilterNode(this.context, { type: "lowpass", Q: 0.3, frequency: Math.max(kind.dark, 440 * 2 ** ((midi - 69) / 12) * 2.2) * (0.6 + velocity * 0.8) })
-      : new BiquadFilterNode(this.context, { type: "highshelf", frequency: 2200, gain: (velocity - center) * 14 });
+      : new BiquadFilterNode(this.context, { type: "highshelf", frequency: 2200, gain: kind.own ? (velocity - center) * 14 : shineFor(midi, velocity, this.bright.get(found.buffer) ?? -17) });
     if (kind.loops) source.loop = true;
     const repeat = this.repeats.get(found.buffer);
     if (repeat) { source.loopStart = repeat[0]; source.loopEnd = repeat[0] + repeat[1]; }
@@ -221,7 +232,7 @@ class Sound {
     gain.gain.setTargetAtTime(0, at, seconds / 3);
     source.stop(at + seconds * 2);
   }
-  private release(midi: number) { const kind = kinds[settings.sound]; return midi > 90 && !kind.own ? 1.8 : kind.release; }
+  private release(midi: number) { const kind = kinds[settings.sound]; if (kind.own) return kind.release; /* Long low strings need more time until the felt has stopped them. */ return midi > 90 ? 1.8 : kind.release * (1.9 - ((midi - 21) / 69) * 0.9); }
   private stop(midi: number) {
     const voice = this.playing.get(midi);
     if (!voice || !this.context || this.examples.has(voice)) return;

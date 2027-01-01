@@ -1265,6 +1265,43 @@ const checks: Record<string, () => Promise<void>> = {
     const last = await page.evaluate(() => (window as any).last);
     assert.ok(last.loop && last.long > 2.5 && last.sides === 2, JSON.stringify(last));
   },
+  async "the piano stands in the room you chose, and a cathedral rings long after the key"() {
+    const page = await start("#songs");
+    await page.context().unroute(/\.mp3$/);
+    // The concert hall was a sound before. Whoever had chosen it is in the hall now.
+    await page.evaluate(() => { const one = JSON.parse(localStorage.getItem("oddkeys.settings") ?? "{}"); delete one.room; localStorage.setItem("oddkeys.settings", JSON.stringify({ ...one, sound: "hall" })); });
+    await page.reload();
+    await page.waitForFunction(() => (window as any).oddkeys);
+    assert.deepEqual(await page.evaluate(() => { const { sound, room } = (window as any).oddkeys.settings; return [sound, room]; }), ["grand", "hall"]);
+    await page.getByRole("button", { name: /Settings/ }).first().click();
+    const room = page.locator("select.rooms"), much = page.getByLabel(/How much room/);
+    /** How loud it still is a second and a half after a short note, beside how loud it was. */
+    const rest = async (name: string) => {
+      await room.selectOption(name);
+      await page.waitForTimeout(700);
+      return page.evaluate(async () => {
+        const { sound } = (window as any).oddkeys, wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+        await sound.ready([60]); sound.quiet();
+        await wait(1500);
+        const ear = new AnalyserNode(sound.context, { fftSize: 16384 }), part = new Float32Array(16384);
+        sound.out.connect(ear);
+        const loud = () => { ear.getFloatTimeDomainData(part); return Math.sqrt(part.reduce((sum, x) => sum + x * x, 0) / part.length); };
+        const before = loud();
+        sound.note(60, 300, 0.6, 0, true);
+        await wait(380);
+        const first = loud() - before;
+        await wait(1500);
+        return 20 * Math.log10(Math.max(1e-9, loud()) / first);
+      });
+    };
+    const none = await rest("none");
+    assert.ok(await much.isDisabled());
+    const cathedral = await rest("cathedral");
+    assert.ok(await much.isEnabled());
+    assert.ok(none < -60 && cathedral > -40 && cathedral < -8, `${none} ${cathedral}`);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("oddkeys.settings")!).room), "cathedral");
+    await page.screenshot({ path: process.env.SHOT ?? "node_modules/.cache/rooms.png" });
+  },
   async "playing by ear says which way to go, and plays it again"() {
     const page = await start("#lesson/first-ear", { welcomed: true, open: { "first-ear": 3 } });
     const wants = (keys: string) => page.waitForFunction((keys) => { const { wants } = (window as any).oddkeys.stage; return wants.kind === "keys" && wants.keys.join() === keys; }, keys);

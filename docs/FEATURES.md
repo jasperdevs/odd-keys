@@ -18,6 +18,12 @@ A small model in your browser learns from every key which notes, moves, and rhyt
 - **Watch your hands** films 15 seconds and shows you what to look for. The video never leaves your device, and OddKeys doesn't judge it.
 - **Look up a sign** shows every mark on the page and the lesson that explains it.
 
+## The sound
+
+- **The piano** is a recorded grand piano. Harder keys sound louder and brighter.
+- **The room** is up to you: a small room, a music room, a concert hall, a church, or a cathedral. You also choose how much of it you hear.
+- **Other sounds** are a soft piano, an electric piano, a church organ, a harp, and a music box.
+
 ## A plan for each day
 
 Each day you get a plan with 3 to 5 small parts, in the order of a piano lesson. You can earn up to 3 stars for each song. Your first try of a whole song is kept, so that you can hear how much you've improved. If you miss a day, you lose nothing.

@@ -8,7 +8,7 @@ import { lookAt } from "./mind.ts";
 import { after, now, real } from "./clock.ts";
 import { el } from "./dom.ts";
 import { input } from "./input.ts";
-import { flatKey, isBlack, letterOf, moments, nameOf, namesIn, type Names, pick, pretty, QUARTER, barName, beatTicks, clockOf, strength, type Hand, type Hands, type Note, type Score } from "./score.ts";
+import { flatKey, isBlack, letterOf, moments, nameOf, namesIn, type Names, pick, pretty, QUARTER, barName, beatTicks, clockOf, shaped, strength, type Hand, type Hands, type Note, type Score } from "./score.ts";
 import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
@@ -337,7 +337,7 @@ export async function listen(scope: Scope, part: Part & { speed?: number }): Pro
         onFrame(at) {
           while (next < notes.length && clock.ms(notes[next].start) - clock.ms(at) < LOOK_AHEAD) {
             const note = notes[next++];
-            sound.note(note.midi, Math.max(90, clock.lasts(note) * (score.pedal ? 1.15 : 0.96)), strength(score, note), Math.max(0, clock.ms(note.start) - clock.ms(at)));
+            sound.note(note.midi, Math.max(90, clock.lasts(note) * (score.pedal ? 1.15 : 0.96)), shaped(score, note, notes), Math.max(0, clock.ms(note.start) - clock.ms(at)));
             on.push(note);
           }
           stage.sheet.go(at, false);

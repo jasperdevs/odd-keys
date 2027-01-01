@@ -7,6 +7,7 @@ import type { Scope } from "./scope.ts";
 import { sound } from "./sound.ts";
 import { stage } from "./stage.ts";
 import { playedToday, saveSettings, settings } from "./store.ts";
+import { type RoomName, rooms } from "./rooms.ts";
 import { kinds, type SoundName } from "./voices.ts";
 
 const shapes: [name: string, steps: number[]][] = [
@@ -61,6 +62,7 @@ export async function free(scope: Scope): Promise<void> {
   const restart = () => { from = now() + 250; next = 0; };
   stage.show("own", el("div", { class: "free" },
     pick("Sound", choose(Object.entries(kinds).map(([value, { title }]) => [value, title]), settings.sound, (value) => { settings.sound = value as SoundName; saveSettings(); sound.quiet(); sound.choose(); })),
+    pick("Room", choose(Object.entries(rooms).map(([value, { title }]) => [value, title]), settings.room, (value) => { settings.room = value as RoomName; saveSettings(); sound.choose(); })),
     pick("Plays along", choose(Object.entries(bands).map(([value, { title }]) => [value, title]), band, (value) => { band = value; bpm = bands[value].bpm; speed.value = String(bpm); steady.hidden = value === "none"; sound.quiet(); restart(); })),
     (() => { const one = pick("Speed", speed); one.hidden = true; steady = one; return one; })(),
     again));
