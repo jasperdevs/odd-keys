@@ -20,9 +20,9 @@ A small model in your browser learns from every key which notes, moves, and rhyt
 
 ## The sound
 
-- **The piano** is a recorded grand piano. Harder keys sound louder and brighter.
-- **The room** is up to you: a small room, a music room, a concert hall, a church, or a cathedral. You also choose how much of it you hear.
-- **Other sounds** are a soft piano, an electric piano, a church organ, a harp, and a music box.
+- **The piano** is a real grand piano, recorded at 5 strengths from where a listener would be. Harder keys sound louder and brighter.
+- **The room** is a recording of a real place: a music room, a concert hall, a church, or a cathedral chapel. You can also hear only the piano. You also choose how much of it you hear.
+- **Other sounds** are a soft piano, a bright piano, an electric piano, a church organ, a harp, and a music box.
 
 ## A plan for each day
 

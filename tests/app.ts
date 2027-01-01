@@ -1507,7 +1507,7 @@ const checks: Record<string, () => Promise<void>> = {
     await context.setOffline(true);
     await page.reload();
     await title(page, "Learn piano");
-    const sounds = await page.evaluate(async () => (await fetch("../assets/piano/60.mp3")).ok);
+    const sounds = await page.evaluate(async () => (await fetch("../assets/grand/3/60.mp3")).ok);
     assert.ok(sounds);
     await page.evaluate(() => { localStorage["oddkeys.progress"] = JSON.stringify({ welcomed: true }); });
     await page.goto(address + "#song/ode"); await page.reload();

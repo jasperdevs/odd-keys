@@ -1,0 +1,5 @@
+Headroom Piano by Bengt Nilsson, converted to SFZ by kinwie
+https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano
+License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+
+These are 120 of its recordings. Changed: made equally loud, put in the middle, shortened, and saved as MP3. Each folder is a strength, from 1 (soft) to 5 (hard), and each file is the number of its key in MIDI.

@@ -1,21 +1,23 @@
-/** The sound: a recorded grand piano, four other instruments, and a click for the beat. */
+/** The sound: a recorded grand piano in a recorded room, other instruments, and a click for the beat. */
 import type { Hit } from "./band.ts";
 import { after, real } from "./clock.ts";
 import { input } from "./input.ts";
 import { loops } from "./loops.ts";
-import { brightness, gainFor, measure, shineFor } from "./loud.ts";
-import { echoOf, type RoomName, wetness } from "./rooms.ts";
+import { gainFor, measure } from "./loud.ts";
+import { type RoomName, rooms, wetness } from "./rooms.ts";
 import { settings } from "./store.ts";
-import { calculate, clean, kinds, type SoundName } from "./voices.ts";
+import { banks, calculate, clean, kinds, nearest, type SoundName, touchOf } from "./voices.ts";
 
-/** Every third key was recorded, the ones between are bent a little. Alexander Holm's Salamander Grand Piano, CC BY 3.0.
-    A piano that is played harder doesn't only get louder, it also sounds different. So there are three recordings of the middle keys. */
-type Touch = "soft" | "middle" | "loud";
-export const recorded = (["middle", "loud", "soft"] as Touch[]).flatMap((touch) => Array.from({ length: 30 }, (_, i) => 21 + i * 3)
-  .filter((midi) => touch === "middle" || (midi >= 33 && midi <= 96))
-  .map((midi) => ({ midi, touch, url: `${import.meta.env.BASE_URL}assets/piano/${touch === "middle" ? "" : `${touch}/`}${midi}.mp3` })));
+type BankName = keyof typeof banks;
+const bankOf = (name: SoundName): BankName => (name === "warm" ? "grand" : name);
+const address = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
+/** Every recording of an instrument. What usually sounds comes first, and the middle of the keys, because that is where lessons start. */
+const filesOf = (name: BankName) => banks[name].levels.flatMap((keys, level) => keys.map((midi) => ({ level, midi, url: address(banks[name].file(level, midi)) })))
+  .sort((a, b) => Math.abs(a.level - banks[name].first) - Math.abs(b.level - banks[name].first) || Math.abs(a.midi - 60) - Math.abs(b.midi - 60));
+/** The piano and its room, which also have to be there without the internet. */
+export const recorded = () => [...filesOf("grand").map(({ url }) => url), ...Object.keys(rooms).filter((name) => name !== "none").map((name) => address(`rooms/${name}.mp3`))];
 
-/** The highest string was recorded a semitone too high. This brings it in line with its neighbors, in semitones. */
+/** The highest string of the close piano was recorded a semitone too high. This brings it in line with its neighbors, in semitones. */
 export const sharp = (recording: number) => (recording === 108 ? -0.6 : 0);
 
 /** How many recordings there are of each stroke, and how loud each kind is beside the piano. */
@@ -33,14 +35,13 @@ class Sound {
   /** Every note goes through here first: tone, then the room. */
   private notes!: BiquadFilterNode;
   private around: { name: RoomName; echo: ConvolverNode; wet: GainNode } | null = null;
-  /** The other instruments, each one from the moment when it is chosen. */
-  private own = new Map<SoundName, Record<"middle" | "loud", Map<number, AudioBuffer>>>();
+  private halls = new Map<RoomName, Promise<AudioBuffer | null>>();
+  /** What was recorded: for each instrument and each strength, the keys that are here already. */
+  private own = new Map<BankName, Map<number, AudioBuffer>[]>();
   private repeats = new WeakMap<AudioBuffer, [from: number, length: number]>();
-  private buffers: Record<Touch, Map<number, AudioBuffer>> = { soft: new Map(), middle: new Map(), loud: new Map() };
   private playing = new Map<number, Voice>();
   private kept = new Set<number>();
   private timers = new Set<number>();
-  private loading: Promise<void> | null = null;
 
   /** Browsers allow sound only after a click or a key. */
   wake() {
@@ -54,7 +55,7 @@ class Sound {
       this.choose();
     }
     void this.context.resume();
-    this.loading ??= this.load();
+    void this.fetchOwn("grand");
   }
   private async limit(context: BaseAudioContext, out: AudioNode) {
     // What browsers bring along for this waits a few milliseconds. It is only here until our own is loaded, or if that doesn't work.
@@ -75,8 +76,8 @@ class Sound {
     this.notes.gain.value = settings.tone * 9;
     this.enter();
     // Every sound takes a lot of memory. Only the grand piano and the one you chose stay.
-    for (const name of this.own.keys()) if (name !== settings.sound) this.own.delete(name);
-    if (kind.own) void this.fetchOwn(settings.sound);
+    for (const name of this.own.keys()) if (name !== "grand" && name !== settings.sound) this.own.delete(name);
+    if (kind.own) void this.fetchOwn(bankOf(settings.sound));
   }
   /** Puts the piano in the room from the settings. */
   private enter() {
@@ -92,38 +93,47 @@ class Sound {
       setTimeout(() => wet.disconnect(), 400);
     }
     if (!this.around && loud > 0) {
-      const sides = echoOf(name, context.sampleRate), buffer = context.createBuffer(2, sides[0].length, context.sampleRate);
-      sides.forEach((side, i) => buffer.copyToChannel(side, i));
-      const echo = new ConvolverNode(context, { buffer, disableNormalization: true }), wet = new GainNode(context, { gain: loud });
+      const echo = new ConvolverNode(context, { disableNormalization: true }), wet = new GainNode(context, { gain: loud * rooms[name].even });
       this.notes.connect(echo).connect(wet).connect(this.out);
-      this.around = { name, echo, wet };
+      const mine = this.around = { name, echo, wet };
+      // Until it is here you hear only the piano.
+      void this.fetchRoom(name).then((buffer) => { if (buffer && this.around === mine) echo.buffer = buffer; });
     }
-    if (this.around) this.around.wet.gain.setTargetAtTime(loud, context.currentTime, 0.02);
+    if (this.around) this.around.wet.gain.setTargetAtTime(loud * rooms[name].even, context.currentTime, 0.02);
   }
-  /** When the middle keys of the sound you chose are there, or after a few seconds. */
-  async tuned() { for (let i = 0; i < 60 && this.context && kinds[settings.sound].own && (this.own.get(settings.sound)?.middle.size ?? 0) < 12; i++) await new Promise((done) => setTimeout(done, 100)); }
-  private async fetchOwn(name: SoundName) {
+  private fetchRoom(name: RoomName): Promise<AudioBuffer | null> {
+    const before = this.halls.get(name);
+    if (before) return before;
+    const one = fetch(address(`rooms/${name}.mp3`)).then((answer) => answer.arrayBuffer()).then((data) => this.context!.decodeAudioData(data)).catch(() => { this.halls.delete(name); return null; });
+    this.halls.set(name, one);
+    return one;
+  }
+  /** When the middle keys of the sound and the room you chose are there, or after a few seconds. */
+  async tuned() {
+    const name = bankOf(settings.sound);
+    for (let i = 0; i < 60 && this.context && ((this.own.get(name)?.[banks[name].first].size ?? 0) < 12 || (this.around && !this.around.echo.buffer)); i++) await new Promise((done) => setTimeout(done, 100));
+  }
+  private async fetchOwn(name: BankName) {
     if (this.own.has(name)) return;
-    const bank = { middle: new Map<number, AudioBuffer>(), loud: new Map<number, AudioBuffer>() };
+    const kind = kinds[name], from = banks[name], bank = from.levels.map(() => new Map<number, AudioBuffer>());
     this.own.set(name, bank);
-    const kind = kinds[name];
-    // The middle of the keys first, and what is played hard at the end.
-    const keys = Array.from({ length: 30 }, (_, i) => 21 + i * 3).sort((a, b) => Math.abs(a - 60) - Math.abs(b - 60));
-    const order = (kind.loud ? ["middle", "loud"] as const : ["middle"] as const).flatMap((touch) => keys.map((midi) => ({ touch, midi })));
+    const order = filesOf(name);
     const one = async () => {
       for (let next = order.shift(); next; next = order.shift()) {
-        const { touch, midi } = next;
+        const { level, midi, url } = next;
+        // Something else was chosen meanwhile.
+        if (this.own.get(name) !== bank) return;
         try {
-          const answer = await fetch(`${import.meta.env.BASE_URL}assets/sounds/${name}/${touch === "loud" ? "loud/" : ""}${midi}.mp3`);
-          const buffer = this.shorten(await this.context!.decodeAudioData(await answer.arrayBuffer()), 9, midi);
+          const buffer = this.shorten(await this.context!.decodeAudioData(await (await fetch(url)).arrayBuffer()), from.seconds[level], midi, !!from.uneven);
           if (kind.loops) { this.repeats.set(buffer, loops[midi]); this.levels.set(buffer, -23); }
-          bank[touch].set(midi, buffer);
-        } catch { if (touch === "middle") bank.middle.set(midi, this.calculated(name, midi)); }
+          bank[level].set(midi, buffer);
+        } catch { if (level === from.first && name !== "grand" && name !== "close") bank[level].set(midi, this.calculated(name, midi)); /* Or a neighbor takes over. */ }
         // So that nothing on the screen gets stuck.
         await new Promise((done) => setTimeout(done));
       }
     };
-    await Promise.all([one(), one(), one(), one()]);
+    await Promise.all(Array.from({ length: name === "grand" ? 6 : 4 }, one));
+    if (name === "grand") this.loaded = true;
   }
   private calculated(name: SoundName, midi: number): AudioBuffer {
     const { sampleRate } = this.context!;
@@ -135,40 +145,26 @@ class Sound {
   }
   volume() { if (this.context) this.out.gain.value = settings.volume ** 1.6 * 1.6; }
 
-  private async load() {
-    // The middle of the piano first, that is where lessons start.
-    const order = [...recorded].sort((a, b) => Number(a.touch !== "middle") - Number(b.touch !== "middle") || Math.abs(a.midi - 60) - Math.abs(b.midi - 60));
-    const one = async () => {
-      for (let next = order.shift(); next; next = order.shift()) {
-        try {
-          const data = await (await fetch(next.url)).arrayBuffer();
-          this.buffers[next.touch].set(next.midi, this.shorten(await this.context!.decodeAudioData(data), next.touch === "middle" ? 9 : 6, next.midi));
-        } catch { /* a neighbor takes over */ }
-      }
-    };
-    await Promise.all([one(), one(), one(), one(), one(), one()]);
-    this.loaded = true;
-  }
   private loaded = false;
   /** Waits for the recordings of these keys, but not forever. */
   async ready(midis: number[]) {
-    for (let i = 0; i < 60 && !this.loaded && this.context?.state === "running" && midis.some((midi) => !this.nearest(this.buffers.middle, midi)); i++) await new Promise((done) => setTimeout(done, 100));
+    for (let i = 0; i < 60 && !this.loaded && this.context?.state === "running" && midis.some((midi) => !this.find("grand", banks.grand.first, midi)); i++) await new Promise((done) => setTimeout(done, 100));
   }
-  /** The recording that is next to this key. One from further away sounds like a toy, so then it is better to be silent. */
-  private nearest(bank: Map<number, AudioBuffer>, midi: number, recording = true) {
-    for (const away of [0, -1, 1, -2, 2]) { const buffer = bank.get(midi + away); if (buffer) return { buffer, bend: 2 ** (((recording ? sharp(midi + away) : 0) - away) / 12) }; }
+  /** The best recording for this key that is here already. */
+  private find(name: BankName, level: number, midi: number) {
+    const bank = this.own.get(name);
+    for (const one of bank ? nearest(banks[name], level, midi) : []) { const buffer = bank![one.level].get(one.midi); if (buffer) return { buffer, bend: 2 ** (((name === "close" ? sharp(one.midi) : 0) + midi - one.midi) / 12) }; }
     return null;
   }
 
   /** Some recordings ring for half a minute. A few seconds are enough, and take a third of the memory. */
-  private shorten(whole: AudioBuffer, seconds: number, midi: number): AudioBuffer {
+  private shorten(whole: AudioBuffer, seconds: number, midi: number, uneven: boolean): AudioBuffer {
     const channels = Array.from({ length: whole.numberOfChannels }, (_, i) => whole.getChannelData(i));
-    clean(channels, midi, whole.sampleRate);
+    if (uneven) clean(channels, midi, whole.sampleRate);
     const { start, level } = measure(channels, whole.sampleRate);
     const length = Math.min(whole.length - start, whole.sampleRate * seconds);
     const short = new AudioBuffer({ numberOfChannels: whole.numberOfChannels, length, sampleRate: whole.sampleRate });
     this.levels.set(short, level);
-    this.bright.set(short, brightness(channels[0].subarray(start), whole.sampleRate));
     const fade = Math.min(length, whole.sampleRate * 2);
     for (let channel = 0; channel < whole.numberOfChannels; channel++) {
       const part = whole.getChannelData(channel).slice(start, start + length);
@@ -179,7 +175,6 @@ class Sound {
   }
 
   private levels = new WeakMap<AudioBuffer, number>();
-  private bright = new WeakMap<AudioBuffer, number>();
 
   /** Called when something should sound but the browser still wants a click. */
   onSilent: (() => void) | null = null;
@@ -189,10 +184,10 @@ class Sound {
     // Before the first click browsers keep a page silent. Notes would pile up and all sound at once.
     if (this.context.state !== "running") { this.onSilent?.(); return null; }
     const kind = kinds[settings.sound];
-    const touch: Touch = kind.dark ? "soft" : velocity < 0.4 ? "soft" : velocity > 0.64 ? "loud" : "middle";
-    const own = kind.own && this.own.get(settings.sound);
-    const hard = !!kind.loud && velocity > 0.64;
-    const found = (own && ((hard && this.nearest(own.loud, midi, false)) || this.nearest(own.middle, midi, false))) || (this.nearest(this.buffers[touch], midi) ?? this.nearest(this.buffers.middle, midi));
+    const name = bankOf(settings.sound);
+    // A warm piano is never played hard.
+    const force = kind.dark ? Math.min(velocity, 0.45) : velocity, touch = touchOf(banks[name], force);
+    const found = this.find(name, touch.level, midi) ?? this.find("grand", touchOf(banks.grand, force).level, midi);
     if (!found) return null;
     // The same string can only sound once, but until then it goes on.
     const from = this.context.currentTime + wait / 1000;
@@ -203,10 +198,9 @@ class Sound {
     source.playbackRate.value = found.bend;
     const gain = this.context.createGain();
     gain.gain.value = gainFor(midi, velocity, this.levels.get(found.buffer) ?? -21);
-    // Harder is also brighter. A warm piano has felt between hammer and string.
-    const center = kind.loud && hard ? 0.78 : kind.loud ? 0.45 : 0.5;
+    // A warm piano has felt between hammer and string. Otherwise only the overtones change, or a high key would get quieter between two recordings.
     const color = kind.dark ? new BiquadFilterNode(this.context, { type: "lowpass", Q: 0.3, frequency: Math.max(kind.dark, 440 * 2 ** ((midi - 69) / 12) * 2.2) * (0.6 + velocity * 0.8) })
-      : new BiquadFilterNode(this.context, { type: "highshelf", frequency: 2200, gain: kind.own ? (velocity - center) * 14 : shineFor(midi, velocity, this.bright.get(found.buffer) ?? -17) });
+      : new BiquadFilterNode(this.context, { type: "highshelf", frequency: Math.max(2200, 440 * 2 ** ((midi - 69) / 12) * 3.5), gain: touch.shine });
     if (kind.loops) source.loop = true;
     const repeat = this.repeats.get(found.buffer);
     if (repeat) { source.loopStart = repeat[0]; source.loopEnd = repeat[0] + repeat[1]; }
@@ -232,7 +226,7 @@ class Sound {
     gain.gain.setTargetAtTime(0, at, seconds / 3);
     source.stop(at + seconds * 2);
   }
-  private release(midi: number) { const kind = kinds[settings.sound]; if (kind.own) return kind.release; /* Long low strings need more time until the felt has stopped them. */ return midi > 90 ? 1.8 : kind.release * (1.9 - ((midi - 21) / 69) * 0.9); }
+  private release(midi: number) { const kind = kinds[settings.sound]; if (kind.own && settings.sound !== "close") return kind.release; /* Long low strings need more time until the felt has stopped them. */ return midi > 90 ? 1.8 : kind.release * (1.9 - ((midi - 21) / 69) * 0.9); }
   private stop(midi: number) {
     const voice = this.playing.get(midi);
     if (!voice || !this.context || this.examples.has(voice)) return;

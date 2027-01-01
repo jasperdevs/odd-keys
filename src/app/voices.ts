@@ -1,14 +1,38 @@
 /** The sounds to choose from. All are recordings of real instruments. What is calculated here only stands in when a file doesn't arrive. */
-export type SoundName = "grand" | "warm" | "electric" | "organ" | "harp" | "box";
-interface Kind { title: string; /** How long a note goes on after the key comes up, in seconds. */ release: number; /** Not the grand piano: it has files of its own in assets/sounds. */ own?: boolean; /** Recorded a second time, played hard. */ loud?: boolean; loops?: boolean; /** The darkest and quietest recordings, below this frequency. */ dark?: number }
+export type SoundName = "grand" | "warm" | "close" | "electric" | "organ" | "harp" | "box";
+interface Kind { title: string; /** How long a note goes on after the key comes up, in seconds. */ release: number; /** It has files of its own, which come when it is chosen. */ own?: boolean; loops?: boolean; /** Darker, above this frequency. */ dark?: number }
 export const kinds: Record<SoundName, Kind> = {
-  grand: { title: "Classical grand piano", release: 0.22 },
-  warm: { title: "Soft, warm piano", release: 0.3, dark: 1500 },
-  electric: { title: "Electric piano", release: 0.2, own: true, loud: true },
+  grand: { title: "Grand piano", release: 0.3 },
+  warm: { title: "Soft, warm piano", release: 0.36, dark: 1100 },
+  close: { title: "Bright grand piano, up close", release: 0.22, own: true },
+  electric: { title: "Electric piano", release: 0.2, own: true },
   organ: { title: "Church organ", release: 0.2, own: true, loops: true },
   harp: { title: "Harp", release: 1, own: true },
   box: { title: "Music box", release: 1.2, own: true },
 };
+
+const every = (step: number, from: number, to: number) => Array.from({ length: 30 }, (_, i) => 21 + i * 3).filter((midi) => midi >= from && midi <= to && (midi - 21) % step === (step === 6 ? 3 : 0));
+/** The recordings of one instrument, from soft to hard. A key that is played harder doesn't only get louder, it also sounds different. */
+interface Bank { /** Which keys were recorded at each strength. */ levels: number[][]; /** Up to how hard each strength is used, and where its middle is. */ edges: number[]; centers: number[]; /** How much brighter a key gets between them, so that there are no steps. */ shine: number; file: (level: number, midi: number) => string; seconds: number[]; /** What usually sounds, and comes first. */ first: number; /** Needs to be put in the middle. */ uneven?: boolean }
+const one = (name: string): Bank => ({ levels: [every(3, 21, 108)], edges: [], centers: [0.5], shine: 14, file: (_, midi) => `sounds/${name}/${midi}.mp3`, seconds: [9], first: 0, uneven: true });
+export const banks: Record<Exclude<SoundName, "warm">, Bank> = {
+  // Bengt Nilsson's Headroom Piano, CC BY 4.0. The microphones stood where somebody would listen.
+  grand: { levels: [every(6, 21, 108), every(3, 21, 108), every(3, 21, 108), every(3, 21, 108), every(6, 21, 108)], edges: [0.22, 0.46, 0.66, 0.84], centers: [0.15, 0.36, 0.56, 0.75, 0.92], shine: 22, file: (level, midi) => `grand/${level + 1}/${midi}.mp3`, seconds: [9, 9, 9, 9, 9], first: 2 },
+  // Alexander Holm's Salamander Grand Piano, CC BY 3.0. The microphones were 12 cm above the strings.
+  close: { levels: [every(3, 33, 96), every(3, 21, 108), every(3, 33, 96)], edges: [0.4, 0.64], centers: [0.3, 0.52, 0.78], shine: 14, file: (level, midi) => `piano/${["soft/", "", "loud/"][level]}${midi}.mp3`, seconds: [6, 9, 6], first: 1, uneven: true },
+  electric: { ...one("electric"), levels: [every(3, 21, 108), every(3, 21, 108)], edges: [0.64], centers: [0.45, 0.78], file: (level, midi) => `sounds/electric/${level ? "loud/" : ""}${midi}.mp3`, seconds: [9, 9] },
+  organ: one("organ"), harp: one("harp"), box: one("box"),
+};
+/** Which recording a key needs, and how much brighter it has to become. */
+export function touchOf(bank: Bank, velocity: number): { level: number; shine: number } {
+  const at = bank.edges.findIndex((edge) => velocity < edge), level = at < 0 ? bank.edges.length : at;
+  return { level, shine: Math.max(-7, Math.min(7, (velocity - bank.centers[level]) * bank.shine)) };
+}
+/** The recordings that can stand in, the best one first: another strength is better than a key from far away, which sounds like a toy. */
+export function nearest(bank: Bank, level: number, midi: number): { level: number; midi: number }[] {
+  const order = bank.levels.map((_, i) => i).sort((a, b) => Math.abs(a - level) - Math.abs(b - level) || Math.abs(a - bank.first) - Math.abs(b - bank.first));
+  return order.flatMap((level) => bank.levels[level].filter((key) => Math.abs(key - midi) <= 3).sort((a, b) => Math.abs(a - midi) - Math.abs(b - midi)).slice(0, 2).map((midi) => ({ level, midi })));
+}
 
 /** One note as numbers. */
 export function calculate(name: SoundName, midi: number, rate: number): Float32Array<ArrayBuffer> {
@@ -62,20 +86,11 @@ export function clean(channels: Float32Array[], midi: number, rate: number): voi
   if (channels.length < 2) return;
   const power = channels.map((channel) => { let sum = 1e-9; for (let i = 0, end = Math.min(channel.length, rate); i < end; i++) sum += channel[i] ** 2; return sum; });
   const wish = 10 ** ((2 - ((midi - 21) / 87) * 4) / 10);
-  const [left, right] = channels;
-  const even = Math.sqrt(power[0] / power[1]);
-  // In some recordings one ear gets the opposite of the other. That sounds hollow, as if the piano was behind you. So one of them is turned around.
+  const all = power[0] + power[1];
+  const gain = [Math.sqrt((all * wish) / (1 + wish) / power[0]), Math.sqrt(all / (1 + wish) / power[1])];
+  // In some recordings one ear gets the opposite of the other, and that sounds hollow. So one of them is turned around.
   let same = 0;
-  for (let i = 0, end = Math.min(left.length, rate); i < end; i++) same += left[i] * right[i];
-  const turned = same < 0 ? -even : even;
-  let middle = 1e-9, sides = 1e-9;
-  for (let i = 0, end = Math.min(left.length, rate); i < end; i++) { const r = right[i] * turned; middle += (left[i] + r) ** 2; sides += (left[i] - r) ** 2; }
-  // Then each key is equally wide. Without this a tune changes from narrow to wide and back.
-  const wide = Math.min(2, Math.sqrt((middle / sides) * 10 ** -0.5));
-  const gain = [Math.sqrt((2 * wish) / (1 + wish)), Math.sqrt(2 / (1 + wish))];
-  for (let k = 0; k < left.length; k++) {
-    const r = right[k] * turned, m = (left[k] + r) / 2, s = ((left[k] - r) / 2) * wide;
-    left[k] = (m + s) * gain[0];
-    right[k] = (m - s) * gain[1];
-  }
+  for (let i = 0, end = Math.min(channels[0].length, rate); i < end; i++) same += channels[0][i] * channels[1][i];
+  if (same < 0) gain[1] = -gain[1];
+  channels.forEach((channel, i) => { for (let k = 0; k < channel.length; k++) channel[k] *= gain[i]; });
 }

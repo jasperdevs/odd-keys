@@ -1,5 +1,25 @@
 OddKeys is licensed under the GPL-3.0, see LICENSE. It contains the work of others:
 
+Headroom Piano, by Bengt Nilsson. Converted to SFZ by kinwie.
+https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+The grand piano. 120 of its recordings from the farther microphones, changed: made equally loud, put in the middle, shortened, and saved as MP3.
+
+Open Database of Spatial Room Impulse Responses at Detmold University of Music, by Sebastia Vicenc Amengual Gari, Banu Sahin, Dusty Eddy, and Malte Kob
+https://doi.org/10.5281/zenodo.4116247
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+The music room (Brahmssaal) and the concert hall (Konzerthaus). One recording of each, changed: without the first sound, shortened, made equally loud, and saved as MP3.
+
+ChurchIR: A Dataset of Multichannel Church Impulse Responses for Spatial Audio Applications, by Riccardo Giampiccolo, Sofia Parrinelli, and Fabio Antonacci
+https://doi.org/10.5281/zenodo.14901751
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+The church. Two of its recordings, one for each ear, changed in the same way.
+
+Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral, by Martin Zerwas and Selin Kayku
+https://doi.org/10.5281/zenodo.23312556
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+The cathedral chapel. One of its recordings, made into stereo and then changed in the same way.
+
 Salamander Grand Piano V3, by Alexander Holm
 https://archive.org/details/SalamanderGrandPianoV3
 Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/
@@ -26,7 +46,7 @@ Meatbass, by Karoryfer Lecolds. Played by Drogomir Smolken, recorded by Ludwik Z
 https://github.com/sfzinstruments/karoryfer.meatbass
 Creative Commons Zero 1.0. The double bass of the band, changed in the same way.
 
-scripts/sounds.py and scripts/band.mjs show every change.
+scripts/piano.py, scripts/sounds.py, and scripts/band.mjs show every change.
 
 The songs are in the public domain. They were written down and arranged for OddKeys.
 
